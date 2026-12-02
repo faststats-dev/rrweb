@@ -1,4 +1,4 @@
-import { mediaSelectorPlugin, pseudoClassPlugin } from './css';
+import { adaptCss } from './css';
 import {
   type serializedNodeWithId,
   type serializedElementNodeWithId,
@@ -13,7 +13,6 @@ import {
   isNodeMetaEqual,
   extractFileExtension,
 } from './rebuild-utils';
-import postcss from 'postcss';
 
 const tagMap: tagMap = {
   script: 'noscript',
@@ -67,17 +66,7 @@ export function adaptCssForReplay(cssText: string, cache: BuildCache): string {
   const cachedStyle = cache?.stylesWithHoverClass.get(cssText);
   if (cachedStyle) return cachedStyle;
 
-  let result = cssText;
-  try {
-    const ast: { css: string } = postcss([
-      mediaSelectorPlugin,
-      pseudoClassPlugin,
-    ]).process(cssText);
-    result = ast.css;
-  } catch (error) {
-    console.warn('Failed to adapt css for replay', error);
-  }
-
+  const result = adaptCss(cssText);
   cache?.stylesWithHoverClass.set(cssText, result);
   return result;
 }
