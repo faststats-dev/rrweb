@@ -1,19 +1,17 @@
-export default {
+import { defineConfig } from 'vitest/config';
+
+/**
+ * Runs every package's tests from the repo root (`yarn vitest`) and in editors.
+ * CI and `yarn test` still run each package's own config through turbo.
+ */
+export default defineConfig({
   test: {
-    /**
-     * Keeps old (pre-jest 29) snapshot format
-     * its a bit ugly and harder to read than the new format,
-     * so we might want to remove this in its own PR
-     */
-    snapshotFormat: {
-      escapeString: true,
-      printBasicPrototype: true,
-    },
-    /**
-     * Use forks instead of threads for Vite 6 compatibility
-     * Vite 6 has issues with worker threads not cleaning up properly
-     * causing tests to hang indefinitely
-     */
-    pool: 'forks',
+    projects: [
+      'packages/*/vitest.config.ts',
+      'packages/plugins/*/vitest.config.ts',
+      // these packages run their tests with their vite.config.ts
+      'packages/packer/vite.config.ts',
+      'packages/rrweb-player/vite.config.ts',
+    ],
   },
-};
+});

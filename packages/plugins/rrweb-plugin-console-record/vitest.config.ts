@@ -1,5 +1,3 @@
-/// <reference types="vitest" />
-import { defineProject, mergeConfig } from 'vitest/config';
-import configShared from '../../../vitest.config.ts';
+import { defineProject } from 'vitest/config';
 
-export default mergeConfig(configShared, defineProject({}));
+export default defineProject({});

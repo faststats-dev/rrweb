@@ -51,12 +51,13 @@
   },
   "homepage": "https://github.com/rrweb-io/rrweb#readme",
   "devDependencies": {
+    "jsdom": "^16.7.0",
+    "puppeteer": "^20.9.0",
     "rrweb": "^2.3.1",
     "typescript": "^5.4.5",
     "vite": "^8.3.6",
     "vite-plugin-dts": "^3.9.1",
-    "vitest": "^1.6.1",
-    "puppeteer": "^20.9.0"
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "rrweb": "^2.1.1",

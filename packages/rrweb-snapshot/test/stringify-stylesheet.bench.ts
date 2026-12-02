@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { bench } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 import { stringifyStylesheet } from '../src/utils';
@@ -27,11 +27,9 @@ describe('stringifyStylesheet', () => {
     );
   });
 
-  bench(
-    'stringify',
-    () => {
+  test('stringify', async ({ bench }) => {
+    await bench('stringify', { time: 1000 }, () => {
       stringifyStylesheet(benchmarkStylesheet);
-    },
-    { time: 1000 },
-  );
+    }).run();
+  });
 });
