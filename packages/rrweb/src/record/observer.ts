@@ -473,15 +473,17 @@ function initInputObserver({
     ) {
       lastInputValueMap.set(target, v);
       const id = mirror.getId(target as Node);
-      callbackWrapper(inputCb)({
+      wrappedInputCb({
         ...v,
         id,
       });
     }
   }
+  const wrappedInputCb = callbackWrapper(inputCb);
+  const wrappedEventHandler = callbackWrapper(eventHandler);
   const events = sampling.input === 'last' ? ['change'] : ['input', 'change'];
   const handlers: Array<listenerHandler | hookResetter> = events.map(
-    (eventName) => on(eventName, callbackWrapper(eventHandler), doc),
+    (eventName) => on(eventName, wrappedEventHandler, doc),
   );
   // initObservers only calls this when doc.defaultView is set
   const currentWindow = doc.defaultView as IWindow;
@@ -507,7 +509,7 @@ function initInputObserver({
           {
             set() {
               // mock to a normal event
-              callbackWrapper(eventHandler)({
+              wrappedEventHandler({
                 target: this as EventTarget,
                 isTrusted: false, // userTriggered to false as this could well be programmatic
               } as Event);
@@ -524,6 +526,12 @@ function initInputObserver({
   });
 }
 
+// Look the rule up in place: copying a big CSSRuleList on every rule
+// insertion or deletion is wasted work.
+function indexOfRule(rules: CSSRuleList, rule: CSSRule): number {
+  return Array.prototype.indexOf.call(rules, rule);
+}
+
 function getNestedCSSRulePositions(rule: CSSRule): number[] {
   const positions: number[] = [];
   function recurse(childRule: CSSRule, pos: number[]) {
@@ -531,14 +539,10 @@ function getNestedCSSRulePositions(rule: CSSRule): number[] {
       hasCSSGroupingRule() &&
       childRule.parentRule instanceof CSSGroupingRule
     ) {
-      const rules = Array.from(childRule.parentRule.cssRules);
-      const index = rules.indexOf(childRule);
-      pos.unshift(index);
+      pos.unshift(indexOfRule(childRule.parentRule.cssRules, childRule));
       return recurse(childRule.parentRule, pos);
     } else if (childRule.parentStyleSheet) {
-      const rules = Array.from(childRule.parentStyleSheet.cssRules);
-      const index = rules.indexOf(childRule);
-      pos.unshift(index);
+      pos.unshift(indexOfRule(childRule.parentStyleSheet.cssRules, childRule));
     }
     return pos;
   }
