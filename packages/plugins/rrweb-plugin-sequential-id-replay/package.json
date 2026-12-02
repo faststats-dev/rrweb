@@ -3,6 +3,7 @@
   "version": "2.3.1",
   "description": "",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/rrweb-plugin-sequential-id-replay.umd.cjs",
   "module": "./dist/rrweb-plugin-sequential-id-replay.js",
   "unpkg": "./dist/rrweb-plugin-sequential-id-replay.umd.cjs",

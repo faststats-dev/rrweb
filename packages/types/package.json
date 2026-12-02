@@ -28,6 +28,7 @@
   },
   "license": "MIT",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/types.umd.cjs",
   "module": "./dist/types.js",
   "unpkg": "./dist/types.umd.cjs",

@@ -30,6 +30,9 @@
   },
   "license": "MIT",
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "main": "./dist/all.cjs",
   "module": "./dist/all.js",
   "unpkg": "./dist/all.umd.cjs",

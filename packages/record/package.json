@@ -31,6 +31,7 @@
   },
   "license": "MIT",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/record.cjs",
   "module": "./dist/record.js",
   "unpkg": "./dist/record.umd.cjs",

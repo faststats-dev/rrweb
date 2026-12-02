@@ -4,6 +4,7 @@
   "homepage": "https://github.com/rrweb-io/rrweb/tree/main/packages/rrdom#readme",
   "license": "MIT",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/rrdom.cjs",
   "module": "./dist/rrdom.js",
   "unpkg": "./dist/rrdom.umd.cjs",

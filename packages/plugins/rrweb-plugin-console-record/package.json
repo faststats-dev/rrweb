@@ -3,6 +3,7 @@
   "version": "2.3.1",
   "description": "",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/rrweb-plugin-console-record.umd.cjs",
   "module": "./dist/rrweb-plugin-console-record.js",
   "unpkg": "./dist/rrweb-plugin-console-record.umd.cjs",

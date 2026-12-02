@@ -30,6 +30,7 @@
   },
   "license": "MIT",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/packer.cjs",
   "module": "./dist/packer.js",
   "unpkg": "./dist/packer.js",

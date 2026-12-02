@@ -30,6 +30,9 @@
   },
   "license": "MIT",
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "main": "./dist/replay.cjs",
   "module": "./dist/replay.js",
   "unpkg": "./dist/replay.umd.cjs",
