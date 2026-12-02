@@ -1,5 +1,3 @@
-<!-- markdownlint-disable MD043 -->
-
 # Next release channel
 
 The `next` branch is a long-lived prerelease channel for publishing packages before
