@@ -12,7 +12,6 @@ import type {
   serializedNode,
   serializedNodeWithId,
   serializedElementNodeWithId,
-  elementNode,
   attributes,
   mediaAttributes,
   DataURLOptions,
@@ -424,6 +423,7 @@ export type SerializeOptions = {
 function serializeNode(
   n: Node,
   options: SerializeOptions,
+  needsMask: boolean,
 ): serializedNode | false {
   // Only record root id when document object is not the base document
   const rootId = getRootId(options.doc, options.mirror);
@@ -452,7 +452,7 @@ function serializeNode(
     case n.ELEMENT_NODE:
       return serializeElementNode(n as HTMLElement, options, rootId);
     case n.TEXT_NODE:
-      return serializeTextNode(n as Text, options, rootId);
+      return serializeTextNode(n as Text, options, needsMask, rootId);
     case n.CDATA_SECTION_NODE:
       return {
         type: NodeType.CDATA,
@@ -478,7 +478,8 @@ function getRootId(doc: Document, mirror: Mirror): number | undefined {
 
 function serializeTextNode(
   n: Text,
-  { doc, needsMask, maskTextFn, cssCaptured }: SerializeOptions,
+  { doc, maskTextFn, cssCaptured }: SerializeOptions,
+  needsMask: boolean,
   rootId: number | undefined,
 ): serializedNode {
   // The parent node may not be a html element which has a tagName attribute.
@@ -900,7 +901,7 @@ export function serializeNodeWithId(
     );
   }
 
-  const _serializedNode = serializeNode(n, { ...options, needsMask });
+  const _serializedNode = serializeNode(n, options, needsMask);
   if (!_serializedNode) {
     // TODO: dev only
     console.warn(n, 'not serialized');
@@ -952,34 +953,32 @@ export function serializeNodeWithId(
   }
   // Options for the children, and for the document of an iframe or the
   // stylesheet of a link once loaded.
-  const childOptions: SerializeOptions = {
+  const childOptions = (cssCaptured = false): SerializeOptions => ({
     ...options,
     needsMask,
     preserveWhiteSpace,
     skipChild: false,
     newlyAddedElement: false,
-    cssCaptured: false,
-  };
+    cssCaptured,
+  });
   if (
     (serializedNode.type === NodeType.Document ||
       serializedNode.type === NodeType.Element) &&
     recordChild
   ) {
+    const isElementNode = serializedNode.type === NodeType.Element;
+    const forChildren = childOptions(
+      isElementNode && typeof serializedNode.attributes._cssText === 'string',
+    );
     if (
-      serializedNode.type === NodeType.Element &&
+      isElementNode &&
       serializedNode.tagName === 'textarea' &&
-      (serializedNode as elementNode).attributes.value !== undefined
+      serializedNode.attributes.value !== undefined
     ) {
       // value parameter in DOM reflects the correct value, so ignore childNode
     } else {
-      if (
-        serializedNode.type === NodeType.Element &&
-        typeof serializedNode.attributes._cssText === 'string'
-      ) {
-        childOptions.cssCaptured = true;
-      }
       for (const childN of Array.from(dom.childNodes(n))) {
-        const serializedChildNode = serializeNodeWithId(childN, childOptions);
+        const serializedChildNode = serializeNodeWithId(childN, forChildren);
         if (serializedChildNode) {
           serializedNode.childNodes.push(serializedChildNode);
         }
@@ -989,7 +988,7 @@ export function serializeNodeWithId(
     let shadowRootEl: ShadowRoot | null = null;
     if (isElement(n) && (shadowRootEl = dom.shadowRoot(n))) {
       for (const childN of Array.from(dom.childNodes(shadowRootEl))) {
-        const serializedChildNode = serializeNodeWithId(childN, childOptions);
+        const serializedChildNode = serializeNodeWithId(childN, forChildren);
         if (serializedChildNode) {
           isNativeShadowDom(shadowRootEl) &&
             (serializedChildNode.isShadow = true);
@@ -997,7 +996,6 @@ export function serializeNodeWithId(
         }
       }
     }
-    childOptions.cssCaptured = false;
   }
 
   const parent = dom.parentNode(n);
@@ -1016,7 +1014,7 @@ export function serializeNodeWithId(
         const iframeDoc = (n as HTMLIFrameElement).contentDocument;
         if (iframeDoc && onIframeLoad) {
           const serializedIframeNode = serializeNodeWithId(iframeDoc, {
-            ...childOptions,
+            ...childOptions(),
             doc: iframeDoc,
           });
 
@@ -1046,7 +1044,7 @@ export function serializeNodeWithId(
       n as HTMLLinkElement,
       () => {
         if (onStylesheetLoad) {
-          const serializedLinkNode = serializeNodeWithId(n, childOptions);
+          const serializedLinkNode = serializeNodeWithId(n, childOptions());
 
           if (serializedLinkNode) {
             onStylesheetLoad(
