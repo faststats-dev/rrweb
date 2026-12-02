@@ -1,5 +1,6 @@
-import { createClassComponent } from 'svelte/legacy';
+import { flushSync, mount, unmount } from 'svelte';
 import PlayerComponent from './Player.svelte';
+import { createProps } from './props.svelte';
 import type { RRwebPlayerOptions, RRwebPlayerExpose } from './types';
 
 type PlayerProps = RRwebPlayerOptions['props'];
@@ -27,14 +28,8 @@ export class Player implements RRwebPlayerExpose {
   readonly goto: RRwebPlayerExpose['goto'];
   readonly playRange: RRwebPlayerExpose['playRange'];
 
-  readonly #component: ReturnType<
-    typeof createClassComponent<
-      PlayerProps,
-      RRwebPlayerExpose,
-      Record<string, CustomEvent<unknown>>,
-      Record<string, never>
-    >
-  >;
+  readonly #component: RRwebPlayerExpose;
+  readonly #props: ReturnType<typeof createProps<PlayerProps>>;
 
   constructor(
     options: {
@@ -42,17 +37,15 @@ export class Player implements RRwebPlayerExpose {
       data?: RRwebPlayerOptions['props'];
     } & RRwebPlayerOptions,
   ) {
-    // Mounts synchronously, like Svelte 4 did, so the methods work right away.
-    const component = createClassComponent<
-      PlayerProps,
-      RRwebPlayerExpose,
-      Record<string, CustomEvent<unknown>>,
-      Record<string, never>
-    >({
-      component: PlayerComponent,
-      target: options.target,
-      props: options.data || options.props,
+    this.#props = createProps<PlayerProps>({
+      ...(options.data || options.props),
     });
+    const component = mount(PlayerComponent, {
+      target: options.target,
+      props: this.#props.props,
+    });
+    // Run onMount now, like Svelte 4 did, so the methods work right away.
+    flushSync();
     this.#component = component;
     // The exports are closures, so they keep working when destructured.
     this.addEventListener = component.addEventListener;
@@ -75,24 +68,24 @@ export class Player implements RRwebPlayerExpose {
    * Updates props, e.g. `width` and `height`; call `triggerResize` afterwards.
    */
   $set(props: Partial<PlayerProps>): void {
-    this.#component.$set(props);
+    this.#props.set(props);
+    flushSync();
   }
 
   /**
-   * Listens to a component event and returns a function that removes the listener.
+   * @deprecated The player emits no component events, so listeners are never
+   * called. Use `addEventListener` for replayer and UI events.
    */
-  $on(
+  readonly $on: (
     type: string,
     callback: (event: CustomEvent<unknown>) => void,
-  ): () => void {
-    return this.#component.$on(type, callback);
-  }
+  ) => () => void = () => () => undefined;
 
   /**
    * Removes the player from the DOM and stops the replay.
    */
   $destroy(): void {
-    this.#component.$destroy();
+    void unmount(this.#component);
   }
 }
 
