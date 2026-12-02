@@ -1,4 +1,4 @@
-name: ESLint Check
+name: Lint Check
 
 on:
   push:
@@ -15,11 +15,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  eslint_check_upload:
+  lint_check:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     permissions:
       contents: read
-    name: ESLint Check and Report Upload
+    name: Oxlint Check
 
     steps:
       - name: Checkout pull request head
@@ -47,17 +47,8 @@ jobs:
         run: NODE_OPTIONS='--max-old-space-size=4096' yarn build:all
         env:
           PUPPETEER_SKIP_DOWNLOAD: true
-      - name: Eslint Check
-        run: yarn turbo run lint
+      - name: Oxlint Check
+        run: yarn lint:code --format=github
       - name: Publish package previews
         if: github.event_name == 'pull_request'
         run: yarn pkg-pr-new publish './packages/*' './packages/plugins/*' --previewVersion --no-template --commentWithSha --no-compact
-      - name: Save Code Linting Report JSON
-        run: yarn lint:report
-        # Continue to the next step even if this fails
-        continue-on-error: true
-      - name: Upload ESLint Report
-        uses: actions/upload-artifact@v4
-        with:
-          name: eslint_report.json
-          path: eslint_report.json

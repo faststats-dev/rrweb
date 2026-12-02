@@ -379,9 +379,9 @@ export function getInputType(element: HTMLElement): Lowercase<string> | null {
   return element.hasAttribute('data-rr-is-password')
     ? 'password'
     : type
-    ? // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-      toLowerCase(type)
-    : null;
+      ? // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+        toLowerCase(type)
+      : null;
 }
 
 /**
@@ -576,7 +576,7 @@ export function splitCssText(
           if (splitNorm !== -1) {
             // find the split point in the original text
             let k = Math.floor(splitNorm / normFactor);
-            for (; k > 0 && k < cssText.length; ) {
+            for (; k > 0 && k < cssText.length;) {
               iterCount += 1;
               if (iterCount > 50 * childNodes.length) {
                 // quit for performance purposes

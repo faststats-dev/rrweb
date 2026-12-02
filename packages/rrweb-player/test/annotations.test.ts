@@ -14,7 +14,7 @@ const event = (timestamp: number, data: unknown): eventWithTime =>
     type: EventType.Annotation,
     timestamp,
     data,
-  } as eventWithTime);
+  }) as eventWithTime;
 
 describe('annotations', () => {
   it('validates the annotation event envelope', () => {

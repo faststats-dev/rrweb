@@ -225,7 +225,7 @@ export function _isBlockedElement(
         return true;
       }
     } else {
-      for (let eIndex = element.classList.length; eIndex--; ) {
+      for (let eIndex = element.classList.length; eIndex--;) {
         const className = element.classList[eIndex];
         if (blockClass.test(className)) {
           return true;
@@ -253,7 +253,7 @@ export function classMatchesRegex(
     return classMatchesRegex(dom.parentNode(node), regex, checkAncestors);
   }
 
-  for (let eIndex = (node as HTMLElement).classList.length; eIndex--; ) {
+  for (let eIndex = (node as HTMLElement).classList.length; eIndex--;) {
     const className = (node as HTMLElement).classList[eIndex];
     if (regex.test(className)) {
       return true;
@@ -711,8 +711,7 @@ function serializeElementNode(
       } catch (err) {
         if (image.crossOrigin !== 'anonymous') {
           image.crossOrigin = 'anonymous';
-          if (image.complete && image.naturalWidth !== 0)
-            recordInlineImage(); // too early due to image reload
+          if (image.complete && image.naturalWidth !== 0) recordInlineImage(); // too early due to image reload
           else image.addEventListener('load', recordInlineImage);
           return;
         } else {
@@ -1311,10 +1310,10 @@ function snapshot(
           password: true,
         }
       : maskAllInputs === false
-      ? {
-          password: true,
-        }
-      : maskAllInputs;
+        ? {
+            password: true,
+          }
+        : maskAllInputs;
   const slimDOMOptions = slimDOMDefaults(slimDOM);
 
   return serializeNodeWithId(n, {

@@ -158,9 +158,12 @@ describe('iframe navigation', () => {
           );
         });
         expect(oldDocumentId).toBeGreaterThan(0);
-        await page.evaluate((src) => {
-          (window as TestWindow).container.querySelector('iframe')!.src = src;
-        }, `${crossOrigin ? origin.replace('localhost', '127.0.0.1') : origin}/child`);
+        await page.evaluate(
+          (src) => {
+            (window as TestWindow).container.querySelector('iframe')!.src = src;
+          },
+          `${crossOrigin ? origin.replace('localhost', '127.0.0.1') : origin}/child`,
+        );
         const child = await page.waitForFrame((frame) =>
           frame.url().endsWith('/child'),
         );

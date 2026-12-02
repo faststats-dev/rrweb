@@ -8,6 +8,8 @@ export type SyncData = {
   [SyncDataKey.settings]: Settings;
 };
 
+// placeholder until the extension has settings
+// eslint-disable-next-line @typescript-eslint/ban-types
 export type Settings = {
   //
 };

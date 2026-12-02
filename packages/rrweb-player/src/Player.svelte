@@ -92,6 +92,7 @@
       case 'ui-update-progress':
       case 'ui-update-player-state':
         controller.$on(event, ({ detail }) => handler(detail));
+        break;
       default:
         break;
     }

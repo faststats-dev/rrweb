@@ -24,9 +24,8 @@ let browser: Browser;
 let page: Page;
 
 beforeAll(async () => {
-  browser = await (process.env.BROWSER === 'webkit'
-    ? webkit
-    : chromium
+  browser = await (
+    process.env.BROWSER === 'webkit' ? webkit : chromium
   ).launch();
 });
 

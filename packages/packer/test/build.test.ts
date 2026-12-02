@@ -44,8 +44,8 @@ function loadUMD(filename: string, mode: 'browser' | 'commonjs' | 'amd') {
   return mode === 'amd'
     ? amdExport
     : mode === 'commonjs'
-    ? context.module?.exports
-    : Reflect.get(context, 'rrwebPacker');
+      ? context.module?.exports
+      : Reflect.get(context, 'rrwebPacker');
 }
 
 beforeAll(async () => {
