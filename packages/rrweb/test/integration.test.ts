@@ -15,7 +15,11 @@ import {
   waitForTimeout,
 } from './utils';
 import type { recordOptions } from '../src/types';
-import { eventWithTime, NodeType, EventType } from '@faststats-internal/rrweb-types';
+import {
+  eventWithTime,
+  NodeType,
+  EventType,
+} from '@faststats-internal/rrweb-types';
 import { visitSnapshot } from '@faststats-internal/rrweb-snapshot';
 
 describe('record integration tests', function (this: ISuite) {

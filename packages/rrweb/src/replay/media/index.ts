@@ -1,5 +1,8 @@
 import type { Emitter } from '@faststats-internal/rrweb-types';
-import { MediaInteractions, ReplayerEvents } from '@faststats-internal/rrweb-types';
+import {
+  MediaInteractions,
+  ReplayerEvents,
+} from '@faststats-internal/rrweb-types';
 import type { RRMediaElement } from '@faststats-internal/rrweb-dom';
 import type { createPlayerService, createSpeedService } from '../machine';
 import type { Mirror } from '@faststats-internal/rrweb-snapshot';

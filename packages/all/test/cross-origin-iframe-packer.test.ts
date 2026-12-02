@@ -7,7 +7,10 @@ import {
   afterEach,
   afterAll,
 } from 'vitest';
-import type { eventWithTime, listenerHandler } from '@faststats-internal/rrweb-types';
+import type {
+  eventWithTime,
+  listenerHandler,
+} from '@faststats-internal/rrweb-types';
 import { unpack } from '@faststats-internal/rrweb-packer';
 import * as path from 'path';
 import type { BrowserContext, Frame, Page } from 'playwright';

@@ -1,4 +1,7 @@
-import type { eventWithTime, NetworkData } from '@faststats-internal/rrweb-types';
+import type {
+  eventWithTime,
+  NetworkData,
+} from '@faststats-internal/rrweb-types';
 import { EventType } from '@faststats-internal/rrweb-types';
 import { PLUGIN_NAME } from '@faststats-internal/rrweb-plugin-network-record';
 
