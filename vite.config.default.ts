@@ -192,6 +192,12 @@ export default function (
     plugins?: Plugin[];
     bundleStats?: boolean;
     umdExport?: 'default';
+    /**
+     * Packages to import rather than bundle in the ES and CJS builds, so a
+     * consumer that also depends on them gets one copy. UMD builds still
+     * bundle everything.
+     */
+    external?: string[];
   },
 ) {
   const {
@@ -200,6 +206,7 @@ export default function (
     plugins = [],
     bundleStats = true,
     umdExport,
+    external = [],
   } = options || {};
 
   let formats: LibraryFormats[] = ['es', 'cjs'];
@@ -227,6 +234,11 @@ export default function (
       minify: false,
 
       sourcemap: true,
+
+      rolldownOptions: {
+        external: (id: string) =>
+          external.some((name) => id === name || id.startsWith(`${name}/`)),
+      },
     },
     plugins: [
       dts({
