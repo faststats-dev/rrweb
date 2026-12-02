@@ -110,9 +110,9 @@ function initMoveObserver({
     callbackWrapper(
       (
         source:
-          | IncrementalSource.MouseMove
-          | IncrementalSource.TouchMove
-          | IncrementalSource.Drag,
+          | typeof IncrementalSource.MouseMove
+          | typeof IncrementalSource.TouchMove
+          | typeof IncrementalSource.Drag,
       ) => {
         const totalOffset = Date.now() - timeBaseline!;
         mousemoveCb(
@@ -209,12 +209,10 @@ function initMouseInteractionObserver({
             break;
         }
         if (pointerType === PointerTypes.Touch) {
-          if (MouseInteractions[eventKey] === MouseInteractions.MouseDown) {
+          if (eventKey === 'MouseDown') {
             // we are actually listening on 'pointerdown'
             thisEventKey = 'TouchStart';
-          } else if (
-            MouseInteractions[eventKey] === MouseInteractions.MouseUp
-          ) {
+          } else if (eventKey === 'MouseUp') {
             // we are actually listening on 'pointerup'
             thisEventKey = 'TouchEnd';
           }
@@ -235,7 +233,7 @@ function initMouseInteractionObserver({
           // don't output redundant info
           pointerType = null;
         }
-      } else if (MouseInteractions[eventKey] === MouseInteractions.Click) {
+      } else if (eventKey === 'Click') {
         pointerType = currentPointerType;
         currentPointerType = null; // cleanup as we've used it
       }
@@ -254,31 +252,24 @@ function initMouseInteractionObserver({
       });
     };
   };
-  Object.keys(MouseInteractions)
-    .filter(
-      (key) =>
-        Number.isNaN(Number(key)) &&
-        !key.endsWith('_Departed') &&
-        disableMap[key] !== false,
-    )
-    .forEach((eventKey: keyof typeof MouseInteractions) => {
-      let eventName = toLowerCase(eventKey);
-      const handler = getHandler(eventKey);
-      switch (MouseInteractions[eventKey]) {
-        case MouseInteractions.MouseDown:
-        case MouseInteractions.MouseUp:
-          eventName = eventName.replace(
-            'mouse',
-            'pointer',
-          ) as unknown as typeof eventName;
-          break;
-        case MouseInteractions.TouchStart:
-        case MouseInteractions.TouchEnd:
-          // these are handled by pointerdown/pointerup
-          return;
-      }
-      handlers.push(on(eventName, handler, doc));
-    });
+  (
+    Object.keys(MouseInteractions) as (keyof typeof MouseInteractions)[]
+  ).forEach((eventKey) => {
+    if (
+      eventKey === 'TouchMove_Departed' ||
+      // these are handled by pointerdown/pointerup
+      eventKey === 'TouchStart' ||
+      eventKey === 'TouchEnd' ||
+      disableMap[eventKey] === false
+    ) {
+      return;
+    }
+    const eventName =
+      eventKey === 'MouseDown' || eventKey === 'MouseUp'
+        ? toLowerCase(eventKey).replace('mouse', 'pointer')
+        : toLowerCase(eventKey);
+    handlers.push(on(eventName, getHandler(eventKey), doc));
+  });
   return callbackWrapper(() => {
     handlers.forEach((h) => h());
   });
