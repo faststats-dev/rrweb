@@ -1,29 +1,46 @@
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte';
+  import { untrack } from 'svelte';
 
-  export let name: string;
-  export let text: string;
-  export let background: string;
-  export let position: string;
-  export let disabled = false;
-  export let dismissalVersion = 0;
+  let {
+    name,
+    text,
+    background,
+    position,
+    disabled = false,
+    dismissalVersion = 0,
+    onseek,
+    onfocustimeline,
+  }: {
+    name: string;
+    text: string;
+    background: string;
+    position: string;
+    disabled?: boolean;
+    /** Every change (after 0) dismisses the panel, e.g. on Escape. */
+    dismissalVersion?: number;
+    onseek: () => void;
+    onfocustimeline: () => void;
+  } = $props();
 
-  const dispatch = createEventDispatcher<{ seek: void; 'focus-timeline': void }>();
-  let dismissed = false;
+  let dismissed = $state(false);
   let marker: HTMLButtonElement;
-  let panel: HTMLDivElement;
-  $: if (dismissalVersion) dismiss();
+  let panel: HTMLDivElement | undefined = $state();
+
+  $effect.pre(() => {
+    if (dismissalVersion) untrack(dismiss);
+  });
 
   function dismiss() {
     if (panel?.contains(document.activeElement)) {
-      if (disabled) dispatch('focus-timeline');
+      if (disabled) onfocustimeline();
       else marker.focus();
     }
     dismissed = true;
   }
-  $: alignment =
+  const alignment = $derived(
     parseFloat(position) < 20 ? 'left' :
-    parseFloat(position) > 80 ? 'right' : 'center';
+    parseFloat(position) > 80 ? 'right' : 'center',
+  );
 
 </script>
 
@@ -35,15 +52,18 @@
     aria-label={`${name}: ${text}`}
     aria-haspopup="dialog"
     {disabled}
-    on:click|stopPropagation={() => dispatch('seek')}
-    on:mouseenter={() => dismissed = false}
-    on:focus={() => dismissed = false}
+    onclick={(event) => {
+      event.stopPropagation();
+      onseek();
+    }}
+    onmouseenter={() => (dismissed = false)}
+    onfocus={() => (dismissed = false)}
   >
     <span class="rr-custom-event__tick" style:background></span>
   </button>
   {#if !dismissed}
     <!-- The nonmodal timeline marker panel needs focus for native scrolling; its clicks must not seek. -->
-    <!-- svelte-ignore a11y-no-noninteractive-tabindex a11y-no-noninteractive-element-interactions -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
     <div
       bind:this={panel}
       class="rr-custom-event__timeline-marker-panel"
@@ -52,8 +72,7 @@
       role="dialog"
       aria-label={name}
       tabindex="0"
-      on:click|stopPropagation
-      on:keydown
+      onclick={(event) => event.stopPropagation()}
     >
       <strong>{name}</strong>
       <span>{text}</span>
