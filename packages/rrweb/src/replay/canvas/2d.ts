@@ -3,13 +3,11 @@ import type { canvasMutationCommand } from '@rrweb/types';
 import { deserializeArg } from './deserialize-args';
 
 export default async function canvasMutation({
-  event,
   mutations,
   target,
   imageMap,
   errorHandler,
 }: {
-  event: Parameters<Replayer['applyIncremental']>[0];
   mutations: canvasMutationCommand[];
   target: HTMLCanvasElement;
   imageMap: Replayer['imageMap'];
@@ -48,15 +46,10 @@ export default async function canvasMutation({
        * which has been preloaded before replay.
        * So we can get call drawImage SYNCHRONOUSLY which avoid some fragile cast.
        */
-      if (
+      const useRawArgs =
         mutation.property === 'drawImage' &&
-        typeof mutation.args[0] === 'string'
-      ) {
-        imageMap.get(event);
-        original.apply(ctx, mutation.args);
-      } else {
-        original.apply(ctx, args);
-      }
+        typeof mutation.args[0] === 'string';
+      original.apply(ctx, useRawArgs ? mutation.args : args);
     } catch (error) {
       errorHandler(mutation, error);
     }
