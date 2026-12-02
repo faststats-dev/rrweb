@@ -25,14 +25,14 @@ const testableAccessors = {
     'previousSibling',
   ] as const,
   ShadowRoot: ['host', 'styleSheets'] as const,
-  Element: ['shadowRoot', 'querySelector', 'querySelectorAll'] as const,
+  Element: ['shadowRoot'] as const,
   MutationObserver: [] as const,
 } as const;
 
 const testableMethods = {
   Node: ['contains', 'getRootNode'] as const,
   ShadowRoot: ['getSelection'],
-  Element: [],
+  Element: ['querySelector', 'querySelectorAll'],
   MutationObserver: ['constructor'],
 } as const;
 
@@ -136,8 +136,13 @@ export function getUntaintedPrototype<T extends keyof BasePrototypeCache>(
     // detached from the DOM. MutationObserver.deliver() silently drops callbacks when
     // m_callback->scriptExecutionContext() returns null (webkit.org/b/179224).
     // Keep the iframe attached so its context stays live, and expose a cleanup fn.
+    // Only MutationObserver needs this: other prototypes work from a detached iframe.
     const ua = navigator.userAgent;
-    if (ua.includes('Safari') && !ua.includes('Chrome')) {
+    if (
+      key === 'MutationObserver' &&
+      ua.includes('Safari') &&
+      !ua.includes('Chrome')
+    ) {
       // rr-block prevents rrweb from serializing this iframe in subsequent snapshots
       iframeEl.classList.add('rr-block');
       iframeEl.setAttribute('__rrwebUntaintedMutationObserver', '');
@@ -272,14 +277,14 @@ export function shadowRoot(n: Node): ShadowRoot | null {
 }
 
 export function querySelector(n: Element, selectors: string): Element | null {
-  return getUntaintedAccessor('Element', n, 'querySelector')(selectors);
+  return getUntaintedMethod('Element', n, 'querySelector')(selectors);
 }
 
 export function querySelectorAll(
   n: Element,
   selectors: string,
 ): NodeListOf<Element> {
-  return getUntaintedAccessor('Element', n, 'querySelectorAll')(selectors);
+  return getUntaintedMethod('Element', n, 'querySelectorAll')(selectors);
 }
 
 export function mutationObserverCtor(): [
