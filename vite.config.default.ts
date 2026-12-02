@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { defineConfig, LibraryOptions, LibraryFormats, Plugin } from 'vite';
 import { build } from 'esbuild';
 import { rolldown, type Plugin as RolldownPlugin } from 'rolldown';
-import { resolve, dirname } from 'path';
+import { resolve, dirname, isAbsolute } from 'path';
 import * as fs from 'node:fs';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { bundleToWebpackStats } from 'rollup-plugin-webpack-stats/transform';
@@ -61,6 +61,17 @@ function relativeCIStatsPlugin(outDir: string): Plugin {
   };
 }
 
+/** Names of the dependencies of the package being built, from its package.json. */
+function packageDependencies(): string[] {
+  const pkg = JSON.parse(
+    readFileSync(resolve(process.cwd(), 'package.json'), 'utf8'),
+  ) as {
+    dependencies?: Record<string, string>;
+    peerDependencies?: Record<string, string>;
+  };
+  return Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies });
+}
+
 /**
  * Rolldown does not read the source maps of its input files, so chain the
  * maps Vite wrote next to its output back to the original sources.
@@ -75,6 +86,23 @@ function inputSourceMaps(): RolldownPlugin {
         code: readFileSync(id, 'utf8'),
         map: readFileSync(map, 'utf8'),
       };
+    },
+  };
+}
+
+/**
+ * The ES output imports the package's dependencies. Resolve them from the
+ * package rather than from wherever the output was written, so the UMD build
+ * bundles them even when the output is outside the package.
+ */
+function resolveFromPackage(root: string): RolldownPlugin {
+  const importer = resolve(root, 'package.json');
+  return {
+    name: 'resolve-from-package',
+    resolveId(source, from, options) {
+      const bare = !/^[.\0]/.test(source) && !isAbsolute(source);
+      if (!from || !bare) return null;
+      return this.resolve(source, importer, { ...options, skipSelf: true });
     },
   };
 }
@@ -116,8 +144,13 @@ export function minifyAndUMDPlugin({
     console.log(`${filename}.map`);
   };
 
+  let root = process.cwd();
+
   return {
     name: 'minify-plugin',
+    configResolved(config) {
+      root = config.root;
+    },
     async writeBundle(outputOptions, bundle) {
       for (const file of Object.values(bundle)) {
         const inputFilePath = resolve(outputOptions.dir!, file.fileName);
@@ -153,7 +186,11 @@ export function minifyAndUMDPlugin({
           input: umdExport === 'default' ? DEFAULT_EXPORT_ENTRY : inputFilePath,
           platform: 'browser',
           transform: { target: 'es2017' },
-          plugins: [inputSourceMaps(), defaultExportEntry(inputFilePath)],
+          plugins: [
+            inputSourceMaps(),
+            defaultExportEntry(inputFilePath),
+            resolveFromPackage(root),
+          ],
         });
         try {
           for (const minify of [false, true]) {
@@ -193,11 +230,13 @@ export default function (
     bundleStats?: boolean;
     umdExport?: 'default';
     /**
-     * Packages to import rather than bundle in the ES and CJS builds, so a
-     * consumer that also depends on them gets one copy. UMD builds still
+     * ES and CJS builds import the package's dependencies and
+     * peerDependencies instead of bundling them, so an app that uses several
+     * rrweb packages gets one copy of each. Set this for packages that are
+     * meant to be a self-contained subset of another one. UMD builds always
      * bundle everything.
      */
-    external?: string[];
+    bundleDependencies?: boolean;
   },
 ) {
   const {
@@ -206,10 +245,12 @@ export default function (
     plugins = [],
     bundleStats = true,
     umdExport,
-    external = [],
+    bundleDependencies = false,
   } = options || {};
 
-  let formats: LibraryFormats[] = ['es', 'cjs'];
+  const external = bundleDependencies ? [] : packageDependencies();
+
+  const formats: LibraryFormats[] = ['es', 'cjs'];
 
   return defineConfig(() => ({
     build: {
