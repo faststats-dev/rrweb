@@ -28,7 +28,7 @@ exports[`replayer > can fast forward past StyleSheetRule changes on virtual elem
 
 
 file-frame-5
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
@@ -108,7 +108,7 @@ exports[`replayer > can fast forward past StyleSheetRule deletion on virtual ele
 
 
 file-frame-5
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" class="rrweb-paused">
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
@@ -301,7 +301,7 @@ exports[`replayer > replays same timestamp events in correct order (with addActi
 
 
 file-frame-2
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
@@ -352,7 +352,7 @@ exports[`replayer > replays same timestamp events in correct order 1`] = `
 
 
 file-frame-2
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
