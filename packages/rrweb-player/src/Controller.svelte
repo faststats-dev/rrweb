@@ -483,17 +483,17 @@
           aria-valuetext={`${formatTime(accessibleTime)} of ${formatTime(meta.totalTime)}`}
           aria-disabled={speedState === 'skipping'}
           on:keydown={handleProgressKeydown}
-        />
+        ></div>
         <div
           class="rr-progress__step"
           style="width: {percentage}"
-        />
+        ></div>
         {#each inactivePeriods as period}
           <div
             title={period.name}
             style="width: {period.width};height: 4px;position: absolute;background: {period.background};left:
             {period.position};"
-          />
+          ></div>
         {/each}
         {#each customEvents as event}
           {#if event.timelineMarkerText}
@@ -513,11 +513,11 @@
               style="width: 10px;height: 5px;position: absolute;top:
               2px;transform: translate(-50%, -50%);background: {event.background};left:
               {event.position};"
-            />
+            ></div>
           {/if}
         {/each}
 
-        <div class="rr-progress__handler" style="left: {percentage}" />
+        <div class="rr-progress__handler" style="left: {percentage}"></div>
       </div>
       <span class="rr-timeline__time">{formatTime(meta.totalTime)}</span>
     </div>
