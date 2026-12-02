@@ -413,6 +413,29 @@ describe('error-handler', function (this: ISuite) {
 
     expect(text).toEqual('TypeError: m.target.getAttribute is not a function');
   });
+
+  it('reports an error from a throttled observer once', async () => {
+    const errors = await ctx.page.evaluate(async () => {
+      const errors: string[] = [];
+      const { record } = (window as unknown as IWindow).rrweb;
+      record({
+        errorHandler: (error) => {
+          errors.push(String(error));
+        },
+        emit: (e) => {
+          // The scroll observer emits through its throttled handler.
+          if (e.type === 3 && 'source' in e.data && e.data.source === 3) {
+            throw new Error('scroll failed');
+          }
+        },
+      });
+      document.dispatchEvent(new Event('scroll'));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return errors;
+    });
+
+    expect(errors).toEqual(['Error: scroll failed']);
+  });
 });
 
 describe('errorHandler unit', function () {
