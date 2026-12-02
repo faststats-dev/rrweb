@@ -302,3 +302,84 @@ describe('jsdom snapshot', () => {
     });
   });
 });
+
+describe('slimDOM', () => {
+  // [element html, option that drops it]
+  const dropped: Array<[string, string]> = [
+    ['<script></script>', 'script'],
+    ['<link rel="preload" as="script" href="a.js">', 'script'],
+    ['<link rel="modulepreload" href="a.js">', 'script'],
+    ['<link rel="prefetch" href="a.js?v=1">', 'script'],
+    ['<link rel="shortcut icon" href="a.ico">', 'headFavicon'],
+    ['<meta name="msapplication-TileColor">', 'headFavicon'],
+    ['<meta name="application-name">', 'headFavicon'],
+    ['<meta rel="Apple-Touch-Icon">', 'headFavicon'],
+    ['<meta name="Description">', 'headMetaDescKeywords'],
+    ['<meta name="keywords">', 'headMetaDescKeywords'],
+    ['<meta property="og:title">', 'headMetaSocial'],
+    ['<meta property="fb:app_id">', 'headMetaSocial'],
+    ['<meta name="twitter:card">', 'headMetaSocial'],
+    ['<meta name="pinterest">', 'headMetaSocial'],
+    ['<meta name="googlebot">', 'headMetaRobots'],
+    ['<meta http-equiv="X-UA-Compatible">', 'headMetaHttpEquiv'],
+    ['<meta name="generator">', 'headMetaAuthorship'],
+    ['<meta property="article:author">', 'headMetaAuthorship'],
+    ['<meta property="product:price">', 'headMetaAuthorship'],
+    ['<meta name="csrf-token">', 'headMetaVerification'],
+    ['<meta name="p:domain_verify">', 'headMetaVerification'],
+  ];
+  const kept = [
+    '<link rel="prefetch" href="a.css">',
+    '<link rel="PRELOAD" as="script" href="a.js">',
+    '<link rel="icon" href="a.ico">',
+    '<meta name="viewport">',
+    '<meta name="fb:app_id">',
+    '<meta name="robots-extra">',
+    '<meta name="my-description-and-more">',
+  ];
+  const allOptions = Object.fromEntries(
+    [...new Set(dropped.map(([, option]) => option))].map((o) => [o, true]),
+  );
+
+  const serialize = (html: string, slimDOMOptions: Record<string, boolean>) => {
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    return serializeNodeWithId(template.content.firstChild!, {
+      doc: document,
+      mirror: new Mirror(),
+      blockClass: 'rr-block',
+      blockSelector: null,
+      maskTextClass: 'rr-mask',
+      maskTextSelector: null,
+      skipChild: false,
+      inlineStylesheet: true,
+      slimDOMOptions,
+    });
+  };
+
+  it.each(dropped)('drops %s with %s', (html, option) => {
+    expect(serialize(html, {})).not.toBeNull();
+    expect(serialize(html, { [option]: true })).toBeNull();
+  });
+
+  it.each(kept)('keeps %s', (html) => {
+    expect(serialize(html, allOptions)).not.toBeNull();
+  });
+
+  it('drops comments with comment', () => {
+    const comment = document.createComment('hi');
+    const options = (slimDOMOptions: Record<string, boolean>) => ({
+      doc: document,
+      mirror: new Mirror(),
+      blockClass: 'rr-block',
+      blockSelector: null,
+      maskTextClass: 'rr-mask',
+      maskTextSelector: null,
+      skipChild: false,
+      inlineStylesheet: true,
+      slimDOMOptions,
+    });
+    expect(serializeNodeWithId(comment, options({}))).not.toBeNull();
+    expect(serializeNodeWithId(comment, options({ comment: true }))).toBeNull();
+  });
+});
