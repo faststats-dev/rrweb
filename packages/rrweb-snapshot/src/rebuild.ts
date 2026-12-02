@@ -12,7 +12,7 @@ import {
   Mirror,
   isNodeMetaEqual,
   extractFileExtension,
-} from './rebuild-utils';
+} from './utils';
 
 const tagMap: tagMap = {
   script: 'noscript',
