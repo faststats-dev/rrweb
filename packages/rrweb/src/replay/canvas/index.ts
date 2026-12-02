@@ -32,7 +32,10 @@ export default async function canvasMutation({
         ? precomputedMutation.commands
         : [precomputedMutation];
 
-    if ([CanvasContext.WebGL, CanvasContext.WebGL2].includes(mutation.type)) {
+    if (
+      mutation.type === CanvasContext.WebGL ||
+      mutation.type === CanvasContext.WebGL2
+    ) {
       for (let i = 0; i < commands.length; i++) {
         const command = commands[i];
         await webglMutation({
