@@ -6,6 +6,10 @@
      */
     "esModuleInterop": true,
     "target": "ESNext",
+    // Assign class fields in the constructor instead of defining them: fields
+    // declared without a value then emit nothing, and builds for older targets
+    // need no defineProperty helper.
+    "useDefineForClassFields": false,
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "rootDir": "src",
