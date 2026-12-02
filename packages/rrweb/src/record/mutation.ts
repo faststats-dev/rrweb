@@ -69,30 +69,30 @@ export default class MutationBuffer {
   private droppedSet = new Set<Node>();
   private removesSubTreeCache = new Set<Node>();
 
-  private mutationCb: observerParam['mutationCb'];
-  private blockClass: observerParam['blockClass'];
-  private blockSelector: observerParam['blockSelector'];
-  private maskTextClass: observerParam['maskTextClass'];
-  private maskTextSelector: observerParam['maskTextSelector'];
-  private inlineStylesheet: observerParam['inlineStylesheet'];
-  private maskInputOptions: observerParam['maskInputOptions'];
+  private mutationCb!: observerParam['mutationCb'];
+  private blockClass!: observerParam['blockClass'];
+  private blockSelector!: observerParam['blockSelector'];
+  private maskTextClass!: observerParam['maskTextClass'];
+  private maskTextSelector!: observerParam['maskTextSelector'];
+  private inlineStylesheet!: observerParam['inlineStylesheet'];
+  private maskInputOptions!: observerParam['maskInputOptions'];
   private maskTextFn: observerParam['maskTextFn'];
   private maskInputFn: observerParam['maskInputFn'];
-  private keepIframeSrcFn: observerParam['keepIframeSrcFn'];
-  private recordCanvas: observerParam['recordCanvas'];
-  private inlineImages: observerParam['inlineImages'];
-  private slimDOMOptions: observerParam['slimDOMOptions'];
-  private dataURLOptions: observerParam['dataURLOptions'];
-  private doc: observerParam['doc'];
-  private mirror: observerParam['mirror'];
+  private keepIframeSrcFn!: observerParam['keepIframeSrcFn'];
+  private recordCanvas!: observerParam['recordCanvas'];
+  private inlineImages!: observerParam['inlineImages'];
+  private slimDOMOptions!: observerParam['slimDOMOptions'];
+  private dataURLOptions!: observerParam['dataURLOptions'];
+  private doc!: observerParam['doc'];
+  private mirror!: observerParam['mirror'];
 
   // managers: convenience references to per-recording singletons
-  private iframeManager: observerParam['iframeManager'];
-  private stylesheetManager: observerParam['stylesheetManager'];
-  private shadowDomManager: observerParam['shadowDomManager'];
-  private processedNodeManager: observerParam['processedNodeManager'];
+  private iframeManager!: observerParam['iframeManager'];
+  private stylesheetManager!: observerParam['stylesheetManager'];
+  private shadowDomManager!: observerParam['shadowDomManager'];
+  private processedNodeManager!: observerParam['processedNodeManager'];
 
-  private unattachedDoc: HTMLDocument;
+  private unattachedDoc!: HTMLDocument;
 
   public init(options: MutationBufferParam) {
     (

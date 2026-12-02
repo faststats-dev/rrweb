@@ -69,7 +69,7 @@ function patchGLPrototype(
       handlers.push(restoreHandler);
     } catch {
       const hookHandler = hookSetter<typeof prototype>(prototype, prop, {
-        set(v) {
+        set(this: WebGLRenderingContext | WebGL2RenderingContext, v: unknown) {
           // TODO: this could potentially also be an OffscreenCanvas as well as HTMLCanvasElement
           // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
           cb(this.canvas as HTMLCanvasElement, {

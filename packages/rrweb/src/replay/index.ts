@@ -83,6 +83,7 @@ import {
   getPositionsAndIndex,
   uniqueTextMutations,
   StyleSheetMirror,
+  errorMessage,
 } from '../utils';
 import getInjectStyleRules from './styles/inject-style';
 import './styles/style.css';
@@ -125,8 +126,8 @@ function indicatesTouchDevice(e: eventWithTime) {
 }
 
 export class Replayer {
-  public wrapper: HTMLDivElement;
-  public iframe: HTMLIFrameElement;
+  public wrapper!: HTMLDivElement;
+  public iframe!: HTMLIFrameElement;
   private UNSAFE_replayCanvas = false;
 
   public service: ReturnType<typeof createPlayerService>;
@@ -141,13 +142,13 @@ export class Replayer {
   public usingVirtualDom = false;
   public virtualDom: RRDocument = new RRDocument();
 
-  private mouse: HTMLDivElement;
+  private mouse!: HTMLDivElement;
   private mouseTail: HTMLCanvasElement | null = null;
   private tailPositions: Array<{ x: number; y: number }> = [];
 
   private emitter: Emitter = mitt();
 
-  private nextUserInteractionEvent: eventWithTime | null;
+  private nextUserInteractionEvent: eventWithTime | null = null;
 
   private legacy_missingNodeRetryMap: missingNodeMap = {};
 
@@ -174,7 +175,7 @@ export class Replayer {
   private lastMouseDownEvent: [Node, Event] | null = null;
 
   // Keep the rootNode of the last hovered element. So  when hovering a new element, we can remove the last hovered element's :hover style.
-  private lastHoveredRootNode: Document | ShadowRoot;
+  private lastHoveredRootNode!: Document | ShadowRoot;
 
   // In the fast-forward mode, only the last selection data needs to be applied.
   private lastSelectionData: selectionData | null = null;
@@ -222,7 +223,9 @@ export class Replayer {
     };
     this.config = Object.assign({}, defaultConfig, config);
 
-    this.emitter.on(ReplayerEvents.Resize, this.handleResize);
+    this.emitter.on(ReplayerEvents.Resize, (dimension) =>
+      this.handleResize(dimension as viewportResizeDimension),
+    );
 
     this.setupDom();
 
@@ -1111,8 +1114,8 @@ export class Replayer {
         this.emitter.off(ReplayerEvents.Pause, stateHandler);
       };
       head
-        .querySelectorAll('link[rel="stylesheet"]')
-        .forEach((css: HTMLLinkElement) => {
+        .querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')
+        .forEach((css) => {
           if (!css.sheet) {
             unloadSheets.add(css);
             css.addEventListener('load', () => {
@@ -1205,8 +1208,7 @@ export class Replayer {
         try {
           this.applyMutation(d, isSync);
         } catch (error) {
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/restrict-template-expressions
-          this.warn(`Exception in mutation ${error.message || error}`, d);
+          this.warn(`Exception in mutation ${errorMessage(error)}`, d);
         }
         break;
       }

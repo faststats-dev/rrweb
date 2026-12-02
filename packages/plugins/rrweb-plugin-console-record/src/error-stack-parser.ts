@@ -9,14 +9,15 @@
 export class StackFrame {
   private fileName: string;
   private functionName: string;
-  private lineNumber?: number;
-  private columnNumber?: number;
+  // Kept as the text the stack trace contained; only toString uses them.
+  private lineNumber?: string;
+  private columnNumber?: string;
 
   constructor(obj: {
     fileName?: string;
     functionName?: string;
-    lineNumber?: number;
-    columnNumber?: number;
+    lineNumber?: string;
+    columnNumber?: string;
   }) {
     this.fileName = obj.fileName || '';
     this.functionName = obj.functionName || '';
@@ -61,9 +62,9 @@ export const ErrorStackParser = {
     ) {
       return this.parseOpera(error);
     } else if (error.stack && error.stack.match(CHROME_IE_STACK_REGEXP)) {
-      return this.parseV8OrIE(error);
+      return this.parseV8OrIE({ stack: error.stack });
     } else if (error.stack) {
-      return this.parseFFOrSafari(error);
+      return this.parseFFOrSafari({ stack: error.stack });
     } else {
       console.warn(
         '[console-record-plugin]: Failed to parse error object:',
@@ -73,7 +74,9 @@ export const ErrorStackParser = {
     }
   },
   // Separate line and column numbers from a string of the form: (URI:Line:Column)
-  extractLocation: function (urlLike: string) {
+  extractLocation: function (
+    urlLike = '',
+  ): [fileName: string, lineNumber?: string, columnNumber?: string] {
     // Fail-fast but return locations like "(native)"
     if (!urlLike.includes(':')) {
       return [urlLike];
@@ -85,11 +88,11 @@ export const ErrorStackParser = {
     return [parts[1], parts[2] || undefined, parts[3] || undefined];
   },
   parseV8OrIE: function (error: { stack: string }) {
-    const filtered = error.stack.split('\n').filter(function (line) {
+    const filtered = error.stack.split('\n').filter((line) => {
       return !!line.match(CHROME_IE_STACK_REGEXP);
-    }, this);
+    });
 
-    return filtered.map(function (line) {
+    return filtered.map((line) => {
       if (line.includes('(eval ')) {
         // Throw away eval information until we implement stacktrace.js/stackframe#8
         line = line
@@ -123,14 +126,14 @@ export const ErrorStackParser = {
         lineNumber: locationParts[1],
         columnNumber: locationParts[2],
       });
-    }, this);
+    });
   },
   parseFFOrSafari: function (error: { stack: string }) {
-    const filtered = error.stack.split('\n').filter(function (line) {
+    const filtered = error.stack.split('\n').filter((line) => {
       return !line.match(SAFARI_NATIVE_CODE_REGEXP);
-    }, this);
+    });
 
-    return filtered.map(function (line) {
+    return filtered.map((line) => {
       // Throw away eval information until we implement stacktrace.js/stackframe#8
       if (line.includes(' > eval')) {
         line = line.replace(
@@ -159,7 +162,7 @@ export const ErrorStackParser = {
           columnNumber: locationParts[2],
         });
       }
-    }, this);
+    });
   },
   parseOpera: function (e: {
     stacktrace?: string;
@@ -173,9 +176,9 @@ export const ErrorStackParser = {
     ) {
       return this.parseOpera9(e);
     } else if (!e.stack) {
-      return this.parseOpera10(e);
+      return this.parseOpera10({ stacktrace: e.stacktrace });
     } else {
-      return this.parseOpera11(e);
+      return this.parseOpera11({ stack: e.stack });
     }
   },
   parseOpera9: function (e: { message: string }) {
@@ -189,7 +192,7 @@ export const ErrorStackParser = {
         result.push(
           new StackFrame({
             fileName: match[2],
-            lineNumber: parseFloat(match[1]),
+            lineNumber: match[1],
           }),
         );
       }
@@ -209,7 +212,7 @@ export const ErrorStackParser = {
           new StackFrame({
             functionName: match[3] || undefined,
             fileName: match[2],
-            lineNumber: parseFloat(match[1]),
+            lineNumber: match[1],
           }),
         );
       }
@@ -219,14 +222,14 @@ export const ErrorStackParser = {
   },
   // Opera 10.65+ Error.stack very similar to FF/Safari
   parseOpera11: function (error: { stack: string }) {
-    const filtered = error.stack.split('\n').filter(function (line) {
+    const filtered = error.stack.split('\n').filter((line) => {
       return (
         !!line.match(FIREFOX_SAFARI_STACK_REGEXP) &&
         !line.match(/^Error created at/)
       );
-    }, this);
+    });
 
-    return filtered.map(function (line: string) {
+    return filtered.map((line: string) => {
       const tokens = line.split('@');
       const locationParts = this.extractLocation(tokens.pop());
       const functionCall = tokens.shift() || '';
@@ -240,6 +243,6 @@ export const ErrorStackParser = {
         lineNumber: locationParts[1],
         columnNumber: locationParts[2],
       });
-    }, this);
+    });
   },
 };

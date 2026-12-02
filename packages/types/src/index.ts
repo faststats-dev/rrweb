@@ -311,11 +311,12 @@ export interface ICrossOriginIframeMirror {
 
 export type RecordPlugin<TOptions = unknown> = {
   name: string;
-  observer?: (
+  // A method, so that a plugin's observer can take its own options type.
+  observer?(
     cb: (...args: Array<unknown>) => void,
     win: IWindow,
     options: TOptions,
-  ) => listenerHandler;
+  ): listenerHandler;
   eventProcessor?: <TExtend>(event: eventWithTime) => eventWithTime & TExtend;
   getMirror?: (mirrors: {
     nodeMirror: IMirror<Node>;
