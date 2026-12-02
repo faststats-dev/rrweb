@@ -47,29 +47,3 @@ jobs:
         env:
           NODE_OPTIONS: '--max-old-space-size=4096'
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      # Manual recovery: build and upload through the Chrome Web Store dashboard.
-      # See docs/releases/next-channel.md#manual-chrome-extension-recovery.
-      - name: Build Chrome Extension
-        if: steps.changesets.outputs.published == 'true'
-        run: NODE_OPTIONS='--max-old-space-size=4096' DISABLE_WORKER_INLINING=true bunx turbo run prepublish --filter=@faststats-internal/rrweb-web-extension
-
-      - name: Publish Chrome Extension
-        if: steps.changesets.outputs.published == 'true' && github.ref == 'refs/heads/faststats'
-        run: npx --yes chrome-webstore-upload-cli@4.0.1 --source ./packages/web-extension/dist/chrome.zip
-        env:
-          EXTENSION_ID: 'pdaldeopoccdhlkabbkcjmecmmoninhe'
-          PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
-          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
-          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
-          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
-
-      - name: Publish Next Chrome Extension
-        if: steps.changesets.outputs.published == 'true' && github.ref == 'refs/heads/next'
-        run: npx --yes chrome-webstore-upload-cli@4.0.1 --source ./packages/web-extension/dist/chrome.zip
-        env:
-          EXTENSION_ID: ${{ secrets.NEXT_CWS_EXTENSION_ID }}
-          PUBLISHER_ID: ${{ secrets.NEXT_CWS_PUBLISHER_ID }}
-          CLIENT_ID: ${{ secrets.NEXT_CWS_CLIENT_ID }}
-          CLIENT_SECRET: ${{ secrets.NEXT_CWS_CLIENT_SECRET }}
-          REFRESH_TOKEN: ${{ secrets.NEXT_CWS_REFRESH_TOKEN }}
