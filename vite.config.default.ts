@@ -1,10 +1,16 @@
 /// <reference types="vite/client" />
 import dts from 'vite-plugin-dts';
-import { copyFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  existsSync,
+  readFileSync,
+  realpathSync,
+} from 'node:fs';
 import { defineConfig, LibraryOptions, LibraryFormats, Plugin } from 'vite';
 import { build } from 'esbuild';
 import { rolldown, type Plugin as RolldownPlugin } from 'rolldown';
-import { resolve, dirname, isAbsolute } from 'path';
+import { resolve, dirname, isAbsolute, sep } from 'path';
 import * as fs from 'node:fs';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { bundleToWebpackStats } from 'rollup-plugin-webpack-stats/transform';
@@ -91,17 +97,21 @@ function inputSourceMaps(): RolldownPlugin {
 }
 
 /**
- * The ES output imports the package's dependencies. Resolve them from the
- * package rather than from wherever the output was written, so the UMD build
- * bundles them even when the output is outside the package.
+ * The ES output imports the package's dependencies. Resolve those imports
+ * from the package rather than from wherever the output was written, so the
+ * UMD build bundles them even when the output is outside the package. Imports
+ * made by the dependencies themselves resolve normally, which keeps their
+ * `browser` field mappings.
  */
-function resolveFromPackage(root: string): RolldownPlugin {
+function resolveFromPackage(root: string, outDir: string): RolldownPlugin {
   const importer = resolve(root, 'package.json');
+  // Rolldown reports importers by their real path.
+  const output = realpathSync(outDir) + sep;
   return {
     name: 'resolve-from-package',
     resolveId(source, from, options) {
       const bare = !/^[.\0]/.test(source) && !isAbsolute(source);
-      if (!from || !bare) return null;
+      if (!bare || !from?.startsWith(output)) return null;
       return this.resolve(source, importer, { ...options, skipSelf: true });
     },
   };
@@ -189,7 +199,7 @@ export function minifyAndUMDPlugin({
           plugins: [
             inputSourceMaps(),
             defaultExportEntry(inputFilePath),
-            resolveFromPackage(root),
+            resolveFromPackage(root, outputOptions.dir!),
           ],
         });
         try {
