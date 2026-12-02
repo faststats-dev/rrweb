@@ -5,7 +5,6 @@ import {
   getInputType,
   toLowerCase,
 } from 'rrweb-snapshot';
-import type { FontFaceSet } from 'css-font-loading-module';
 import {
   throttle,
   on,
@@ -1088,7 +1087,7 @@ function initFontObserver({ fontCb, doc }: observerParam): listenerHandler {
   const originalFontFace = win.FontFace;
   win.FontFace = function FontFace(
     family: string,
-    source: string | ArrayBufferLike,
+    source: string | ArrayBuffer,
     descriptors?: FontFaceDescriptors,
   ) {
     const fontFace = new originalFontFace(family, source, descriptors);
