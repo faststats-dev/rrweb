@@ -8,7 +8,7 @@ import {
   IncrementalSource,
   type eventWithTime,
   type listenerHandler,
-} from '@rrweb/types';
+} from '@faststats-internal/types';
 import { launchPuppeteer, waitForRAF } from '../utils';
 
 interface ISuite {

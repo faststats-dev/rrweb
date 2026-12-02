@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { EventType } from '@rrweb/types';
+import { EventType } from '@faststats-internal/types';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,12 +30,12 @@ const mockState = vi.hoisted((): MockState => ({
   timestamp: 100,
 }));
 
-vi.mock('@rrweb/utils', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@rrweb/utils')>()),
+vi.mock('@faststats-internal/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@faststats-internal/utils')>()),
   nowTimestamp: () => mockState.timestamp,
 }));
 
-vi.mock('@rrweb/record', () => {
+vi.mock('@faststats-internal/record', () => {
   const record = vi.fn((options: { emit?: (event: unknown) => void }) => {
     mockState.lastRecordOptions = options;
     options.emit?.({

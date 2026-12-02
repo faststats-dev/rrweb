@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { EventType, IncrementalSource } from '@rrweb/types';
-import type { eventWithTime } from '@rrweb/types';
+import { EventType, IncrementalSource } from '@faststats-internal/types';
+import type { eventWithTime } from '@faststats-internal/types';
 import * as source from '../src/main';
 import * as bundle from '../dist/rrweb-player.js';
 

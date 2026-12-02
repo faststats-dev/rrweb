@@ -4,20 +4,20 @@ const mockState = vi.hoisted(() => ({
   record: vi.fn(),
 }));
 
-vi.mock('@rrweb/record', () => {
+vi.mock('@faststats-internal/record', () => {
   mockState.record.addCustomEvent = vi.fn();
   mockState.record.freezePage = vi.fn();
   return { record: mockState.record };
 });
 
-vi.mock('@rrweb/types', () => ({
+vi.mock('@faststats-internal/types', () => ({
   EventType: {
     Custom: 5,
     Meta: 4,
   },
 }));
 
-vi.mock('@rrweb/utils', () => ({
+vi.mock('@faststats-internal/utils', () => ({
   nowTimestamp: () => 1,
 }));
 

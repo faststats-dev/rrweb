@@ -3,7 +3,7 @@ import * as path from 'path';
 import { vi } from 'vitest';
 import { chromium, firefox, webkit } from 'playwright';
 import type { Browser, Page } from 'playwright';
-import type { eventWithTime } from '@rrweb/types';
+import type { eventWithTime } from '@faststats-internal/types';
 import type { recordOptions } from '../../src/types';
 import { startServer, getServerURL } from '../utils';
 

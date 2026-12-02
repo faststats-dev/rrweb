@@ -1,5 +1,5 @@
-export * from 'rrweb';
-export * from '@rrweb/packer';
-import 'rrweb/dist/style.css';
+export * from '@faststats-internal/rrweb';
+export * from '@faststats-internal/packer';
+import '@faststats-internal/rrweb/dist/style.css';
 // export * from '@rrweb/rrweb-plugin-console-record';
 // export * from '@rrweb/rrweb-plugin-console-replay';

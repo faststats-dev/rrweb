@@ -18,7 +18,7 @@ import type {
   BuildCache,
   textNode,
 } from '../src/types';
-import { NodeType } from '@rrweb/types';
+import { NodeType } from '@faststats-internal/types';
 import { Window } from 'happy-dom';
 
 describe('css parser', () => {

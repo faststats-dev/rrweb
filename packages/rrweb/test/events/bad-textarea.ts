@@ -1,5 +1,5 @@
-import { EventType } from '@rrweb/types';
-import type { eventWithTime } from '@rrweb/types';
+import { EventType } from '@faststats-internal/types';
+import type { eventWithTime } from '@faststats-internal/types';
 
 const now = Date.now();
 const events: eventWithTime[] = [

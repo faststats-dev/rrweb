@@ -1,5 +1,5 @@
 {
-  "name": "@rrweb/types",
+  "name": "@faststats-internal/types",
   "version": "2.4.2",
   "publishConfig": {
     "access": "public"

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { eventWithTime } from '@rrweb/types';
+import type { eventWithTime } from '@faststats-internal/types';
 import { getReplaySequentialIdPlugin } from '../src';
 
 function errorsFor(

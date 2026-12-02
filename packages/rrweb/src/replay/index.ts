@@ -8,7 +8,7 @@ import {
   Mirror,
   createMirror,
   toLowerCase,
-} from 'rrweb-snapshot';
+} from '@faststats-internal/rrweb-snapshot';
 import {
   RRDocument,
   createOrGetNode,
@@ -16,7 +16,7 @@ import {
   buildFromDom,
   diff,
   getDefaultSN,
-} from 'rrdom';
+} from '@faststats-internal/rrdom';
 import type {
   RRNode,
   RRElement,
@@ -26,7 +26,7 @@ import type {
   RRCanvasElement,
   ReplayerHandler,
   Mirror as RRDOMMirror,
-} from 'rrdom';
+} from '@faststats-internal/rrdom';
 import * as mittProxy from 'mitt';
 import { Timer, addDelay } from './timer';
 import {
@@ -43,7 +43,7 @@ import {
   IncrementalSource,
   MouseInteractions,
   ReplayerEvents,
-} from '@rrweb/types';
+} from '@faststats-internal/types';
 import type {
   attributes,
   fullSnapshotEvent,
@@ -70,7 +70,7 @@ import type {
   adoptedStyleSheetData,
   serializedElementNodeWithId,
   StallController,
-} from '@rrweb/types';
+} from '@faststats-internal/types';
 import {
   queueToResolveTrees,
   iterateResolveTree,

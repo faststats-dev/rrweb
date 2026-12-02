@@ -1,5 +1,5 @@
 import type * as puppeteer from 'puppeteer';
-import { EventType } from '@rrweb/types';
+import { EventType } from '@faststats-internal/types';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { getServerURL, launchPuppeteer, startServer } from './utils';
 

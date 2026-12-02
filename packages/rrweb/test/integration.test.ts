@@ -21,8 +21,8 @@ import {
   EventType,
   IncrementalSource,
   MouseInteractions,
-} from '@rrweb/types';
-import { visitSnapshot } from 'rrweb-snapshot';
+} from '@faststats-internal/types';
+import { visitSnapshot } from '@faststats-internal/rrweb-snapshot';
 
 describe('record integration tests', function (this: ISuite) {
   vi.setConfig({ testTimeout: 10_000 });

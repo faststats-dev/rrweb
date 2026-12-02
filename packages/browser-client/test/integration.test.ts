@@ -9,7 +9,7 @@ import {
   ISuite,
 } from './utils';
 import type { browserClientRecordOptions } from '../src';
-import { eventWithTime, EventType } from '@rrweb/types';
+import { eventWithTime, EventType } from '@faststats-internal/types';
 import { randomUUID } from 'crypto';
 
 const browserClientPackage = JSON.parse(

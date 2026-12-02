@@ -27,7 +27,7 @@ const mockState = vi.hoisted(() => ({
   emit: undefined as ((event: unknown) => void) | undefined,
 }));
 
-vi.mock('@rrweb/record', () => {
+vi.mock('@faststats-internal/record', () => {
   const record = vi.fn((options: { emit?: (event: unknown) => void }) => {
     mockState.emit = options.emit;
     return vi.fn();

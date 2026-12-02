@@ -3,8 +3,8 @@ import {
   type playerConfig,
   type PlayerMachineState,
   type SpeedMachineState,
-} from 'rrweb';
-import 'rrweb/dist/style.css';
+} from '@faststats-internal/rrweb';
+import '@faststats-internal/rrweb/dist/style.css';
 
 export {
   Replayer,

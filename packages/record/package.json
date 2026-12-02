@@ -1,5 +1,5 @@
 {
-  "name": "@rrweb/record",
+  "name": "@faststats-internal/record",
   "version": "2.4.2",
   "publishConfig": {
     "access": "public"
@@ -59,7 +59,7 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "@rrweb/types": "^2.4.2",
-    "rrweb": "^2.4.2"
+    "@faststats-internal/types": "^2.4.0",
+    "@faststats-internal/rrweb": "^2.4.0"
   }
 }

@@ -1,4 +1,4 @@
-import { BaseRRNode } from 'rrdom';
+import { BaseRRNode } from '@faststats-internal/rrdom';
 import { RRDocument } from './document-nodejs';
 
 /**

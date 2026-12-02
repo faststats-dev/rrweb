@@ -1,6 +1,6 @@
-import { createMirror as createNodeMirror } from 'rrweb-snapshot';
-import type { Mirror as NodeMirror } from 'rrweb-snapshot';
-import { NodeType as RRNodeType } from '@rrweb/types';
+import { createMirror as createNodeMirror } from '@faststats-internal/rrweb-snapshot';
+import type { Mirror as NodeMirror } from '@faststats-internal/rrweb-snapshot';
+import { NodeType as RRNodeType } from '@faststats-internal/types';
 import type {
   IMirror,
   serializedNodeWithId,
@@ -10,7 +10,7 @@ import type {
   scrollData,
   styleSheetRuleData,
   styleDeclarationData,
-} from '@rrweb/types';
+} from '@faststats-internal/types';
 import {
   BaseRRNode as RRNode,
   BaseRRCDATASection,

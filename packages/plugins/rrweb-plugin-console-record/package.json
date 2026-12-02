@@ -1,5 +1,5 @@
 {
-  "name": "@rrweb/rrweb-plugin-console-record",
+  "name": "@faststats-internal/rrweb-plugin-console-record",
   "version": "2.4.2",
   "description": "",
   "type": "module",
@@ -52,14 +52,14 @@
   "homepage": "https://github.com/rrweb-io/rrweb#readme",
   "devDependencies": {
     "jsdom": "^16.7.0",
-    "rrweb": "^2.4.2",
     "typescript": "^6.0.3",
     "vite": "^8.4.6",
     "vitest": "^5.1.2",
-    "puppeteer": "^26.0.0"
+    "puppeteer": "^26.0.0",
+    "@faststats-internal/rrweb": "^2.4.0"
   },
   "peerDependencies": {
-    "rrweb": "^2.1.1",
-    "@rrweb/utils": "^2.1.1"
+    "@faststats-internal/rrweb": "^2.1.1",
+    "@faststats-internal/utils": "^2.1.1"
   }
 }

@@ -8,7 +8,7 @@ import {
   EventType,
   IncrementalSource,
   CanvasContext,
-} from '@rrweb/types';
+} from '@faststats-internal/types';
 import {
   assertSnapshot,
   launchPuppeteer,
@@ -16,7 +16,7 @@ import {
   waitForRAF,
   waitForTimeout,
 } from '../utils';
-import type { ICanvas } from 'rrweb-snapshot';
+import type { ICanvas } from '@faststats-internal/rrweb-snapshot';
 
 interface ISuite {
   code: string;

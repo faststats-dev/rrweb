@@ -1,5 +1,5 @@
 {
-  "name": "@rrweb/rrweb-plugin-sequential-id-record",
+  "name": "@faststats-internal/rrweb-plugin-sequential-id-record",
   "version": "2.4.2",
   "description": "",
   "type": "module",
@@ -51,12 +51,12 @@
   },
   "homepage": "https://github.com/rrweb-io/rrweb#readme",
   "devDependencies": {
-    "rrweb": "^2.4.2",
+    "@faststats-internal/rrweb": "^2.4.0",
     "typescript": "^6.0.3",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "rrweb": "^2.1.1"
+    "@faststats-internal/rrweb": "^2.1.1"
   }
 }

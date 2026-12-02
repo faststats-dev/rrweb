@@ -1,5 +1,5 @@
 {
-  "name": "@rrweb/browser-client",
+  "name": "@faststats-internal/browser-client",
   "version": "2.4.2",
   "publishConfig": {
     "access": "public"
@@ -67,11 +67,11 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@rrweb/record": "^2.4.2",
-    "@rrweb/rrweb-plugin-sequential-id-record": "^2.4.2",
-    "@rrweb/types": "^2.4.2",
-    "@rrweb/utils": "^2.4.2",
-    "rrweb": "^2.4.2",
+    "@faststats-internal/record": "^2.4.0",
+    "@faststats-internal/rrweb-plugin-sequential-id-record": "^2.4.0",
+    "@faststats-internal/types": "^2.4.0",
+    "@faststats-internal/utils": "^2.4.0",
+    "@faststats-internal/rrweb": "^2.4.0",
     "websocket-ts": "^2.2.1"
   }
 }

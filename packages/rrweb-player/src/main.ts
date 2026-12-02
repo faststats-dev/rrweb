@@ -91,4 +91,4 @@ export class Player implements RRwebPlayerExpose {
 
 export default Player;
 
-export type { annotationData } from '@rrweb/types';
+export type { annotationData } from '@faststats-internal/types';

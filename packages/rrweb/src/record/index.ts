@@ -3,7 +3,7 @@ import {
   slimDOMDefaults,
   type MaskInputOptions,
   createMirror,
-} from 'rrweb-snapshot';
+} from '@faststats-internal/rrweb-snapshot';
 import { initObservers, mutationBuffers } from './observer';
 import {
   on,
@@ -26,7 +26,7 @@ import {
   type scrollCallback,
   type canvasMutationParam,
   type adoptedStyleSheetParam,
-} from '@rrweb/types';
+} from '@faststats-internal/types';
 import type { CrossOriginIframeMessageEventContent } from '../types';
 import { IframeManager } from './iframe-manager';
 import { ShadowDomManager } from './shadow-dom-manager';
@@ -38,7 +38,7 @@ import {
   registerErrorHandler,
   unregisterErrorHandler,
 } from './error-handler';
-import * as dom from '@rrweb/utils';
+import * as dom from '@faststats-internal/utils';
 
 let wrappedEmit!: (e: eventWithoutTime, isCheckout?: boolean) => void;
 

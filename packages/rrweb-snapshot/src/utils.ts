@@ -17,7 +17,7 @@ import type {
   nodeMetaMap,
 } from './types';
 
-import { NodeType } from '@rrweb/types';
+import { NodeType } from '@faststats-internal/types';
 import type {
   IMirror,
   serializedNodeWithId,
@@ -26,8 +26,8 @@ import type {
   documentTypeNode,
   textNode,
   elementNode,
-} from '@rrweb/types';
-import * as dom from '@rrweb/utils';
+} from '@faststats-internal/types';
+import * as dom from '@faststats-internal/utils';
 
 export function isElement(n: Node): n is Element {
   return n.nodeType === n.ELEMENT_NODE;

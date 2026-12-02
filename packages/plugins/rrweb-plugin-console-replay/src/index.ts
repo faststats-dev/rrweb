@@ -2,10 +2,10 @@ import {
   type LogLevel,
   type LogData,
   PLUGIN_NAME,
-} from '@rrweb/rrweb-plugin-console-record';
-import type { eventWithTime } from '@rrweb/types';
-import { EventType, IncrementalSource } from '@rrweb/types';
-import type { ReplayPlugin, Replayer } from 'rrweb';
+} from '@faststats-internal/rrweb-plugin-console-record';
+import type { eventWithTime } from '@faststats-internal/types';
+import { EventType, IncrementalSource } from '@faststats-internal/types';
+import type { ReplayPlugin, Replayer } from '@faststats-internal/rrweb';
 
 /**
  * define an interface to replay log records
