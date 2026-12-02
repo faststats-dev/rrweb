@@ -1,6 +1,6 @@
 {
   "name": "@faststats-internal/rrweb",
-  "version": "2.3.1",
+  "version": "0.0.1",
   "description": "record and replay the web",
   "scripts": {
     "prepack": "npm run build",
@@ -88,11 +88,11 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@faststats-internal/rrweb-types": "^2.3.1",
-    "@faststats-internal/rrweb-utils": "^2.3.1",
+    "@faststats-internal/rrweb-types": "^0.0.1",
+    "@faststats-internal/rrweb-utils": "^0.0.1",
     "@xstate/fsm": "^1.4.0",
     "mitt": "^3.0.0",
-    "@faststats-internal/rrweb-dom": "^2.3.1",
-    "@faststats-internal/rrweb-snapshot": "^2.3.1"
+    "@faststats-internal/rrweb-dom": "^0.0.1",
+    "@faststats-internal/rrweb-snapshot": "^0.0.1"
   }
 }

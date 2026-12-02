@@ -1,5 +1,13 @@
 # rrvideo
 
+## 0.0.1
+
+### Patch Changes
+
+- [`fcbbf92`](https://github.com/faststats-dev/rrweb/commit/fcbbf9292797b6ff8acfed5a7f1af02c4bd5dfe0) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Update Playwright to 1.65.2.
+- Updated dependencies [[`d7df11f`](https://github.com/faststats-dev/rrweb/commit/d7df11f7c3ea625464dfb34e1abbadf870f5a9ed), [`093ef94`](https://github.com/faststats-dev/rrweb/commit/093ef94234ef79bf570df4a551387e32b9a2e01e), [`60a1120`](https://github.com/faststats-dev/rrweb/commit/60a11203d9da24e82ee94487511d2cc286f8f547), [`475ad4b`](https://github.com/faststats-dev/rrweb/commit/475ad4b7284d58c187bfe4d8df69279b1d5c9bc8)]:
+  - @faststats-internal/rrweb-player@0.0.1
+
 ## 2.3.1
 
 ### Patch Changes

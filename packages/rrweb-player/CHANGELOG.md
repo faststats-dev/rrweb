@@ -1,5 +1,20 @@
 # rrweb-player
 
+## 0.0.1
+
+### Patch Changes
+
+- [`d7df11f`](https://github.com/faststats-dev/rrweb/commit/d7df11f7c3ea625464dfb34e1abbadf870f5a9ed) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - ES and CJS builds now import their dependencies and peer dependencies instead of bundling copies of them, so apps that use several rrweb packages get one copy of each. `@rrweb/replay` and `@rrweb/all` stay self-contained, `@rrweb/record` bundles everything except `@rrweb/types` and `@rrweb/utils`, and UMD builds still bundle everything. `rrdom-nodejs` now imports `cssom`, `cssstyle` and `nwsapi` instead of calling `require()`, so its ES build loads in Node without a `require` shim.
+
+- [`093ef94`](https://github.com/faststats-dev/rrweb/commit/093ef94234ef79bf570df4a551387e32b9a2e01e) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Stop publishing the dev page's demo files (`dist/events.js`, 155 KiB of sample events, and `dist/global.css`) with the package.
+
+- [`60a1120`](https://github.com/faststats-dev/rrweb/commit/60a11203d9da24e82ee94487511d2cc286f8f547) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Migrate the player to Svelte 5 runes and drop the `svelte/legacy` compatibility layer, which makes the bundle smaller. The class API is unchanged. Only replayer options are passed on to the `Replayer` now, not player-only props such as `width` or `tags`.
+
+- [`475ad4b`](https://github.com/faststats-dev/rrweb/commit/475ad4b7284d58c187bfe4d8df69279b1d5c9bc8) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - `require()` and the `main` field now load each package's CJS build instead of its UMD build. The UMD builds bundle every dependency, so CommonJS apps and tools that ignore `exports` (TypeScript `node10` resolution, older Jest) got extra copies of `types`, `utils` and `rrweb`, and `rrweb-player`'s `main` pointed at a 700 KB file. The exported names are unchanged. `unpkg` and `jsdelivr` still point at the UMD builds, and `packer`'s `unpkg` now does too.
+- Updated dependencies [[`d7df11f`](https://github.com/faststats-dev/rrweb/commit/d7df11f7c3ea625464dfb34e1abbadf870f5a9ed), [`475ad4b`](https://github.com/faststats-dev/rrweb/commit/475ad4b7284d58c187bfe4d8df69279b1d5c9bc8), [`97ca5f7`](https://github.com/faststats-dev/rrweb/commit/97ca5f79b86b09918feba3da43be6efca7d603eb)]:
+  - @faststats-internal/rrweb-packer@0.0.1
+  - @faststats-internal/rrweb-replay@0.0.1
+
 ## 2.3.1
 
 ### Patch Changes

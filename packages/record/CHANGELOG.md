@@ -1,5 +1,16 @@
 # @rrweb/record
 
+## 0.0.1
+
+### Patch Changes
+
+- [`3c320ec`](https://github.com/faststats-dev/rrweb/commit/3c320ec5a4f84a84b6cb785ecb7fcefbcf5c7e6c) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - `record`, `rrweb-plugin-console-replay` and `rrweb-plugin-network-replay` now import `types` and `utils` instead of bundling their own copies, so an app that also uses `browser-client` or other plugins gets one copy of each. `record` no longer lists `rrweb` as a runtime dependency; its build never imported it.
+
+- [`97ca5f7`](https://github.com/faststats-dev/rrweb/commit/97ca5f79b86b09918feba3da43be6efca7d603eb) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Fix the `sideEffects` declarations. `rrweb` declared `false` while shipping `dist/style.css`, so webpack dropped `import '…/rrweb/dist/style.css'` in production builds; `rrweb`, `replay` and `all` now mark only their CSS as having side effects. Packages without import-time side effects now declare `"sideEffects": false`, so bundlers can drop them when unused. `browser-client` (which starts recording from a script tag on import) and `rrweb-player` (which bundles the Svelte runtime) keep their side effects.
+- Updated dependencies [[`475ad4b`](https://github.com/faststats-dev/rrweb/commit/475ad4b7284d58c187bfe4d8df69279b1d5c9bc8), [`97ca5f7`](https://github.com/faststats-dev/rrweb/commit/97ca5f79b86b09918feba3da43be6efca7d603eb), [`4ad8c8f`](https://github.com/faststats-dev/rrweb/commit/4ad8c8fa1a60744ea99bdcc752c3c6d32650751f)]:
+  - @faststats-internal/rrweb-types@0.0.1
+  - @faststats-internal/rrweb-utils@0.0.1
+
 ## 2.3.1
 
 ### Patch Changes

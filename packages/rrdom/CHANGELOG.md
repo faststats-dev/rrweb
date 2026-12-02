@@ -1,5 +1,16 @@
 # rrdom
 
+## 0.0.1
+
+### Patch Changes
+
+- [`78613e1`](https://github.com/faststats-dev/rrweb/commit/78613e1df403f93d895faf991747dbb96ec88610) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Import `@rrweb/types`, `@rrweb/utils`, `rrweb-snapshot` and `postcss` from their packages in the ES and CJS builds instead of bundling copies of them. Bundles that use several rrweb packages now get one copy of each (the `rrweb` bundle drops about 25% gzipped). `@rrweb/types` and `@rrweb/utils` are now dependencies rather than devDependencies.
+
+- [`97ca5f7`](https://github.com/faststats-dev/rrweb/commit/97ca5f79b86b09918feba3da43be6efca7d603eb) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Fix the `sideEffects` declarations. `rrweb` declared `false` while shipping `dist/style.css`, so webpack dropped `import '…/rrweb/dist/style.css'` in production builds; `rrweb`, `replay` and `all` now mark only their CSS as having side effects. Packages without import-time side effects now declare `"sideEffects": false`, so bundlers can drop them when unused. `browser-client` (which starts recording from a script tag on import) and `rrweb-player` (which bundles the Svelte runtime) keep their side effects.
+- Updated dependencies [[`78613e1`](https://github.com/faststats-dev/rrweb/commit/78613e1df403f93d895faf991747dbb96ec88610), [`7767155`](https://github.com/faststats-dev/rrweb/commit/7767155b925b6bb63a98b2b33d58b0246f3e26aa), [`475ad4b`](https://github.com/faststats-dev/rrweb/commit/475ad4b7284d58c187bfe4d8df69279b1d5c9bc8), [`97ca5f7`](https://github.com/faststats-dev/rrweb/commit/97ca5f79b86b09918feba3da43be6efca7d603eb)]:
+  - @faststats-internal/rrweb-snapshot@0.0.1
+  - @faststats-internal/rrweb-types@0.0.1
+
 ## 2.3.1
 
 ### Patch Changes
