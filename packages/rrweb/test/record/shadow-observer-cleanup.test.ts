@@ -3,7 +3,9 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Mirror, snapshot } from '@faststats-internal/rrweb-snapshot';
-import MutationBuffer from '../../src/record/mutation';
+import createMutationBuffer, {
+  type MutationBuffer,
+} from '../../src/record/mutation';
 import { ShadowDomManager } from '../../src/record/shadow-dom-manager';
 import { mutationBuffers } from '../../src/record/observer';
 import type { MutationBufferParam } from '../../src/types';
@@ -111,8 +113,7 @@ describe('Shadow observer lifecycle (regression)', () => {
       mirror,
     });
 
-    buffer = new MutationBuffer();
-    buffer.init({
+    buffer = createMutationBuffer({
       mutationCb: vi.fn(),
       blockClass: 'rr-block',
       blockSelector: null,

@@ -3,7 +3,9 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Mirror, snapshot } from '@faststats-internal/rrweb-snapshot';
-import MutationBuffer from '../../src/record/mutation';
+import createMutationBuffer, {
+  type MutationBuffer,
+} from '../../src/record/mutation';
 import type { MutationBufferParam } from '../../src/types';
 
 function createBuffer(
@@ -11,13 +13,12 @@ function createBuffer(
   mirror: Mirror,
   mutationCb: (p: unknown) => void = () => undefined,
 ): MutationBuffer {
-  const buffer = new MutationBuffer();
   const noopManager = {
     addShadowRoot: vi.fn(),
     removeShadowRootsIn: vi.fn(),
     reset: vi.fn(),
   };
-  buffer.init({
+  return createMutationBuffer({
     mutationCb: mutationCb as never,
     blockClass: 'rr-block',
     blockSelector: null,
@@ -63,7 +64,6 @@ function createBuffer(
     },
     ignoreCSSAttributes: new Set<string>(),
   } as unknown as MutationBufferParam);
-  return buffer;
 }
 
 function childListMutation(

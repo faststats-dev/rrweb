@@ -36,7 +36,7 @@ import type {
   styleSheetRuleParam,
   styleDeclarationParam,
 } from '@faststats-internal/rrweb-types';
-import MutationBuffer from './mutation';
+import createMutationBuffer, { type MutationBuffer } from './mutation';
 import { callbackWrapper } from './error-handler';
 import * as dom from '@faststats-internal/rrweb-utils';
 
@@ -67,16 +67,13 @@ export function initMutationObserver(
   options: MutationBufferParam,
   rootEl: Node,
 ): listenerHandler {
-  const mutationBuffer = new MutationBuffer();
-  mutationBuffers.add(mutationBuffer);
   // see mutation.ts for details
-  mutationBuffer.init(options);
+  const mutationBuffer = createMutationBuffer(options);
+  mutationBuffers.add(mutationBuffer);
   const [ObserverCtor, releaseObserverConstructor] = dom.mutationObserverCtor();
   const observer = new (ObserverCtor as new (
     callback: MutationCallback,
-  ) => MutationObserver)(
-    callbackWrapper(mutationBuffer.processMutations.bind(mutationBuffer)),
-  );
+  ) => MutationObserver)(callbackWrapper(mutationBuffer.processMutations));
   observer.observe(rootEl, {
     attributes: true,
     attributeOldValue: true,
