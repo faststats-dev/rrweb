@@ -13,7 +13,7 @@ import {
 import { inDom } from '../utils';
 import type { Mirror } from 'rrweb-snapshot';
 import { isNativeShadowDom } from 'rrweb-snapshot';
-import dom, { patch } from '@rrweb/utils';
+import * as dom from '@rrweb/utils';
 
 type BypassOptions = Omit<
   MutationBufferParam,
@@ -147,7 +147,7 @@ export class ShadowDomManager {
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const manager = this;
     this.restoreHandlers.push(
-      patch(
+      dom.patch(
         element.prototype,
         'attachShadow',
         function (original: (init: ShadowRootInit) => ShadowRoot) {

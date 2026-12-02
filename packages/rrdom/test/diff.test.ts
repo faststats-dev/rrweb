@@ -12,8 +12,8 @@ import {
   Mirror as RRNodeMirror,
   RRDocument,
   RRMediaElement,
-  printRRDom,
 } from '../src';
+import { printRRDom } from './print-rrdom';
 import {
   createOrGetNode,
   diff,

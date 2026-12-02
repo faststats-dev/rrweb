@@ -627,14 +627,6 @@ export class Replayer {
     this.emitter.emit(ReplayerEvents.Pause);
   }
 
-  public resume(timeOffset = 0) {
-    this.warn(
-      `The 'resume' was deprecated in 1.0. Please use 'play' method which has the same interface.`,
-    );
-    this.play(timeOffset);
-    this.emitter.emit(ReplayerEvents.Resume);
-  }
-
   /**
    * Totally destroy this replayer and please be careful that this operation is irreversible.
    * Memory occupation can be released by removing all references to this replayer.

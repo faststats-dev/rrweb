@@ -51,7 +51,7 @@ import type {
 } from '@rrweb/types';
 import MutationBuffer from './mutation';
 import { callbackWrapper } from './error-handler';
-import dom, { mutationObserverCtor } from '@rrweb/utils';
+import * as dom from '@rrweb/utils';
 
 // one principal mutation buffer, but also one per shadowRoot/iframe on the page
 export const mutationBuffers = new Set<MutationBuffer>();
@@ -77,7 +77,7 @@ export function initMutationObserver(
   mutationBuffers.add(mutationBuffer);
   // see mutation.ts for details
   mutationBuffer.init(options);
-  const [ObserverCtor, releaseObserverConstructor] = mutationObserverCtor();
+  const [ObserverCtor, releaseObserverConstructor] = dom.mutationObserverCtor();
   const observer = new (ObserverCtor as new (
     callback: MutationCallback,
   ) => MutationObserver)(
