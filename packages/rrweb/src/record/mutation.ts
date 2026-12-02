@@ -74,15 +74,11 @@ export default class MutationBuffer {
   private blockSelector!: observerParam['blockSelector'];
   private maskTextClass!: observerParam['maskTextClass'];
   private maskTextSelector!: observerParam['maskTextSelector'];
-  private inlineStylesheet!: observerParam['inlineStylesheet'];
   private maskInputOptions!: observerParam['maskInputOptions'];
   private maskTextFn: observerParam['maskTextFn'];
   private maskInputFn: observerParam['maskInputFn'];
   private keepIframeSrcFn!: observerParam['keepIframeSrcFn'];
-  private recordCanvas!: observerParam['recordCanvas'];
-  private inlineImages!: observerParam['inlineImages'];
   private slimDOMOptions!: observerParam['slimDOMOptions'];
-  private dataURLOptions!: observerParam['dataURLOptions'];
   private doc!: observerParam['doc'];
   private mirror!: observerParam['mirror'];
 
@@ -94,34 +90,12 @@ export default class MutationBuffer {
 
   private unattachedDoc!: HTMLDocument;
 
+  private options!: MutationBufferParam;
+
   public init(options: MutationBufferParam) {
-    (
-      [
-        'mutationCb',
-        'blockClass',
-        'blockSelector',
-        'maskTextClass',
-        'maskTextSelector',
-        'inlineStylesheet',
-        'maskInputOptions',
-        'maskTextFn',
-        'maskInputFn',
-        'keepIframeSrcFn',
-        'recordCanvas',
-        'inlineImages',
-        'slimDOMOptions',
-        'dataURLOptions',
-        'doc',
-        'mirror',
-        'iframeManager',
-        'stylesheetManager',
-        'shadowDomManager',
-        'processedNodeManager',
-      ] as const
-    ).forEach((key) => {
-      // just a type trick, the runtime result is correct
-      this[key] = options[key] as never;
-    });
+    // Keep the options as fields too, for shorter access.
+    Object.assign(this, options);
+    this.options = options;
   }
 
   public freeze() {
@@ -303,22 +277,9 @@ export default class MutationBuffer {
         continue;
       }
       const sn = serializeNodeWithId(n, {
-        doc: this.doc,
-        mirror: this.mirror,
-        blockClass: this.blockClass,
-        blockSelector: this.blockSelector,
-        maskTextClass: this.maskTextClass,
-        maskTextSelector: this.maskTextSelector,
+        ...this.options,
         skipChild: true,
         newlyAddedElement: true,
-        inlineStylesheet: this.inlineStylesheet,
-        maskInputOptions: this.maskInputOptions,
-        maskTextFn: this.maskTextFn,
-        maskInputFn: this.maskInputFn,
-        slimDOMOptions: this.slimDOMOptions,
-        dataURLOptions: this.dataURLOptions,
-        recordCanvas: this.recordCanvas,
-        inlineImages: this.inlineImages,
         onSerialize: (currentN) => {
           if (isSerializedIframe(currentN, this.mirror)) {
             this.iframeManager.addIframe(currentN as HTMLIFrameElement);
