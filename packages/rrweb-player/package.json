@@ -53,7 +53,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rrweb-io/rrweb.git",
+    "url": "git+https://github.com/faststats-dev/rrweb.git",
     "directory": "packages/rrweb-player"
   },
   "keywords": [
@@ -65,7 +65,7 @@
   "author": "rrweb Core Team <maintainers@rrweb.com>",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/rrweb-io/rrweb/issues"
+    "url": "https://github.com/faststats-dev/rrweb/issues"
   },
-  "homepage": "https://github.com/rrweb-io/rrweb#readme"
+  "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/rrweb-player#readme"
 }

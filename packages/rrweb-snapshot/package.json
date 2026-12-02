@@ -19,7 +19,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rrweb-io/rrweb.git",
+    "url": "git+https://github.com/faststats-dev/rrweb.git",
     "directory": "packages/rrweb-snapshot"
   },
   "keywords": [
@@ -56,9 +56,9 @@
   "author": "rrweb Core Team <maintainers@rrweb.com>",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/rrweb-io/rrweb/issues"
+    "url": "https://github.com/faststats-dev/rrweb/issues"
   },
-  "homepage": "https://github.com/rrweb-io/rrweb/tree/main/packages/rrweb-snapshot#readme",
+  "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/rrweb-snapshot#readme",
   "devDependencies": {
     "@types/jsdom": "^20.0.1",
     "@types/node": "^18.19.130",
