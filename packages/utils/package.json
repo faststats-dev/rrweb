@@ -51,8 +51,7 @@
     "package.json"
   ],
   "devDependencies": {
-    "vite": "^8.4.1",
-    "vite-plugin-dts": "^3.9.1"
+    "vite": "^8.4.1"
   },
   "dependencies": {}
 }

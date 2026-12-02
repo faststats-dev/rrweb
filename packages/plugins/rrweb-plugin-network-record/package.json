@@ -53,7 +53,6 @@
     "rrweb": "^2.3.1",
     "typescript": "^6.0.3",
     "vite": "^8.4.1",
-    "vite-plugin-dts": "^3.9.1",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
