@@ -28,6 +28,8 @@ function resolveLocalSourceEntries(): Plugin {
 }
 
 export default config(path.resolve(__dirname, 'src/index.ts'), 'rrwebRecord', {
+  // rrweb, rrweb-snapshot and rrdom are built from source (see above) and are
+  // not dependencies, so they are bundled; types and utils are imported, so
+  // apps that also use browser-client or the plugins get one copy of each.
   plugins: [resolveLocalSourceEntries()],
-  bundleDependencies: true,
 });
