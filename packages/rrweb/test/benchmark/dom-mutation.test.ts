@@ -12,8 +12,8 @@ const browserType =
   browserName === 'firefox'
     ? firefox
     : browserName === 'webkit'
-    ? webkit
-    : chromium;
+      ? webkit
+      : chromium;
 const isChromium = browserType === chromium;
 
 const suites: Array<
