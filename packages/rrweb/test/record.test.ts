@@ -3,7 +3,7 @@ import * as path from 'path';
 import type * as puppeteer from 'puppeteer';
 import { vi } from 'vitest';
 import 'construct-style-sheets-polyfill';
-import type { annotationData } from '@rrweb/types';
+import type { annotationData } from '@faststats-internal/types';
 import type { recordOptions } from '../src/types';
 import {
   listenerHandler,
@@ -12,7 +12,7 @@ import {
   IncrementalSource,
   styleSheetRuleData,
   selectionData,
-} from '@rrweb/types';
+} from '@faststats-internal/types';
 import {
   assertSnapshot,
   getServerURL,

@@ -5,7 +5,7 @@ import {
   NodeType,
   type elementNode,
   type legacyAttributes,
-} from '@rrweb/types';
+} from '@faststats-internal/types';
 import { type tagMap, type BuildCache } from './types';
 import {
   isElement,

@@ -12,7 +12,7 @@ import * as path from 'path';
 import * as url from 'url';
 import { chromium, webkit, Browser, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import type * as rrwebUtils from '@rrweb/utils';
+import type * as rrwebUtils from '@faststats-internal/utils';
 
 type UtilsWindow = Window & { rrwebUtils: typeof rrwebUtils };
 

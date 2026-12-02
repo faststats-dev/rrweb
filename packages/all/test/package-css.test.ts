@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 
-describe('@rrweb/all package css', () => {
+describe('@faststats-internal/all package css', () => {
   it('exports and builds replay style.css', () => {
     const stylePath = path.resolve(__dirname, '../dist/style.css');
     const packageJson = JSON.parse(
@@ -15,6 +15,8 @@ describe('@rrweb/all package css', () => {
 
     expect(fs.existsSync(stylePath)).toBe(true);
     expect(packageJson.exports['./dist/style.css']).toBe('./dist/style.css');
-    expect(entry).toMatch(/import\s+['"]rrweb\/dist\/style\.css['"]/);
+    expect(entry).toMatch(
+      /import\s+['"]@faststats-internal\/rrweb\/dist\/style\.css['"]/,
+    );
   });
 });

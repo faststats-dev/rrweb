@@ -1,4 +1,7 @@
-import { NodeType as RRNodeType, type IMirror } from '@rrweb/types';
+import {
+  NodeType as RRNodeType,
+  type IMirror,
+} from '@faststats-internal/types';
 import type { RRIFrameElement } from '../src';
 import type { IRRElement, IRRNode } from '../src/document';
 

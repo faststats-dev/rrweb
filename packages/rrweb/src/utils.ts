@@ -8,12 +8,19 @@ import type {
   IWindow,
   textMutation,
   IMirror,
-} from '@rrweb/types';
-import type { Mirror, SlimDOMOptions } from 'rrweb-snapshot';
-import { isShadowRoot, IGNORED_NODE, classMatchesRegex } from 'rrweb-snapshot';
-import { RRNode, RRIFrameElement, BaseRRNode } from 'rrdom';
-import * as dom from '@rrweb/utils';
-export { nowTimestamp } from '@rrweb/utils';
+} from '@faststats-internal/types';
+import type {
+  Mirror,
+  SlimDOMOptions,
+} from '@faststats-internal/rrweb-snapshot';
+import {
+  isShadowRoot,
+  IGNORED_NODE,
+  classMatchesRegex,
+} from '@faststats-internal/rrweb-snapshot';
+import { RRNode, RRIFrameElement, BaseRRNode } from '@faststats-internal/rrdom';
+import * as dom from '@faststats-internal/utils';
+export { nowTimestamp } from '@faststats-internal/utils';
 
 export function on(
   type: string,

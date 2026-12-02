@@ -9,7 +9,7 @@ import {
   isNativeShadowDom,
   getInputType,
   toLowerCase,
-} from 'rrweb-snapshot';
+} from '@faststats-internal/rrweb-snapshot';
 import type { observerParam, MutationBufferParam } from '../types';
 import type {
   mutationRecord,
@@ -17,7 +17,7 @@ import type {
   attributeCursor,
   removedNodeMutation,
   addedNodeMutation,
-} from '@rrweb/types';
+} from '@faststats-internal/types';
 import {
   isBlocked,
   isAncestorRemoved,
@@ -28,7 +28,7 @@ import {
   getShadowHost,
   closestElementOfNode,
 } from '../utils';
-import * as dom from '@rrweb/utils';
+import * as dom from '@faststats-internal/utils';
 
 const moveKey = (id: number, parentId: number) => `${id}@${parentId}`;
 

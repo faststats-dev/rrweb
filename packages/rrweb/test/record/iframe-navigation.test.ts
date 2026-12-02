@@ -12,7 +12,7 @@ import {
   it,
   expect,
 } from 'vitest';
-import type { eventWithTime } from '@rrweb/types';
+import type { eventWithTime } from '@faststats-internal/types';
 import { launchPuppeteer, waitForRAF } from '../utils';
 
 type TestWindow = Window & {
