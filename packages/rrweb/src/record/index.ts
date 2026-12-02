@@ -38,7 +38,7 @@ import {
   registerErrorHandler,
   unregisterErrorHandler,
 } from './error-handler';
-import dom from '@rrweb/utils';
+import * as dom from '@rrweb/utils';
 
 let wrappedEmit!: (e: eventWithoutTime, isCheckout?: boolean) => void;
 
@@ -70,7 +70,6 @@ function record<T = eventWithTime>(
     packFn,
     sampling = {},
     dataURLOptions = {},
-    mousemoveWait,
     recordDOM = true,
     recordCanvas = false,
     recordCrossOriginIframes = false,
@@ -113,11 +112,6 @@ function record<T = eventWithTime>(
       /* no-op since in this case we don't need to record anything from this frame in particular */
     };
   }
-  // move departed options to new options
-  if (mousemoveWait !== undefined && sampling.mousemove === undefined) {
-    sampling.mousemove = mousemoveWait;
-  }
-
   // reset mirror in case `record` this was called earlier
   mirror.reset();
 
