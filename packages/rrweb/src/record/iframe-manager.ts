@@ -2,7 +2,11 @@ import type { Mirror } from '@faststats-internal/rrweb-snapshot';
 import { genId } from '@faststats-internal/rrweb-snapshot';
 import type { CrossOriginIframeMessageEvent } from '../types';
 import CrossOriginIframeMirror from './cross-origin-iframe-mirror';
-import { EventType, NodeType, IncrementalSource } from '@faststats-internal/types';
+import {
+  EventType,
+  NodeType,
+  IncrementalSource,
+} from '@faststats-internal/types';
 import type {
   eventWithTime,
   eventWithoutTime,

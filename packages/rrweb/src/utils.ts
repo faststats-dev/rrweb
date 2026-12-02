@@ -9,8 +9,15 @@ import type {
   textMutation,
   IMirror,
 } from '@faststats-internal/types';
-import type { Mirror, SlimDOMOptions } from '@faststats-internal/rrweb-snapshot';
-import { isShadowRoot, IGNORED_NODE, classMatchesRegex } from '@faststats-internal/rrweb-snapshot';
+import type {
+  Mirror,
+  SlimDOMOptions,
+} from '@faststats-internal/rrweb-snapshot';
+import {
+  isShadowRoot,
+  IGNORED_NODE,
+  classMatchesRegex,
+} from '@faststats-internal/rrweb-snapshot';
 import { RRNode, RRIFrameElement, BaseRRNode } from '@faststats-internal/rrdom';
 import * as dom from '@faststats-internal/utils';
 export { nowTimestamp } from '@faststats-internal/utils';

@@ -3,7 +3,10 @@ import { MediaInteractions, ReplayerEvents } from '@faststats-internal/types';
 import type { RRMediaElement } from '@faststats-internal/rrdom';
 import type { createPlayerService, createSpeedService } from '../machine';
 import type { Mirror } from '@faststats-internal/rrweb-snapshot';
-import type { mediaInteractionData, mediaAttributes } from '@faststats-internal/types';
+import type {
+  mediaInteractionData,
+  mediaAttributes,
+} from '@faststats-internal/types';
 
 type MediaState = {
   isPlaying: boolean;

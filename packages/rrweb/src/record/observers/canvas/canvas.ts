@@ -1,5 +1,9 @@
 import type { ICanvas } from '@faststats-internal/rrweb-snapshot';
-import type { blockClass, IWindow, listenerHandler } from '@faststats-internal/types';
+import type {
+  blockClass,
+  IWindow,
+  listenerHandler,
+} from '@faststats-internal/types';
 import { isBlocked } from '../../../utils';
 import { patch } from '@faststats-internal/utils';
 

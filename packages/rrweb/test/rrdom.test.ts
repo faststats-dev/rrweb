@@ -3,8 +3,14 @@
  */
 import { EventType, IncrementalSource, Replayer, eventWithTime } from '../src';
 import { vi, type MockInstance } from 'vitest';
-import type { styleDeclarationData, styleSheetRuleData } from '@faststats-internal/types';
-import { createMirror, Mirror as NodeMirror } from '@faststats-internal/rrweb-snapshot';
+import type {
+  styleDeclarationData,
+  styleSheetRuleData,
+} from '@faststats-internal/types';
+import {
+  createMirror,
+  Mirror as NodeMirror,
+} from '@faststats-internal/rrweb-snapshot';
 import type { ReplayerHandler } from '@faststats-internal/rrdom';
 
 describe('diff algorithm for rrdom', () => {
