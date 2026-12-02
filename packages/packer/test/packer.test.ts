@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { pack, unpack } from '../src';
 import { type eventWithTime, EventType } from '@rrweb/types';
 import { MARK } from '../src/base';
+import { makeFixtureEvents } from './fixtures/events';
+import packedWithFflate049 from './fixtures/packed-fflate-0.4.9.json';
 
 const event: eventWithTime = {
   type: EventType.DomContentLoaded,
@@ -43,5 +45,19 @@ describe('unpack', () => {
       ...event,
       v: MARK,
     });
+  });
+
+  it('can unpack data packed by older packer builds (fflate 0.4.9)', () => {
+    const events = makeFixtureEvents();
+    expect(packedWithFflate049).toHaveLength(events.length);
+    packedWithFflate049.forEach((packed, i) => {
+      expect(unpack(packed)).toEqual({ ...events[i], v: MARK });
+    });
+  });
+
+  it('round-trips the fixture events', () => {
+    for (const event of makeFixtureEvents()) {
+      expect(unpack(pack(event))).toEqual({ ...event, v: MARK });
+    }
   });
 });
