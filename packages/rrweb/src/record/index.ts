@@ -244,28 +244,32 @@ function recordImpl<T = eventWithTime>(
     dataURLOptions,
   });
 
+  // Options of the full snapshot, the observers and the shadow DOM manager.
+  const sharedOptions = {
+    blockClass,
+    blockSelector,
+    maskTextClass,
+    maskTextSelector,
+    inlineStylesheet,
+    maskInputOptions,
+    dataURLOptions,
+    maskTextFn,
+    maskInputFn,
+    recordCanvas,
+    inlineImages,
+    sampling,
+    slimDOMOptions,
+    iframeManager,
+    stylesheetManager,
+    keepIframeSrcFn,
+    processedNodeManager,
+    mirror,
+  };
+
   const shadowDomManager = new ShadowDomManager({
     mutationCb: wrappedMutationEmit,
     scrollCb: wrappedScrollEmit,
-    bypassOptions: {
-      blockClass,
-      blockSelector,
-      maskTextClass,
-      maskTextSelector,
-      inlineStylesheet,
-      maskInputOptions,
-      dataURLOptions,
-      maskTextFn,
-      maskInputFn,
-      recordCanvas,
-      inlineImages,
-      sampling,
-      slimDOMOptions,
-      iframeManager,
-      stylesheetManager,
-      keepIframeSrcFn,
-      processedNodeManager,
-    },
+    bypassOptions: sharedOptions,
     mirror,
   });
 
@@ -293,19 +297,9 @@ function recordImpl<T = eventWithTime>(
     canvasManager.lock();
     mutationBuffers.forEach((buf) => buf.lock()); // don't allow any mirror modifications during snapshotting
     const node = snapshot(document, {
-      mirror,
-      blockClass,
-      blockSelector,
-      maskTextClass,
-      maskTextSelector,
-      inlineStylesheet,
+      ...sharedOptions,
       maskAllInputs: maskInputOptions,
-      maskTextFn,
-      maskInputFn,
       slimDOM: slimDOMOptions,
-      dataURLOptions,
-      recordCanvas,
-      inlineImages,
       onSerialize: (n) => {
         if (isSerializedIframe(n, mirror)) {
           iframeManager.addIframe(n as HTMLIFrameElement);
@@ -322,7 +316,6 @@ function recordImpl<T = eventWithTime>(
       onStylesheetLoad: (_linkEl, childSn) => {
         stylesheetManager.attachLinkElement(childSn);
       },
-      keepIframeSrcFn,
     });
 
     if (!node) {
@@ -375,31 +368,14 @@ function recordImpl<T = eventWithTime>(
         fontCb: incremental(IncrementalSource.Font),
         selectionCb: incremental(IncrementalSource.Selection),
         customElementCb: incremental(IncrementalSource.CustomElement),
-        blockClass,
+        ...sharedOptions,
         ignoreClass,
         ignoreSelector,
-        maskTextClass,
-        maskTextSelector,
-        maskInputOptions,
-        inlineStylesheet,
-        sampling,
         recordDOM,
-        recordCanvas,
-        inlineImages,
         userTriggeredOnInput,
         collectFonts,
         doc,
-        maskInputFn,
-        maskTextFn,
-        keepIframeSrcFn,
-        blockSelector,
-        slimDOMOptions,
-        dataURLOptions,
-        mirror,
-        iframeManager,
-        stylesheetManager,
         shadowDomManager,
-        processedNodeManager,
         ignoreCSSAttributes,
         plugins: (plugins || []).map((plugin) => ({
           plugin,
