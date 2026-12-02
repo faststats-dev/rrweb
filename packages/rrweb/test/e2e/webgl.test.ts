@@ -11,6 +11,7 @@ import {
   ISuite,
   hideMouseAnimation,
   fakeGoto,
+  waitForTimeout,
 } from '../utils';
 import type { recordOptions } from '../../src/types';
 import type { eventWithTime } from '@rrweb/types';
@@ -91,7 +92,7 @@ describe('e2e webgl', () => {
     `);
     await waitForRAF(page);
 
-    const frameImage = await page!.screenshot();
+    const frameImage = Buffer.from(await page!.screenshot());
     await waitForRAF(page);
     expect(frameImage).toMatchImageSnapshot();
   });
@@ -105,7 +106,7 @@ describe('e2e webgl', () => {
     );
 
     await waitForRAF(page);
-    await page.waitForTimeout(100);
+    await waitForTimeout(100);
     const snapshots: eventWithTime[] = (await page.evaluate(
       'window.snapshots',
     )) as eventWithTime[];
@@ -128,7 +129,7 @@ describe('e2e webgl', () => {
     await page.evaluate(`replayer.play(500);`);
     await waitForRAF(page);
 
-    const frameImage = await page!.screenshot();
+    const frameImage = Buffer.from(await page!.screenshot());
     expect(frameImage).toMatchImageSnapshot();
   });
 });

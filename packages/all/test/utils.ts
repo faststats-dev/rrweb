@@ -19,12 +19,18 @@ export async function launchPuppeteer(
   options?: Parameters<(typeof puppeteer)['launch']>[0],
 ) {
   return await puppeteer.launch({
-    headless: process.env.PUPPETEER_HEADLESS ? 'new' : false,
+    headless: process.env.PUPPETEER_HEADLESS ? true : false,
     defaultViewport: {
       width: 1920,
       height: 1080,
     },
-    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      // Tests load pages from local servers into about:blank pages, which Chrome's
+      // Local Network Access checks would otherwise block.
+      '--disable-features=LocalNetworkAccessChecks',
+    ],
     ...options,
   });
 }
@@ -197,9 +203,11 @@ function stringifySnapshots(snapshots: eventWithTime[]): string {
           ).data.payload;
 
           if (pluginPayload?.trace.length) {
+            // puppeteer source URLs look like `pptr:<fnName>;<encoded call site>`,
+            // where fnName is empty for Frame.evaluate
             pluginPayload.trace = pluginPayload.trace.map((trace) => {
               return trace.replace(
-                /^pptr:evaluate;.*?:(\d+:\d+)/,
+                /^pptr:[^;]*;.*?:(\d+:\d+)/,
                 '__puppeteer_evaluation_script__:$1',
               );
             });
@@ -207,7 +215,7 @@ function stringifySnapshots(snapshots: eventWithTime[]): string {
           if (pluginPayload?.payload.length) {
             pluginPayload.payload = pluginPayload.payload.map((payload) => {
               return payload.replace(
-                /pptr:evaluate;.*?:(\d+:\d+)/g,
+                /pptr:[^;\s]*;.*?:(\d+:\d+)/g,
                 '__puppeteer_evaluation_script__:$1',
               );
             });

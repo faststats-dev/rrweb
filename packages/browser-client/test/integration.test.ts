@@ -148,7 +148,7 @@ ${JSON.stringify(defaultOptions(options))}
       async (options) => {
         let optionsIn = JSON.stringify(options);
 
-        const context = await browser.createIncognitoBrowserContext(); // no interference during concurrency
+        const context = await browser.createBrowserContext(); // no interference during concurrency
         let page = await context.newPage();
 
         const fetchSpy = vi.spyOn(global, 'fetch');
@@ -301,7 +301,7 @@ ${JSON.stringify(defaultOptions(options))}
 
       let page = await browser.newPage();
 
-      const client = await page.target().createCDPSession();
+      const client = await page.createCDPSession();
       await client.send('Network.enable');
 
       const messages = [];

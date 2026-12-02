@@ -9,6 +9,7 @@ import {
   ISuite,
   hideMouseAnimation,
   fakeGoto,
+  waitForTimeout,
 } from '../utils';
 import { toMatchImageSnapshot } from 'jest-image-snapshot';
 import { vi } from 'vitest';
@@ -81,7 +82,7 @@ describe('video', () => {
     // wait till video is done seeking
     await wait;
 
-    const frameImage = await page!.screenshot();
+    const frameImage = Buffer.from(await page!.screenshot());
     await waitForRAF(page);
     expect(frameImage).toMatchImageSnapshot({
       failureThreshold: 0.05,
@@ -102,7 +103,7 @@ describe('video', () => {
     // wait till video is done seeking
     await wait;
 
-    const frameImage = await page!.screenshot();
+    const frameImage = Buffer.from(await page!.screenshot());
     await waitForRAF(page);
     expect(frameImage).toMatchImageSnapshot({
       failureThreshold: 0.05,
@@ -119,9 +120,9 @@ describe('video', () => {
     await waitForVideoTo('canplaythrough', page);
 
     // loading indicator lingers quite often
-    await page.waitForTimeout(1000);
+    await waitForTimeout(1000);
 
-    const frameImage = await page!.screenshot();
+    const frameImage = Buffer.from(await page!.screenshot());
 
     await waitForRAF(page);
     expect(frameImage).toMatchImageSnapshot({
@@ -152,7 +153,7 @@ describe('video', () => {
     );
     await waitForRAF(page);
 
-    const frameImage = await page!.screenshot();
+    const frameImage = Buffer.from(await page!.screenshot());
     await waitForRAF(page);
     expect(frameImage).toMatchImageSnapshot({
       failureThreshold: 0.05,

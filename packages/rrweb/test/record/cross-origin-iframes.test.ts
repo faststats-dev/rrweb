@@ -16,6 +16,7 @@ import {
   launchPuppeteer,
   startServer,
   waitForRAF,
+  waitForTimeout,
 } from '../utils';
 import type * as http from 'http';
 
@@ -284,6 +285,8 @@ describe('cross origin iframes', function (this: ISuite) {
       await frame.type('input[type="password"]', 'password');
       await frame.type('textarea', 'textarea test');
       await frame.select('select', '1');
+      // events from the cross-origin iframe arrive asynchronously, via postMessage
+      await waitForTimeout(100);
 
       const snapshots = (await ctx.page.evaluate(
         'window.snapshots',
