@@ -1,6 +1,6 @@
 {
   "name": "@faststats-internal/rrweb-plugin-network-record",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "",
   "type": "module",
   "sideEffects": false,
@@ -49,16 +49,16 @@
   },
   "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/plugins/rrweb-plugin-network-record#readme",
   "devDependencies": {
-    "@faststats-internal/rrweb-types": "^0.0.2",
-    "@faststats-internal/rrweb-utils": "^0.0.2",
-    "@faststats-internal/rrweb": "^0.0.2",
+    "@faststats-internal/rrweb-types": "^0.0.3",
+    "@faststats-internal/rrweb-utils": "^0.0.3",
+    "@faststats-internal/rrweb": "^0.0.3",
     "typescript": "^6.0.3",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "@faststats-internal/rrweb": "^0.0.2",
-    "@faststats-internal/rrweb-types": "^0.0.2",
-    "@faststats-internal/rrweb-utils": "^0.0.2"
+    "@faststats-internal/rrweb": "^0.0.3",
+    "@faststats-internal/rrweb-types": "^0.0.3",
+    "@faststats-internal/rrweb-utils": "^0.0.3"
   }
 }
