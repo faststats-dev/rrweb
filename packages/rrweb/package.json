@@ -94,7 +94,6 @@
     "@rrweb/types": "^2.4.2",
     "@rrweb/utils": "^2.4.2",
     "@xstate/fsm": "^1.4.0",
-    "base64-arraybuffer": "^1.0.1",
     "mitt": "^3.0.0",
     "rrdom": "^2.4.2",
     "rrweb-snapshot": "^2.4.2"
