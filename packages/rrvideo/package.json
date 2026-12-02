@@ -27,9 +27,9 @@
   "license": "MIT",
   "devDependencies": {
     "@types/fs-extra": "11.0.1",
-    "@types/minimist": "^1.2.1",
-    "@types/node": "^18.15.11",
-    "vite": "^8.3.6",
+    "@types/minimist": "^1.2.5",
+    "@types/node": "^18.19.130",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2",
     "@rrweb/types": "^2.4.2"
   },
