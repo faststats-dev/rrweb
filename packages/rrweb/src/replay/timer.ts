@@ -11,7 +11,7 @@ export class Timer {
 
   private actions: actionWithDelay[];
   private raf: number | true | null = null;
-  private lastTimestamp: number;
+  private lastTimestamp!: number;
   private onExhausted?: () => void;
 
   constructor(

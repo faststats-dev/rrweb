@@ -84,9 +84,9 @@ export default async function webglMutation({
     const original = ctx[
       mutation.property as Exclude<keyof typeof ctx, 'canvas'>
     ] as (
-      ctx: WebGLRenderingContext | WebGL2RenderingContext,
-      args: unknown[],
-    ) => void;
+      this: WebGLRenderingContext | WebGL2RenderingContext,
+      ...args: unknown[]
+    ) => unknown;
 
     const args = await Promise.all(
       mutation.args.map(deserializeArg(imageMap, ctx)),

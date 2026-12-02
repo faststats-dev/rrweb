@@ -336,100 +336,107 @@ function initXhrObserver(
     'response',
     options.recordHeaders,
   );
-  const restorePatch = patch(win.XMLHttpRequest.prototype, 'open', ((
-    originalOpen: typeof XMLHttpRequest.prototype.open,
-  ) => {
-    return function (
-      this: XMLHttpRequest,
-      method: string,
-      url: string | URL,
-      async = true,
-      username?: string | null,
-      password?: string | null,
-    ) {
-      // eslint-disable-next-line @typescript-eslint/no-this-alias
-      const xhr = this;
-      const req = new Request(url, { method });
-      const networkRequest: Partial<NetworkRequest> = {};
-      let after: number | undefined;
-      let before: number | undefined;
-      const requestHeaders: NetworkHeaders = {};
-      const originalSetRequestHeader = xhr.setRequestHeader.bind(xhr);
-      xhr.setRequestHeader = (header: string, value: string) => {
-        requestHeaders[header] = value;
-        return originalSetRequestHeader(header, value);
-      };
-      if (recordRequestHeaders) {
-        networkRequest.requestHeaders = requestHeaders;
-      }
-      const originalSend = xhr.send.bind(xhr);
-      xhr.send = (body) => {
-        if (
-          shouldRecordBody('request', options.recordBody, requestHeaders, url)
-        ) {
-          networkRequest.requestBody = readXhrBody(body);
+  const restorePatch = patch(
+    win.XMLHttpRequest.prototype,
+    'open',
+    (originalOpen: typeof XMLHttpRequest.prototype.open) => {
+      return function (
+        this: XMLHttpRequest,
+        method: string,
+        url: string | URL,
+        async = true,
+        username?: string | null,
+        password?: string | null,
+      ) {
+        // eslint-disable-next-line @typescript-eslint/no-this-alias
+        const xhr = this;
+        const req = new Request(url, { method });
+        const networkRequest: Partial<NetworkRequest> = {};
+        let after: number | undefined;
+        let before: number | undefined;
+        const requestHeaders: NetworkHeaders = {};
+        const originalSetRequestHeader = xhr.setRequestHeader.bind(xhr);
+        xhr.setRequestHeader = (header: string, value: string) => {
+          requestHeaders[header] = value;
+          return originalSetRequestHeader(header, value);
+        };
+        if (recordRequestHeaders) {
+          networkRequest.requestHeaders = requestHeaders;
         }
-        after = win.performance.now();
-        return originalSend(body);
-      };
-      xhr.addEventListener('readystatechange', () => {
-        if (xhr.readyState !== xhr.DONE) {
-          return;
-        }
-        before = win.performance.now();
-        const responseHeaders: NetworkHeaders = {};
-        const rawHeaders = xhr.getAllResponseHeaders();
-        const headers = rawHeaders.trim().split(/[\r\n]+/);
-        headers.forEach((line) => {
-          const parts = line.split(': ');
-          const header = parts.shift();
-          const value = parts.join(': ');
-          if (header) {
-            responseHeaders[header] = value;
+        const originalSend = xhr.send.bind(xhr);
+        xhr.send = (body) => {
+          if (
+            shouldRecordBody('request', options.recordBody, requestHeaders, url)
+          ) {
+            networkRequest.requestBody = readXhrBody(body);
           }
-        });
-        if (recordResponseHeaders) {
-          networkRequest.responseHeaders = responseHeaders;
-        }
-        if (
-          shouldRecordBody('response', options.recordBody, responseHeaders, url)
-        ) {
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-          networkRequest.responseBody = readXhrBody(xhr.response);
-        }
-        getRequestPerformanceEntry(
-          win,
-          'xmlhttprequest',
-          req.url,
-          after,
-          before,
-        )
-          .then((entry) => {
-            if (!entry) {
-              // https://github.com/rrweb-io/rrweb/pull/1105#issuecomment-1953808336
-              const requests = prepareRequestWithoutPerformance(
-                req,
+          after = win.performance.now();
+          return originalSend(body);
+        };
+        xhr.addEventListener('readystatechange', () => {
+          if (xhr.readyState !== xhr.DONE) {
+            return;
+          }
+          before = win.performance.now();
+          const responseHeaders: NetworkHeaders = {};
+          const rawHeaders = xhr.getAllResponseHeaders();
+          const headers = rawHeaders.trim().split(/[\r\n]+/);
+          headers.forEach((line) => {
+            const parts = line.split(': ');
+            const header = parts.shift();
+            const value = parts.join(': ');
+            if (header) {
+              responseHeaders[header] = value;
+            }
+          });
+          if (recordResponseHeaders) {
+            networkRequest.responseHeaders = responseHeaders;
+          }
+          if (
+            shouldRecordBody(
+              'response',
+              options.recordBody,
+              responseHeaders,
+              url,
+            )
+          ) {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+            networkRequest.responseBody = readXhrBody(xhr.response);
+          }
+          getRequestPerformanceEntry(
+            win,
+            'xmlhttprequest',
+            req.url,
+            after,
+            before,
+          )
+            .then((entry) => {
+              if (!entry) {
+                // https://github.com/rrweb-io/rrweb/pull/1105#issuecomment-1953808336
+                const requests = prepareRequestWithoutPerformance(
+                  req,
+                  networkRequest,
+                );
+                cb({ requests });
+                return;
+              }
+
+              const requests = prepareRequest(
+                entry,
+                method,
+                xhr.status,
                 networkRequest,
               );
               cb({ requests });
-              return;
-            }
-
-            const requests = prepareRequest(
-              entry,
-              method,
-              xhr.status,
-              networkRequest,
-            );
-            cb({ requests });
-          })
-          .catch(() => {
-            //
-          });
-      });
-      originalOpen.call(xhr, method, url, async, username, password);
-    };
-  }) as (...args: unknown[]) => unknown);
+            })
+            .catch(() => {
+              //
+            });
+        });
+        originalOpen.call(xhr, method, url, async, username, password);
+      };
+    },
+  );
   return () => {
     restorePatch();
   };
@@ -453,7 +460,7 @@ function initFetchObserver(
     'response',
     options.recordHeaders,
   );
-  const restorePatch = patch(win, 'fetch', ((originalFetch: typeof fetch) => {
+  const restorePatch = patch(win, 'fetch', (originalFetch: typeof fetch) => {
     return async function (
       url: URL | RequestInfo,
       init?: RequestInit | undefined,
@@ -521,7 +528,7 @@ function initFetchObserver(
           });
       }
     };
-  }) as (...args: unknown[]) => unknown);
+  });
   return () => {
     restorePatch();
   };
@@ -628,6 +635,6 @@ export const getRecordNetworkPlugin: (
   options?: NetworkRecordOptions,
 ) => RecordPlugin = (options) => ({
   name: PLUGIN_NAME,
-  observer: initNetworkObserver as RecordPlugin['observer'],
+  observer: initNetworkObserver,
   options: options,
 });
