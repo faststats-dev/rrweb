@@ -285,13 +285,12 @@ describe('utils', () => {
   describe('stringifyStylesheet', () => {
     it('returns null if rules are missing', () => {
       const mockSheet = {
-        rules: null,
         cssRules: null,
       } as unknown as CSSStyleSheet;
       expect(stringifyStylesheet(mockSheet)).toBeNull();
     });
 
-    it('stringifies rules using .cssRules if .rules is missing', () => {
+    it('stringifies rules using .cssRules', () => {
       const mockRule1 = { cssText: 'div { margin: 0; }' } as CSSRule;
       const mockSheet = {
         cssRules: [mockRule1],

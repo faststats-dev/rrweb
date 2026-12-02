@@ -1,13 +1,5 @@
-import {
-  polyfillPerformance,
-  polyfillRAF,
-  polyfillEvent,
-  polyfillNode,
-  polyfillDocument,
-} from './polyfill';
-polyfillPerformance();
+import { polyfillRAF, polyfillNode, polyfillDocument } from './polyfill';
 polyfillRAF();
-polyfillEvent();
 polyfillNode();
 polyfillDocument();
 export * from './document-nodejs';

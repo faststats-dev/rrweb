@@ -2,18 +2,6 @@ import { BaseRRNode } from 'rrdom';
 import { RRDocument } from './document-nodejs';
 
 /**
- * Polyfill the performance for nodejs.
- * Note: The performance api is available through the global object from nodejs v16.0.0.
- * https://github.com/nodejs/node/pull/37970
- */
-export function polyfillPerformance() {
-  if (typeof window !== 'undefined' || 'performance' in global) return;
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-var-requires
-  const performance = require('perf_hooks').performance;
-  ((global as Window & typeof globalThis).performance as unknown) = performance;
-}
-
-/**
  * Polyfill requestAnimationFrame and cancelAnimationFrame for nodejs.
  */
 export function polyfillRAF() {
@@ -56,18 +44,6 @@ export function polyfillRAF() {
     requestAnimationFrame;
   (global as Window & typeof globalThis).cancelAnimationFrame =
     cancelAnimationFrame;
-}
-
-/**
- * Try to polyfill Event type.
- * The implementation of Event so far is empty because rrweb doesn't strongly depend on it in nodejs mode.
- * Note: The Event class is available through the global object from nodejs v15.0.0.
- */
-export function polyfillEvent() {
-  if (typeof Event !== 'undefined') return;
-  (global.Event as unknown) = function () {
-    //
-  };
 }
 
 /**

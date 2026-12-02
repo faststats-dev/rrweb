@@ -515,20 +515,6 @@ describe('record', function (this: ISuite) {
   };
   it('captures nested stylesheet rules', captureNestedStylesheetRulesTest);
 
-  describe('without CSSGroupingRule support', () => {
-    // Safari currently doesn't support CSSGroupingRule, let's test without that
-    // https://caniuse.com/?search=CSSGroupingRule
-    beforeEach(async () => {
-      await ctx.page.evaluate(() => {
-        /* @ts-ignore: override CSSGroupingRule */
-        CSSGroupingRule = undefined;
-      });
-      // load a fresh rrweb recorder without CSSGroupingRule
-      await ctx.page.evaluate(ctx.code);
-    });
-    it('captures nested stylesheet rules', captureNestedStylesheetRulesTest);
-  });
-
   it('captures style property changes', async () => {
     await ctx.page.evaluate(() => {
       const { record } = (window as unknown as IWindow).rrweb;

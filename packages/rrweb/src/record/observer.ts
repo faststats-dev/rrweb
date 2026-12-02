@@ -56,20 +56,11 @@ import dom, { mutationObserverCtor } from '@rrweb/utils';
 // one principal mutation buffer, but also one per shadowRoot/iframe on the page
 export const mutationBuffers = new Set<MutationBuffer>();
 
-// Event.path is non-standard and used in some older browsers
-type NonStandardEvent = Omit<Event, 'composedPath'> & {
-  path: EventTarget[];
-};
-
-function getEventTarget(event: Event | NonStandardEvent): EventTarget | null {
+function getEventTarget(event: Event): EventTarget | null {
   try {
-    if ('composedPath' in event) {
-      const path = event.composedPath();
-      if (path.length) {
-        return path[0];
-      }
-    } else if ('path' in event && event.path.length) {
-      return event.path[0];
+    const path = event.composedPath();
+    if (path.length) {
+      return path[0];
     }
   } catch {
     // fallback to `event.target` below
@@ -291,20 +282,18 @@ function initMouseInteractionObserver({
     .forEach((eventKey: keyof typeof MouseInteractions) => {
       let eventName = toLowerCase(eventKey);
       const handler = getHandler(eventKey);
-      if (window.PointerEvent) {
-        switch (MouseInteractions[eventKey]) {
-          case MouseInteractions.MouseDown:
-          case MouseInteractions.MouseUp:
-            eventName = eventName.replace(
-              'mouse',
-              'pointer',
-            ) as unknown as typeof eventName;
-            break;
-          case MouseInteractions.TouchStart:
-          case MouseInteractions.TouchEnd:
-            // these are handled by pointerdown/pointerup
-            return;
-        }
+      switch (MouseInteractions[eventKey]) {
+        case MouseInteractions.MouseDown:
+        case MouseInteractions.MouseUp:
+          eventName = eventName.replace(
+            'mouse',
+            'pointer',
+          ) as unknown as typeof eventName;
+          break;
+        case MouseInteractions.TouchStart:
+        case MouseInteractions.TouchEnd:
+          // these are handled by pointerdown/pointerup
+          return;
       }
       handlers.push(on(eventName, handler, doc));
     });
@@ -532,33 +521,14 @@ function initInputObserver({
   });
 }
 
-type GroupingCSSRule =
-  | CSSGroupingRule
-  | CSSMediaRule
-  | CSSSupportsRule
-  | CSSConditionRule;
-type GroupingCSSRuleTypes =
-  | typeof CSSGroupingRule
-  | typeof CSSMediaRule
-  | typeof CSSSupportsRule
-  | typeof CSSConditionRule;
-
 function getNestedCSSRulePositions(rule: CSSRule): number[] {
   const positions: number[] = [];
   function recurse(childRule: CSSRule, pos: number[]) {
     if (
-      (hasNestedCSSRule('CSSGroupingRule') &&
-        childRule.parentRule instanceof CSSGroupingRule) ||
-      (hasNestedCSSRule('CSSMediaRule') &&
-        childRule.parentRule instanceof CSSMediaRule) ||
-      (hasNestedCSSRule('CSSSupportsRule') &&
-        childRule.parentRule instanceof CSSSupportsRule) ||
-      (hasNestedCSSRule('CSSConditionRule') &&
-        childRule.parentRule instanceof CSSConditionRule)
+      hasCSSGroupingRule() &&
+      childRule.parentRule instanceof CSSGroupingRule
     ) {
-      const rules = Array.from(
-        (childRule.parentRule as GroupingCSSRule).cssRules,
-      );
+      const rules = Array.from(childRule.parentRule.cssRules);
       const index = rules.indexOf(childRule);
       pos.unshift(index);
       return recurse(childRule.parentRule, pos);
@@ -748,24 +718,10 @@ function initStyleSheetObserver(
   }
 
   const supportedNestedCSSRuleTypes: {
-    [key: string]: GroupingCSSRuleTypes;
+    [key: string]: typeof CSSGroupingRule;
   } = {};
-  if (canMonkeyPatchNestedCSSRule('CSSGroupingRule')) {
+  if (canMonkeyPatchCSSGroupingRule()) {
     supportedNestedCSSRuleTypes.CSSGroupingRule = win.CSSGroupingRule;
-  } else {
-    // Some browsers (Safari) don't support CSSGroupingRule
-    // https://caniuse.com/?search=cssgroupingrule
-    // fall back to monkey patching classes that would have inherited from CSSGroupingRule
-
-    if (canMonkeyPatchNestedCSSRule('CSSMediaRule')) {
-      supportedNestedCSSRuleTypes.CSSMediaRule = win.CSSMediaRule;
-    }
-    if (canMonkeyPatchNestedCSSRule('CSSConditionRule')) {
-      supportedNestedCSSRuleTypes.CSSConditionRule = win.CSSConditionRule;
-    }
-    if (canMonkeyPatchNestedCSSRule('CSSSupportsRule')) {
-      supportedNestedCSSRuleTypes.CSSSupportsRule = win.CSSSupportsRule;
-    }
   }
 
   const unmodifiedFunctions: {
@@ -1373,23 +1329,17 @@ export function initObservers(
   });
 }
 
-type CSSGroupingProp =
-  | 'CSSGroupingRule'
-  | 'CSSMediaRule'
-  | 'CSSSupportsRule'
-  | 'CSSConditionRule';
-
-function hasNestedCSSRule(prop: CSSGroupingProp): boolean {
-  return typeof window[prop] !== 'undefined';
+function hasCSSGroupingRule(): boolean {
+  return typeof window.CSSGroupingRule !== 'undefined';
 }
 
-function canMonkeyPatchNestedCSSRule(prop: CSSGroupingProp): boolean {
+function canMonkeyPatchCSSGroupingRule(): boolean {
   return Boolean(
-    typeof window[prop] !== 'undefined' &&
+    hasCSSGroupingRule() &&
     // Note: Generally, this check _shouldn't_ be necessary
     // However, in some scenarios (e.g. jsdom) this can sometimes fail, so we check for it here
-    window[prop].prototype &&
-    'insertRule' in window[prop].prototype &&
-    'deleteRule' in window[prop].prototype,
+    window.CSSGroupingRule.prototype &&
+    'insertRule' in window.CSSGroupingRule.prototype &&
+    'deleteRule' in window.CSSGroupingRule.prototype,
   );
 }

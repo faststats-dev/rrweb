@@ -125,7 +125,7 @@ export function escapeImportStatement(rule: CSSImportRule): string {
  */
 export function stringifyStylesheet(s: CSSStyleSheet): string | null {
   try {
-    const rules = s.rules || s.cssRules;
+    const rules = s.cssRules;
     if (!rules) {
       return null;
     }
