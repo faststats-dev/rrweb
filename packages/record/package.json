@@ -1,6 +1,6 @@
 {
   "name": "@faststats-internal/rrweb-record",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publishConfig": {
     "access": "public"
   },
@@ -55,13 +55,13 @@
     "package.json"
   ],
   "devDependencies": {
-    "@faststats-internal/rrweb": "^0.0.1",
+    "@faststats-internal/rrweb": "^0.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2",
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "@faststats-internal/rrweb-types": "^0.0.1",
-    "@faststats-internal/rrweb-utils": "^0.0.1"
+    "@faststats-internal/rrweb-types": "^0.0.2",
+    "@faststats-internal/rrweb-utils": "^0.0.2"
   }
 }
