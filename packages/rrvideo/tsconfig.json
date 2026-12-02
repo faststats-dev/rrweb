@@ -3,6 +3,10 @@
     "composite": true,
     "target": "ES6",
     "module": "commonjs",
+    // TypeScript 6 resolves `module: commonjs` with `bundler` instead of the
+    // deprecated `node10`. @open-tech-world/cli-progress-bar has an `exports`
+    // map without types, so keep resolving its top-level `typings` field.
+    "resolvePackageJsonExports": false,
     "declaration": true,
     "sourceMap": true,
     "outDir": "./build",
