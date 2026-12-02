@@ -43,7 +43,7 @@ describe('WebKit: monkey-patched MutationObserver', () => {
 
   afterAll(async () => {
     await browser.close();
-    await server.close();
+    server.close();
   });
 
   it('should record DOM mutations when MutationObserver is monkey-patched', async () => {
@@ -100,7 +100,7 @@ describe('WebKit: monkey-patched MutationObserver', () => {
     const mutationEvents = events.filter(
       (e) =>
         e.type === EventType.IncrementalSnapshot &&
-        (e.data as { source: number }).source === IncrementalSource.Mutation,
+        e.data.source === IncrementalSource.Mutation,
     );
 
     expect(mutationEvents.length).toBeGreaterThan(0);

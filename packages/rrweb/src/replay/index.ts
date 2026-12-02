@@ -55,12 +55,10 @@ import type {
   incrementalData,
   Handler,
   Emitter,
-  metaEvent,
   mutationData,
   scrollData,
   inputData,
   canvasMutationData,
-  styleValueWithPriority,
   mouseMovePos,
   IWindow,
   canvasMutationCommand,
@@ -213,7 +211,7 @@ export class Replayer {
     };
     this.config = Object.assign({}, defaultConfig, config);
 
-    this.emitter.on(ReplayerEvents.Resize, this.handleResize as Handler);
+    this.emitter.on(ReplayerEvents.Resize, this.handleResize);
 
     this.setupDom();
 
@@ -407,7 +405,7 @@ export class Replayer {
       (e) => e.type === EventType.FullSnapshot,
     );
     if (firstMeta) {
-      const { width, height } = firstMeta.data as metaEvent['data'];
+      const { width, height } = firstMeta.data;
       setTimeout(() => {
         this.emitter.emit(ReplayerEvents.Resize, {
           width,
@@ -423,9 +421,7 @@ export class Replayer {
           return;
         }
         this.firstFullSnapshot = firstFullsnapshot;
-        this.rebuildFullSnapshot(
-          firstFullsnapshot as fullSnapshotEvent & { timestamp: number },
-        );
+        this.rebuildFullSnapshot(firstFullsnapshot);
         this.iframe.contentWindow?.scrollTo(
           (firstFullsnapshot as fullSnapshotEvent).data.initialOffset,
         );
@@ -1913,9 +1909,7 @@ export class Replayer {
               // depending on whether the textarea has been modified by the user yet
               // TODO: replaceChildNodes is not available in RRDom
               const textarea = target as TNode;
-              textarea.childNodes.forEach((c) =>
-                textarea.removeChild(c as TNode),
-              );
+              textarea.childNodes.forEach((c) => textarea.removeChild(c));
               const tn = target.ownerDocument?.createTextNode(value);
               if (tn) {
                 textarea.appendChild(tn as TNode);
@@ -1946,10 +1940,10 @@ export class Replayer {
             if (styleValues[s] === false) {
               targetEl.style.removeProperty(s);
             } else if (styleValues[s] instanceof Array) {
-              const svp = styleValues[s] as styleValueWithPriority;
+              const svp = styleValues[s];
               targetEl.style.setProperty(s, svp[0], svp[1]);
             } else {
-              const svs = styleValues[s] as string;
+              const svs = styleValues[s];
               targetEl.style.setProperty(s, svs);
             }
           }

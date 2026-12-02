@@ -31,7 +31,7 @@ function startServer(defaultPort = 3035): Promise<http.Server> {
       const parsedUrl = url.parse(req.url!);
       const sanitizePath = path
         .normalize(parsedUrl.pathname!)
-        .replace(/^(\.\.[\/\\])+/, '');
+        .replace(/^(\.\.[/\\])+/, '');
       const pathname = path.join(__dirname, sanitizePath);
       try {
         const data = fs.readFileSync(pathname);
@@ -87,7 +87,7 @@ describe('WebKit: monkey-patched DOM methods', () => {
 
   afterAll(async () => {
     await browser.close();
-    await server.close();
+    server.close();
   });
 
   it('should snapshot without error when childNodes, contains, getRootNode and MutationObserver are monkey-patched', async () => {

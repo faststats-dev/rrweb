@@ -123,7 +123,7 @@ describe('css splitter', () => {
         '.c { background-color: black; }',
       ];
       const browserSheet = expected.join('');
-      expect(stringifyStylesheet(style.sheet!)).toEqual(browserSheet);
+      expect(stringifyStylesheet(style.sheet)).toEqual(browserSheet);
 
       expect(splitCssText(browserSheet, style)).toEqual(expected);
     }
@@ -276,7 +276,7 @@ describe('css splitter', () => {
         'ass~="not-prose"] *)) { margin-top: 0px; }.section-news-v3-detail .news-cnt-wrapper .plugins-wrapper2 :where(.prose :last-child):not(:where([class~="not-prose"],[class~="not-prose"] *)) { margin-bottom: 0px; }.section-news-v3-detail .news-cnt-wrapper .plugins-wrapper2 { width: 100%; overflow-wrap: break-word; }.section-home { height: 100%; overflow-y: auto; }',
       ];
       const browserSheet = expected.join('');
-      expect(stringifyStylesheet(style.sheet!)).toEqual(browserSheet);
+      expect(stringifyStylesheet(style.sheet)).toEqual(browserSheet);
       let _testNoPxNorm = true; // trigger the original motivating scenario for this test
       expect(splitCssText(browserSheet, style, _testNoPxNorm)).toEqual(
         expected,
@@ -310,7 +310,7 @@ describe('css splitter', () => {
         '0px; }.cccc { top: 0px; }',
       ];
       const browserSheet = expected.join('');
-      expect(stringifyStylesheet(style.sheet!)).toEqual(browserSheet);
+      expect(stringifyStylesheet(style.sheet)).toEqual(browserSheet);
 
       let _testNoPxNorm = false;
       expect(splitCssText(browserSheet, style, _testNoPxNorm)).toEqual(
@@ -344,7 +344,7 @@ describe('css splitter', () => {
         '.c { background-color: black; }',
       ];
       const browserSheet = expected.join('');
-      expect(stringifyStylesheet(style.sheet!)).toEqual(browserSheet);
+      expect(stringifyStylesheet(style.sheet)).toEqual(browserSheet);
 
       expect(splitCssText(browserSheet, style)).toEqual(expected);
     }
@@ -441,7 +441,7 @@ describe('applyCssSplits css rejoiner', function () {
   });
 
   it('applies css splits correctly even when there are too many child nodes', () => {
-    let sn3 = {
+    const sn3 = {
       type: NodeType.Element,
       tagName: 'style',
       childNodes: [
@@ -479,7 +479,7 @@ describe('applyCssSplits css rejoiner', function () {
   });
 
   it('applies css splits correctly when split parts are invalid by themselves x3', () => {
-    let sn3 = {
+    const sn3 = {
       type: NodeType.Element,
       tagName: 'style',
       childNodes: [
@@ -514,7 +514,7 @@ describe('applyCssSplits css rejoiner', function () {
   });
 
   it('maintains entire css text when there are too few child nodes', () => {
-    let sn1 = {
+    const sn1 = {
       type: NodeType.Element,
       tagName: 'style',
       childNodes: [

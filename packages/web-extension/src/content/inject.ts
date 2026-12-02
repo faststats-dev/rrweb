@@ -24,7 +24,7 @@ function startRecord(config: recordOptions<eventWithTime>) {
   postMessage({
     message: MessageName.RecordStarted,
     startTimestamp: Date.now(),
-  } as RecordStartedMessage);
+  } satisfies RecordStartedMessage);
 }
 
 const messageHandler = (

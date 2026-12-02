@@ -1,7 +1,6 @@
 /* eslint:disable: no-console */
 
 import * as path from 'path';
-import * as fs from 'fs';
 import { EventEmitter } from 'node:events';
 import inquirer from 'inquirer';
 import puppeteer from 'puppeteer';
@@ -29,7 +28,7 @@ async function injectRecording(frame, serverURL) {
       if (win.__IS_RECORDING__) return;
       win.__IS_RECORDING__ = true;
 
-      (async () => {
+      void (() => {
         win.events = [];
         window.record = win.rrweb.record;
         window.plugin =
@@ -216,7 +215,7 @@ void (async () => {
     ]);
 
     await recordedPage.exposeFunction('_captureEvent', (event) => {
-      replayerPage.evaluate((event) => {
+      void replayerPage.evaluate((event) => {
         window.replayer.addEvent(event);
       }, event);
     });

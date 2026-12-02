@@ -4,7 +4,6 @@ import * as path from 'path';
 import { vi } from 'vitest';
 
 import dialogPlaybackEvents, {
-  closedFullSnapshotTime,
   showIncrementalAttributeTime,
   closeIncrementalAttributeTime,
   showModalIncrementalAttributeTime,
@@ -48,7 +47,7 @@ describe('dialog', () => {
   });
 
   afterAll(async () => {
-    await server.close();
+    server.close();
     await browser.close();
   });
 

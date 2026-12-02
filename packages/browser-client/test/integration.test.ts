@@ -1,6 +1,5 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type * as puppeteer from 'puppeteer';
 import { vi } from 'vitest';
 import {
   startServer,
@@ -146,10 +145,10 @@ ${JSON.stringify(defaultOptions(options))}
     it.concurrent.each(roundtripOptions)(
       'can roundtrip events: %j',
       async (options) => {
-        let optionsIn = JSON.stringify(options);
+        const optionsIn = JSON.stringify(options);
 
         const context = await browser.createBrowserContext(); // no interference during concurrency
-        let page = await context.newPage();
+        const page = await context.newPage();
 
         const fetchSpy = vi.spyOn(global, 'fetch');
 
@@ -297,9 +296,8 @@ ${JSON.stringify(defaultOptions(options))}
           sessionId: randomUUID(),
         },
       };
-      let optionsIn = JSON.stringify(options);
 
-      let page = await browser.newPage();
+      const page = await browser.newPage();
 
       const client = await page.createCDPSession();
       await client.send('Network.enable');
@@ -342,7 +340,7 @@ ${JSON.stringify(defaultOptions(options))}
 
       await messagesPromise;
 
-      let eventsFromFirst = snapshots.length + 1; // .stop() also generates a custom event
+      const eventsFromFirst = snapshots.length + 1; // .stop() also generates a custom event
 
       await page.evaluate('rrwebBrowserClient.stop(true)');
       await page.evaluate(`rrwebBrowserClient.start()`);

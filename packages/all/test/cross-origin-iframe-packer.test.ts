@@ -7,13 +7,8 @@ import {
   afterEach,
   afterAll,
 } from 'vitest';
-import type {
-  eventWithTime,
-  listenerHandler,
-  mutationData,
-} from '@rrweb/types';
+import type { eventWithTime, listenerHandler } from '@rrweb/types';
 import { unpack } from '@rrweb/packer';
-import * as fs from 'fs';
 import * as path from 'path';
 import type * as puppeteer from 'puppeteer';
 import type { recordOptions } from 'rrweb';

@@ -37,7 +37,7 @@ vi.mock('@rrweb/utils', async (importOriginal) => ({
 
 vi.mock('@rrweb/record', () => {
   const record = vi.fn((options: { emit?: (event: unknown) => void }) => {
-    mockState.lastRecordOptions = options as Record<string, unknown>;
+    mockState.lastRecordOptions = options;
     options.emit?.({
       timestamp: 1,
       type: 4,
@@ -461,7 +461,7 @@ describe('@rrweb/browser-client HTTP fallback batching', () => {
 
   it('uploads each queued event once across successful batches', async () => {
     const fetchMock = vi.fn<Parameters<typeof fetch>, ReturnType<typeof fetch>>(
-      async () => new Response(null, { status: 202 }),
+      () => new Response(null, { status: 202 }),
     );
     vi.stubGlobal('fetch', fetchMock);
     const { buffer } = await queueEvents();
@@ -484,7 +484,9 @@ describe('@rrweb/browser-client HTTP fallback batching', () => {
       .mockResolvedValueOnce(new Response(null, { status: 202 }))
       .mockResolvedValueOnce(new Response('{}', { status: 502 }));
     vi.stubGlobal('fetch', fetchMock);
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {
+      /* empty */
+    });
     const { buffer } = await queueEvents();
 
     await vi.advanceTimersByTimeAsync(5000);
@@ -496,13 +498,15 @@ describe('@rrweb/browser-client HTTP fallback batching', () => {
   });
 
   it('requeues the failed batch ahead of events buffered during the request', async () => {
-    const fetchMock = vi.fn(async () => {
+    const fetchMock = vi.fn(() => {
       const [buffer] = mockState.buffers;
       buffer.add(JSON.stringify({ id: 99, payload: 'x'.repeat(30000) }));
       return new Response('{}', { status: 502 });
     });
     vi.stubGlobal('fetch', fetchMock);
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {
+      /* empty */
+    });
     const { buffer } = await queueEvents();
 
     await vi.advanceTimersByTimeAsync(5000);

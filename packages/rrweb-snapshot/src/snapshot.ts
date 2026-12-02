@@ -479,7 +479,7 @@ function serializeNode(
     case n.COMMENT_NODE:
       return {
         type: NodeType.Comment,
-        textContent: dom.textContent(n as Comment) || '',
+        textContent: dom.textContent(n) || '',
         rootId,
       };
     default:
@@ -784,7 +784,7 @@ function serializeElementNode(
     tagName,
     attributes,
     childNodes: [],
-    isSVG: isSVGElement(n as Element) || undefined,
+    isSVG: isSVGElement(n) || undefined,
     needBlock,
     rootId,
     isCustom: isCustomElement,
@@ -986,7 +986,7 @@ export function serializeNodeWithId(
     // perf: if needsMask = true, children won't also need to check
     const checkAncestors = needsMask === undefined; // if false, we've already checked ancestors
     needsMask = needMaskingText(
-      n as Element,
+      n,
       maskTextClass,
       maskTextSelector,
       checkAncestors,

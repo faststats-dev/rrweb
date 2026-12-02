@@ -154,7 +154,7 @@ describe('iframe navigation', () => {
         const oldDocumentId = await page.evaluate(() => {
           const win = window as TestWindow;
           return win.rrweb.record.mirror.getId(
-            win.container.querySelector('iframe')!.contentDocument!,
+            win.container.querySelector('iframe')!.contentDocument,
           );
         });
         expect(oldDocumentId).toBeGreaterThan(0);

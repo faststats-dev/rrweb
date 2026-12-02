@@ -34,7 +34,7 @@ export interface ISuite {
   browser: puppeteer.Browser;
 }
 
-export const startServer = (defaultPort: number = 3031) =>
+export const startServer = (defaultPort = 3031) =>
   new Promise<http.Server>((resolve) => {
     const mimeType: IMimeType = {
       '.html': 'text/html',

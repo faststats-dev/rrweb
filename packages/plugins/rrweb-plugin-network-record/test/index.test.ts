@@ -65,7 +65,7 @@ async function flushMicrotasks() {
 }
 
 function createMockWindow({
-  fetchImpl = async () => new Response('ok'),
+  fetchImpl = () => new Response('ok'),
   entries = [],
   initialEntries = [],
 }: {
@@ -246,7 +246,7 @@ describe('rrweb-plugin-network-record', () => {
     };
     const win = createMockWindow({
       entries: [createPerformanceEntry(url, 'fetch')],
-      fetchImpl: async (input, requestInit) => {
+      fetchImpl: (input, requestInit) => {
         downstreamInput = input;
         downstreamInit = requestInit;
         return new Response('ok');

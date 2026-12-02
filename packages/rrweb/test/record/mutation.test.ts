@@ -50,7 +50,7 @@ describe('mutation', () => {
   });
 
   afterAll(async () => {
-    await server.close();
+    server.close();
     await browser.close();
   });
 
