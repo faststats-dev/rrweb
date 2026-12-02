@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { Mirror, snapshot } from 'rrweb-snapshot';
+import { Mirror, snapshot } from '@faststats-internal/rrweb-snapshot';
 import MutationBuffer from '../../src/record/mutation';
 import { ShadowDomManager } from '../../src/record/shadow-dom-manager';
 import { mutationBuffers } from '../../src/record/observer';

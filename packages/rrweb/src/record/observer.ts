@@ -4,7 +4,7 @@ import {
   Mirror,
   getInputType,
   toLowerCase,
-} from 'rrweb-snapshot';
+} from '@faststats-internal/rrweb-snapshot';
 import {
   throttle,
   on,
@@ -17,14 +17,14 @@ import {
   StyleSheetMirror,
   nowTimestamp,
 } from '../utils';
-import { patch } from '@rrweb/utils';
+import { patch } from '@faststats-internal/utils';
 import type { observerParam, MutationBufferParam } from '../types';
 import {
   IncrementalSource,
   MouseInteractions,
   PointerTypes,
   MediaInteractions,
-} from '@rrweb/types';
+} from '@faststats-internal/types';
 import type {
   mutationCallBack,
   mousemoveCallBack,
@@ -48,10 +48,10 @@ import type {
   SelectionRange,
   selectionCallback,
   customElementCallback,
-} from '@rrweb/types';
+} from '@faststats-internal/types';
 import MutationBuffer from './mutation';
 import { callbackWrapper } from './error-handler';
-import * as dom from '@rrweb/utils';
+import * as dom from '@faststats-internal/utils';
 
 // one principal mutation buffer, but also one per shadowRoot/iframe on the page
 export const mutationBuffers = new Set<MutationBuffer>();

@@ -1,5 +1,5 @@
 {
-  "name": "@rrweb/web-extension",
+  "name": "@faststats-internal/web-extension",
   "private": true,
   "version": "2.3.1",
   "description": "The web extension of rrweb which helps to run rrweb on any website out of box",
@@ -18,7 +18,7 @@
     "prepublish": "bun run build"
   },
   "devDependencies": {
-    "@rrweb/types": "^2.3.1",
+    "@faststats-internal/types": "^2.3.1",
     "@types/chrome": "^0.0.287",
     "@types/react-dom": "^18.3.7",
     "@types/semver": "^7.8.0",
@@ -44,7 +44,7 @@
     "react-dom": "^18.3.1",
     "react-icons": "^4.12.0",
     "react-router-dom": "^6.30.6",
-    "rrweb": "^2.3.1",
-    "rrweb-player": "^2.3.1"
+    "@faststats-internal/rrweb": "^2.3.1",
+    "@faststats-internal/rrweb-player": "^2.3.1"
   }
 }

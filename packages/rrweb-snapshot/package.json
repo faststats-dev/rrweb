@@ -1,5 +1,5 @@
 {
-  "name": "rrweb-snapshot",
+  "name": "@faststats-internal/rrweb-snapshot",
   "version": "2.3.1",
   "description": "rrweb's component to take a snapshot of DOM, aka DOM serializer",
   "scripts": {
@@ -70,8 +70,8 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@rrweb/types": "^2.3.1",
-    "@rrweb/utils": "^2.3.1",
+    "@faststats-internal/types": "^2.3.1",
+    "@faststats-internal/utils": "^2.3.1",
     "postcss": "^8.5.32"
   }
 }

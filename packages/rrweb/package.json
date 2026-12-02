@@ -1,5 +1,5 @@
 {
-  "name": "rrweb",
+  "name": "@faststats-internal/rrweb",
   "version": "2.3.1",
   "description": "record and replay the web",
   "scripts": {
@@ -87,11 +87,11 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@rrweb/types": "^2.3.1",
-    "@rrweb/utils": "^2.3.1",
+    "@faststats-internal/types": "^2.3.1",
+    "@faststats-internal/utils": "^2.3.1",
     "@xstate/fsm": "^1.4.0",
     "mitt": "^3.0.0",
-    "rrdom": "^2.3.1",
-    "rrweb-snapshot": "^2.3.1"
+    "@faststats-internal/rrdom": "^2.3.1",
+    "@faststats-internal/rrweb-snapshot": "^2.3.1"
   }
 }

@@ -1,6 +1,6 @@
 import { decode } from '../../base64';
 import type { Replayer } from '../';
-import type { CanvasArg } from '@rrweb/types';
+import type { CanvasArg } from '@faststats-internal/types';
 
 // TODO: add ability to wipe this list
 type GLVarMap = Map<string, any[]>;

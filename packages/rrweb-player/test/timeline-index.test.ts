@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EventType, IncrementalSource } from '@rrweb/types';
-import type { eventWithTime } from '@rrweb/types';
+import { EventType, IncrementalSource } from '@faststats-internal/types';
+import type { eventWithTime } from '@faststats-internal/types';
 import { createTimelineIndex } from '../src/timeline-index';
 import { getActiveCaption } from '../src/annotations';
 

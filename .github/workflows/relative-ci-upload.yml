@@ -23,16 +23,16 @@ jobs:
       matrix:
         include:
           - stats: all/dist/webpack-stats.json
-            name: '@rrweb/all'
+            name: '@faststats-internal/all'
             secret: RELATIVE_CI_KEY_ALL
           - stats: browser-client/dist/webpack-stats.json
-            name: '@rrweb/browser-client'
+            name: '@faststats-internal/browser-client'
             secret: RELATIVE_CI_KEY_BROWSER_CLIENT
           - stats: record/dist/webpack-stats.json
-            name: '@rrweb/record'
+            name: '@faststats-internal/record'
             secret: RELATIVE_CI_KEY_RECORD
           - stats: replay/dist/webpack-stats.json
-            name: '@rrweb/replay'
+            name: '@faststats-internal/replay'
             secret: RELATIVE_CI_KEY_REPLAY
           - stats: rrdom/dist/webpack-stats.json
             name: rrdom
@@ -50,34 +50,34 @@ jobs:
             name: rrweb
             secret: RELATIVE_CI_KEY_RRWEB
           - stats: types/dist/webpack-stats.json
-            name: '@rrweb/types'
+            name: '@faststats-internal/types'
             secret: RELATIVE_CI_KEY_TYPES
           - stats: utils/dist/webpack-stats.json
-            name: '@rrweb/utils'
+            name: '@faststats-internal/utils'
             secret: RELATIVE_CI_KEY_UTILS
           - stats: plugins/rrweb-plugin-canvas-webrtc-record/dist/webpack-stats.json
-            name: '@rrweb/rrweb-plugin-canvas-webrtc-record'
+            name: '@faststats-internal/rrweb-plugin-canvas-webrtc-record'
             secret: RELATIVE_CI_KEY_PLUGIN_CANVAS_WEBRTC_RECORD
           - stats: plugins/rrweb-plugin-canvas-webrtc-replay/dist/webpack-stats.json
-            name: '@rrweb/rrweb-plugin-canvas-webrtc-replay'
+            name: '@faststats-internal/rrweb-plugin-canvas-webrtc-replay'
             secret: RELATIVE_CI_KEY_PLUGIN_CANVAS_WEBRTC_REPLAY
           - stats: plugins/rrweb-plugin-console-record/dist/webpack-stats.json
-            name: '@rrweb/rrweb-plugin-console-record'
+            name: '@faststats-internal/rrweb-plugin-console-record'
             secret: RELATIVE_CI_KEY_PLUGIN_CONSOLE_RECORD
           - stats: plugins/rrweb-plugin-console-replay/dist/webpack-stats.json
-            name: '@rrweb/rrweb-plugin-console-replay'
+            name: '@faststats-internal/rrweb-plugin-console-replay'
             secret: RELATIVE_CI_KEY_PLUGIN_CONSOLE_REPLAY
           - stats: plugins/rrweb-plugin-network-record/dist/webpack-stats.json
-            name: '@rrweb/rrweb-plugin-network-record'
+            name: '@faststats-internal/rrweb-plugin-network-record'
             secret: RELATIVE_CI_KEY_PLUGIN_NETWORK_RECORD
           - stats: plugins/rrweb-plugin-network-replay/dist/webpack-stats.json
-            name: '@rrweb/rrweb-plugin-network-replay'
+            name: '@faststats-internal/rrweb-plugin-network-replay'
             secret: RELATIVE_CI_KEY_PLUGIN_NETWORK_REPLAY
           - stats: plugins/rrweb-plugin-sequential-id-record/dist/webpack-stats.json
-            name: '@rrweb/rrweb-plugin-sequential-id-record'
+            name: '@faststats-internal/rrweb-plugin-sequential-id-record'
             secret: RELATIVE_CI_KEY_PLUGIN_SEQUENTIAL_ID_RECORD
           - stats: plugins/rrweb-plugin-sequential-id-replay/dist/webpack-stats.json
-            name: '@rrweb/rrweb-plugin-sequential-id-replay'
+            name: '@faststats-internal/rrweb-plugin-sequential-id-replay'
             secret: RELATIVE_CI_KEY_PLUGIN_SEQUENTIAL_ID_REPLAY
     steps:
       - name: Send ${{ matrix.name }} bundle stats to RelativeCI

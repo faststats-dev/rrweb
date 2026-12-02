@@ -1,7 +1,7 @@
-import type { ICanvas } from 'rrweb-snapshot';
-import type { blockClass, IWindow, listenerHandler } from '@rrweb/types';
+import type { ICanvas } from '@faststats-internal/rrweb-snapshot';
+import type { blockClass, IWindow, listenerHandler } from '@faststats-internal/types';
 import { isBlocked } from '../../../utils';
-import { patch } from '@rrweb/utils';
+import { patch } from '@faststats-internal/utils';
 
 function getNormalizedContextName(contextType: string) {
   return contextType === 'experimental-webgl' ? 'webgl' : contextType;

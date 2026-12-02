@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pack } from '@rrweb/packer';
+import { pack } from '@faststats-internal/packer';
 import { tick } from 'svelte';
-import { EventType, IncrementalSource } from '@rrweb/types';
-import type { eventWithTime } from '@rrweb/types';
+import { EventType, IncrementalSource } from '@faststats-internal/types';
+import type { eventWithTime } from '@faststats-internal/types';
 import Player from '../src/main';
 import * as annotations from '../src/annotations';
 

@@ -7,13 +7,13 @@ import {
   afterEach,
   afterAll,
 } from 'vitest';
-import type { eventWithTime, listenerHandler } from '@rrweb/types';
-import { unpack } from '@rrweb/packer';
+import type { eventWithTime, listenerHandler } from '@faststats-internal/types';
+import { unpack } from '@faststats-internal/packer';
 import * as path from 'path';
 import type * as puppeteer from 'puppeteer';
-import type { recordOptions } from 'rrweb';
-import type {} from '@rrweb/types';
-import { EventType } from '@rrweb/types';
+import type { recordOptions } from '@faststats-internal/rrweb';
+import type {} from '@faststats-internal/types';
+import { EventType } from '@faststats-internal/types';
 import {
   assertSnapshot,
   getServerURL,
