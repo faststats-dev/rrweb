@@ -16,6 +16,14 @@ import {
 
 import { getServerURL, waitForRAF } from './utils';
 
+const browserArgs = [
+  '--no-sandbox',
+  '--disable-setuid-sandbox',
+  // Tests load pages from local servers into about:blank pages, which Chrome's
+  // Local Network Access checks would otherwise block.
+  '--disable-features=LocalNetworkAccessChecks',
+];
+
 const htmlFolder = path.join(__dirname, 'html');
 const htmls = fs.readdirSync(htmlFolder).map((filePath) => {
   const raw = fs.readFileSync(path.resolve(htmlFolder, filePath), 'utf-8');
@@ -103,7 +111,7 @@ describe('integration tests', function (this: ISuite) {
     serverURL = getServerURL(server);
     browser = await puppeteer.launch({
       // headless: false,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+      args: browserArgs,
     });
 
     code = fs.readFileSync(
@@ -473,7 +481,7 @@ describe('iframe integration tests', function (this: ISuite) {
     serverURL = getServerURL(server);
     browser = await puppeteer.launch({
       // headless: false,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+      args: browserArgs,
     });
 
     code = fs.readFileSync(
@@ -518,7 +526,7 @@ describe('dialog integration tests', function (this: ISuite) {
     serverURL = getServerURL(server);
     browser = await puppeteer.launch({
       // headless: false,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+      args: browserArgs,
     });
 
     code = fs.readFileSync(
@@ -565,7 +573,7 @@ describe('shadow DOM integration tests', function (this: ISuite) {
     serverURL = getServerURL(server);
     browser = await puppeteer.launch({
       // headless: false,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+      args: browserArgs,
     });
 
     code = fs.readFileSync(

@@ -45,7 +45,7 @@ jobs:
       - name: Read Puppeteer browser revision
         id: puppeteer-browser
         run: |
-          revision=$(node -p "require('./.puppeteerrc.cjs').browserRevision")
+          revision=$(node -p "require('./.puppeteerrc.cjs').chrome.version")
           echo "revision=${revision}" >> "$GITHUB_OUTPUT"
 
       - name: Setup Chrome

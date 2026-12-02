@@ -111,7 +111,7 @@ async function startReplay(page, serverURL, recordedPage) {
 }
 
 async function resizeWindow(page, top, left, width, height) {
-  const session = await page.target().createCDPSession();
+  const session = await page.createCDPSession();
   await page.setViewport({ height, width });
   const { windowId } = await session.send('Browser.getWindowForTarget');
   await session.send('Browser.setWindowBounds', {
