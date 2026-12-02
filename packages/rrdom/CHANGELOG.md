@@ -1,5 +1,13 @@
 # rrdom
 
+## 0.0.3
+
+### Patch Changes
+
+- Updated dependencies [[`1ce5d24`](https://github.com/faststats-dev/rrweb/commit/1ce5d24498104ee1c7ff30f4be40597df76d4508), [`0d11a89`](https://github.com/faststats-dev/rrweb/commit/0d11a8993122c836faebf4e39248b4add4beda68), [`904b108`](https://github.com/faststats-dev/rrweb/commit/904b108b30018a27c8b4b2e87aec8dc130ee57f0)]:
+  - @faststats-internal/rrweb-snapshot@0.0.3
+  - @faststats-internal/rrweb-types@0.0.3
+
 ## 0.0.2
 
 ### Patch Changes

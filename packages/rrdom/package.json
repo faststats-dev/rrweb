@@ -1,6 +1,6 @@
 {
   "name": "@faststats-internal/rrweb-dom",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/rrdom#readme",
   "license": "MIT",
   "type": "module",
@@ -51,7 +51,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@faststats-internal/rrweb-types": "^0.0.2",
-    "@faststats-internal/rrweb-snapshot": "^0.0.2"
+    "@faststats-internal/rrweb-types": "^0.0.3",
+    "@faststats-internal/rrweb-snapshot": "^0.0.3"
   }
 }
