@@ -1,6 +1,5 @@
 import type { eventWithTime } from '@rrweb/types';
 import type { Replayer, playerConfig } from '@rrweb/replay';
-import type { Mirror } from 'rrweb-snapshot';
 
 export type RRwebPlayerOptions = {
   target: HTMLElement;
@@ -68,22 +67,26 @@ export type RRwebPlayerOptions = {
   } & Partial<playerConfig>;
 };
 
+/**
+ * Methods exported by the Player component, exposed on the rrwebPlayer class.
+ */
 export type RRwebPlayerExpose = {
   addEventListener: (
     event: string,
-    handler: (params: unknown) => unknown,
+    // matches the documented signature, so typed handlers are accepted
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    handler: (params: any) => unknown,
   ) => void;
   addEvent: (event: eventWithTime) => void;
   getMetaData: Replayer['getMetaData'];
   getReplayer: () => Replayer;
-  getMirror: () => Mirror;
+  getMirror: () => ReturnType<Replayer['getMirror']>;
   // getSilly: () => void;
   toggle: () => void;
   setSpeed: (speed: number) => void;
   toggleSkipInactive: () => void;
   toggleFullscreen: () => void;
   triggerResize: () => void;
-  $set: (options: { width: number; height: number }) => void;
   play: () => void;
   pause: () => void;
   goto: (timeOffset: number, play?: boolean) => void;

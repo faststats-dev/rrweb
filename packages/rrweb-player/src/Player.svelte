@@ -32,7 +32,7 @@
   let replayer: Replayer;
   let captionText: string | undefined;
 
-  export const getMirror = () => replayer.getMirror();
+  export const getMirror: RRwebPlayerExpose['getMirror'] = () => replayer.getMirror();
 
   const controllerHeight = 80;
   let player: HTMLElement;
@@ -40,11 +40,7 @@
   let fullscreenListener: undefined | (() => void);
   let _width: number = width;
   let _height: number = height;
-  let controller: {
-    toggle: () => void;
-    setSpeed: (speed: number) => void;
-    toggleSkipInactive: () => void;
-  } & Controller;
+  let controller: Controller;
 
   let style: string;
   $: style = inlineCss({
@@ -82,6 +78,12 @@
     }
   };
 
+  // Controller UI events forwarded to listeners registered via addEventListener
+  const uiEventListeners = new Map<string, Array<(detail: unknown) => unknown>>();
+  const forwardUIEvent = (event: CustomEvent<unknown>) => {
+    uiEventListeners.get(event.type)?.forEach((handler) => handler(event.detail));
+  };
+
   export const addEventListener: RRwebPlayerExpose['addEventListener'] = (
     event: string,
     handler: (detail: unknown) => unknown,
@@ -91,7 +93,10 @@
       case 'ui-update-current-time':
       case 'ui-update-progress':
       case 'ui-update-player-state':
-        controller.$on(event, ({ detail }) => handler(detail));
+        uiEventListeners.set(event, [
+          ...(uiEventListeners.get(event) ?? []),
+          handler,
+        ]);
         break;
       default:
         break;
@@ -279,6 +284,9 @@
       {timelineMarkerColor}
       {inactiveColor}
       on:fullscreen={() => toggleFullscreen()}
+      on:ui-update-current-time={forwardUIEvent}
+      on:ui-update-progress={forwardUIEvent}
+      on:ui-update-player-state={forwardUIEvent}
     />
   {/if}
 </div>
