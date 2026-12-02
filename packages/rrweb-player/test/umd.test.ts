@@ -23,8 +23,8 @@ describe('player UMD bundles', () => {
 
       let amdExport: unknown;
       const define = Object.assign(
-        (name: string, dependencies: string[], factory: () => unknown) => {
-          expect(name).toBe('rrwebPlayer');
+        (dependencies: string[], factory: () => unknown) => {
+          // Anonymous module: AMD loaders name it after its path.
           expect(dependencies).toEqual([]);
           amdExport = factory();
         },
