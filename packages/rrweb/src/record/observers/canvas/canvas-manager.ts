@@ -3,7 +3,6 @@ import type {
   blockClass,
   canvasManagerMutationCallback,
   canvasMutationCallback,
-  canvasMutationCommand,
   canvasMutationWithType,
   IWindow,
   listenerHandler,
@@ -232,7 +231,14 @@ export class CanvasManager {
     blockClass: blockClass,
     blockSelector: string | null,
   ): void {
-    requestAnimationFrame(() => this.flushPendingCanvasMutations());
+    let rafId = 0;
+    const flush = () => {
+      this.pendingCanvasMutations.forEach((_values, canvas) => {
+        this.flushPendingCanvasMutationFor(canvas, this.mirror.getId(canvas));
+      });
+      rafId = requestAnimationFrame(flush);
+    };
+    rafId = requestAnimationFrame(flush);
 
     const canvasContextReset = initCanvasContextObserver(
       win,
@@ -258,20 +264,11 @@ export class CanvasManager {
       canvasContextReset();
       canvas2DReset();
       canvasWebGL1and2Reset();
+      cancelAnimationFrame(rafId);
     };
   }
 
-  flushPendingCanvasMutations() {
-    this.pendingCanvasMutations.forEach(
-      (_values: canvasMutationCommand[], canvas: HTMLCanvasElement) => {
-        const id = this.mirror.getId(canvas);
-        this.flushPendingCanvasMutationFor(canvas, id);
-      },
-    );
-    requestAnimationFrame(() => this.flushPendingCanvasMutations());
-  }
-
-  flushPendingCanvasMutationFor(canvas: HTMLCanvasElement, id: number) {
+  private flushPendingCanvasMutationFor(canvas: HTMLCanvasElement, id: number) {
     if (this.frozen || this.locked) {
       return;
     }

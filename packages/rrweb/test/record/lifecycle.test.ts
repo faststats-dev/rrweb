@@ -44,6 +44,7 @@ describe('recorder lifecycle', () => {
     stop = undefined;
     document.body.innerHTML = '';
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   describe('when recording stops', () => {
@@ -75,6 +76,22 @@ describe('recorder lifecycle', () => {
         'message',
         messageListeners[0][1],
       );
+    });
+
+    it('stops flushing canvas mutations', () => {
+      // jsdom has no 2D context
+      vi.stubGlobal('CanvasRenderingContext2D', class {});
+      const requestAnimationFrame = vi
+        .spyOn(window, 'requestAnimationFrame')
+        .mockReturnValue(42);
+      const cancelAnimationFrame = vi.spyOn(window, 'cancelAnimationFrame');
+
+      start({ recordCanvas: true });
+      expect(requestAnimationFrame).toHaveBeenCalled();
+      stop!();
+      stop = undefined;
+
+      expect(cancelAnimationFrame).toHaveBeenCalledWith(42);
     });
   });
 
