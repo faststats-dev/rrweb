@@ -33,7 +33,7 @@
   "sideEffects": false,
   "main": "./dist/packer.cjs",
   "module": "./dist/packer.js",
-  "unpkg": "./dist/packer.js",
+  "unpkg": "./dist/packer.umd.cjs",
   "typings": "dist/packer.d.ts",
   "exports": {
     ".": {

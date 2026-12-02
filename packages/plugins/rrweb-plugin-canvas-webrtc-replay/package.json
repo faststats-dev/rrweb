@@ -4,7 +4,7 @@
   "description": "",
   "type": "module",
   "sideEffects": false,
-  "main": "./dist/rrweb-plugin-canvas-webrtc-replay.umd.cjs",
+  "main": "./dist/rrweb-plugin-canvas-webrtc-replay.cjs",
   "module": "./dist/rrweb-plugin-canvas-webrtc-replay.js",
   "unpkg": "./dist/rrweb-plugin-canvas-webrtc-replay.umd.cjs",
   "jsdelivr": "./umd/rrweb-plugin-canvas-webrtc-replay.js",

@@ -29,7 +29,7 @@
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
-  "main": "./dist/types.umd.cjs",
+  "main": "./dist/types.cjs",
   "module": "./dist/types.js",
   "unpkg": "./dist/types.umd.cjs",
   "jsdelivr": "./umd/types.js",
@@ -42,7 +42,7 @@
       },
       "require": {
         "types": "./dist/index.d.cts",
-        "default": "./dist/types.umd.cjs"
+        "default": "./dist/types.cjs"
       }
     }
   },

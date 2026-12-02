@@ -37,7 +37,7 @@
     "real-user-monitoring",
     "rrweb"
   ],
-  "main": "./dist/rrweb.umd.cjs",
+  "main": "./dist/rrweb.cjs",
   "module": "./dist/rrweb.js",
   "unpkg": "./dist/rrweb.umd.cjs",
   "jsdelivr": "./umd/rrweb.js",
