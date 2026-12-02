@@ -61,8 +61,6 @@
   },
   "homepage": "https://github.com/rrweb-io/rrweb/tree/main/packages/rrweb-snapshot#readme",
   "devDependencies": {
-    "@rrweb/types": "^2.3.1",
-    "@rrweb/utils": "^2.3.1",
     "@types/jsdom": "^20.0.1",
     "@types/node": "^18.19.130",
     "jsdom": "^16.7.0",
@@ -76,6 +74,8 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@rrweb/types": "^2.3.1",
+    "@rrweb/utils": "^2.3.1",
     "postcss": "^8.5.32"
   }
 }

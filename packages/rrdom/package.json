@@ -43,7 +43,6 @@
     "url": "https://github.com/rrweb-io/rrweb/issues"
   },
   "devDependencies": {
-    "@rrweb/types": "^2.3.1",
     "jsdom": "^16.7.0",
     "puppeteer": "^26.0.0",
     "typescript": "^6.0.3",
@@ -52,6 +51,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@rrweb/types": "^2.3.1",
     "rrweb-snapshot": "^2.3.1"
   }
 }
