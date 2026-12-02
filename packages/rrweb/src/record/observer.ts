@@ -36,12 +36,16 @@ import type {
   styleSheetRuleParam,
   styleDeclarationParam,
 } from '@faststats-internal/rrweb-types';
-import MutationBuffer from './mutation';
+import createMutationBuffer, { type MutationBuffer } from './mutation';
 import { callbackWrapper } from './error-handler';
 import * as dom from '@faststats-internal/rrweb-utils';
 
 // eslint-disable-next-line @typescript-eslint/no-empty-function
 const noop = () => {};
+
+/** Returns a function that calls every handler, for stopping observers. */
+const stopAll = (handlers: listenerHandler[]): listenerHandler =>
+  callbackWrapper(() => handlers.forEach((h) => h()));
 
 // one principal mutation buffer, but also one per shadowRoot/iframe on the page
 export const mutationBuffers = new Set<MutationBuffer>();
@@ -63,16 +67,13 @@ export function initMutationObserver(
   options: MutationBufferParam,
   rootEl: Node,
 ): listenerHandler {
-  const mutationBuffer = new MutationBuffer();
-  mutationBuffers.add(mutationBuffer);
   // see mutation.ts for details
-  mutationBuffer.init(options);
+  const mutationBuffer = createMutationBuffer(options);
+  mutationBuffers.add(mutationBuffer);
   const [ObserverCtor, releaseObserverConstructor] = dom.mutationObserverCtor();
   const observer = new (ObserverCtor as new (
     callback: MutationCallback,
-  ) => MutationObserver)(
-    callbackWrapper(mutationBuffer.processMutations.bind(mutationBuffer)),
-  );
+  ) => MutationObserver)(callbackWrapper(mutationBuffer.processMutations));
   observer.observe(rootEl, {
     attributes: true,
     attributeOldValue: true,
@@ -128,47 +129,43 @@ function initMoveObserver({
     ),
     callbackThreshold,
   );
-  const updatePosition = callbackWrapper(
-    throttle<MouseEvent | TouchEvent | DragEvent>(
-      callbackWrapper((evt) => {
-        const target = getEventTarget(evt);
-        // 'legacy' here as we could switch to https://developer.mozilla.org/en-US/docs/Web/API/Element/pointermove_event
-        const { clientX, clientY } = legacy_isTouchEvent(evt)
-          ? evt.changedTouches[0]
-          : evt;
-        if (!timeBaseline) {
-          timeBaseline = nowTimestamp();
-        }
-        positions.push({
-          x: clientX,
-          y: clientY,
-          id: mirror.getId(target as Node),
-          timeOffset: nowTimestamp() - timeBaseline,
-        });
-        // it is possible DragEvent is undefined even on devices
-        // that support event 'drag'
-        wrappedCb(
-          typeof DragEvent !== 'undefined' && evt instanceof DragEvent
-            ? IncrementalSource.Drag
-            : evt instanceof MouseEvent
-              ? IncrementalSource.MouseMove
-              : IncrementalSource.TouchMove,
-        );
-      }),
-      threshold,
-      {
-        trailing: false,
-      },
-    ),
+  const updatePosition = throttle<MouseEvent | TouchEvent | DragEvent>(
+    callbackWrapper((evt) => {
+      const target = getEventTarget(evt);
+      // 'legacy' here as we could switch to https://developer.mozilla.org/en-US/docs/Web/API/Element/pointermove_event
+      const { clientX, clientY } = legacy_isTouchEvent(evt)
+        ? evt.changedTouches[0]
+        : evt;
+      if (!timeBaseline) {
+        timeBaseline = nowTimestamp();
+      }
+      positions.push({
+        x: clientX,
+        y: clientY,
+        id: mirror.getId(target as Node),
+        timeOffset: nowTimestamp() - timeBaseline,
+      });
+      // it is possible DragEvent is undefined even on devices
+      // that support event 'drag'
+      wrappedCb(
+        typeof DragEvent !== 'undefined' && evt instanceof DragEvent
+          ? IncrementalSource.Drag
+          : evt instanceof MouseEvent
+            ? IncrementalSource.MouseMove
+            : IncrementalSource.TouchMove,
+      );
+    }),
+    threshold,
+    {
+      trailing: false,
+    },
   );
   const handlers = [
     on('mousemove', updatePosition, doc),
     on('touchmove', updatePosition, doc),
     on('drag', updatePosition, doc),
   ];
-  return callbackWrapper(() => {
-    handlers.forEach((h) => h());
-  });
+  return stopAll(handlers);
 }
 
 function initMouseInteractionObserver({
@@ -246,7 +243,7 @@ function initMouseInteractionObserver({
       }
       const id = mirror.getId(target);
       const { clientX, clientY } = e;
-      callbackWrapper(mouseInteractionCb)({
+      mouseInteractionCb({
         type: MouseInteractions[thisEventKey],
         id,
         x: clientX,
@@ -274,11 +271,9 @@ function initMouseInteractionObserver({
           ? // e.g. when the touch scrolls the page, instead of pointerup
             'pointercancel'
           : toLowerCase(eventKey);
-    handlers.push(on(eventName, getHandler(eventKey), doc));
+    handlers.push(on(eventName, callbackWrapper(getHandler(eventKey)), doc));
   });
-  return callbackWrapper(() => {
-    handlers.forEach((h) => h());
-  });
+  return stopAll(handlers);
 }
 
 export function initScrollObserver({
@@ -292,34 +287,32 @@ export function initScrollObserver({
   observerParam,
   'scrollCb' | 'doc' | 'mirror' | 'blockClass' | 'blockSelector' | 'sampling'
 >): listenerHandler {
-  const updatePosition = callbackWrapper(
-    throttle<UIEvent>(
-      callbackWrapper((evt) => {
-        const target = getEventTarget(evt);
-        if (
-          !target ||
-          isBlocked(target as Node, blockClass, blockSelector, true)
-        ) {
-          return;
-        }
-        const id = mirror.getId(target as Node);
-        if (target === doc && doc.defaultView) {
-          const scrollLeftTop = getWindowScroll(doc.defaultView);
-          scrollCb({
-            id,
-            x: scrollLeftTop.left,
-            y: scrollLeftTop.top,
-          });
-        } else {
-          scrollCb({
-            id,
-            x: (target as HTMLElement).scrollLeft,
-            y: (target as HTMLElement).scrollTop,
-          });
-        }
-      }),
-      sampling.scroll || 100,
-    ),
+  const updatePosition = throttle<UIEvent>(
+    callbackWrapper((evt) => {
+      const target = getEventTarget(evt);
+      if (
+        !target ||
+        isBlocked(target as Node, blockClass, blockSelector, true)
+      ) {
+        return;
+      }
+      const id = mirror.getId(target as Node);
+      if (target === doc && doc.defaultView) {
+        const scrollLeftTop = getWindowScroll(doc.defaultView);
+        scrollCb({
+          id,
+          x: scrollLeftTop.left,
+          y: scrollLeftTop.top,
+        });
+      } else {
+        scrollCb({
+          id,
+          x: (target as HTMLElement).scrollLeft,
+          y: (target as HTMLElement).scrollTop,
+        });
+      }
+    }),
+    sampling.scroll || 100,
   );
   return on('scroll', updatePosition, doc);
 }
@@ -330,22 +323,20 @@ function initViewportResizeObserver(
 ): listenerHandler {
   let lastH = -1;
   let lastW = -1;
-  const updateDimension = callbackWrapper(
-    throttle(
-      callbackWrapper(() => {
-        const height = getWindowHeight();
-        const width = getWindowWidth();
-        if (lastH !== height || lastW !== width) {
-          viewportResizeCb({
-            width: Number(width),
-            height: Number(height),
-          });
-          lastH = height;
-          lastW = width;
-        }
-      }),
-      200,
-    ),
+  const updateDimension = throttle(
+    callbackWrapper(() => {
+      const height = getWindowHeight();
+      const width = getWindowWidth();
+      if (lastH !== height || lastW !== width) {
+        viewportResizeCb({
+          width: Number(width),
+          height: Number(height),
+        });
+        lastH = height;
+        lastW = width;
+      }
+    }),
+    200,
   );
   return on('resize', updateDimension, win);
 }
@@ -443,13 +434,12 @@ function initInputObserver({
     ) {
       lastInputValueMap.set(target, v);
       const id = mirror.getId(target as Node);
-      wrappedInputCb({
+      inputCb({
         ...v,
         id,
       });
     }
   }
-  const wrappedInputCb = callbackWrapper(inputCb);
   const wrappedEventHandler = callbackWrapper(eventHandler);
   const events = sampling.input === 'last' ? ['change'] : ['input', 'change'];
   const handlers: Array<listenerHandler | hookResetter> = events.map(
@@ -491,9 +481,7 @@ function initInputObserver({
       ),
     );
   }
-  return callbackWrapper(() => {
-    handlers.forEach((h) => h());
-  });
+  return stopAll(handlers);
 }
 
 // Look the rule up in place: copying a big CSSRuleList on every rule
@@ -652,9 +640,7 @@ function initStyleSheetObserver(
     );
   }
 
-  return callbackWrapper(() => {
-    restores.forEach((restore) => restore());
-  });
+  return stopAll(restores);
 }
 
 export function initAdoptedStyleSheetObserver(
@@ -761,9 +747,7 @@ function initStyleDeclarationObserver(
     ),
   ];
 
-  return callbackWrapper(() => {
-    restores.forEach((restore) => restore());
-  });
+  return stopAll(restores);
 }
 
 function initMediaInteractionObserver({
@@ -774,7 +758,7 @@ function initMediaInteractionObserver({
   sampling,
   doc,
 }: observerParam): listenerHandler {
-  const handler = callbackWrapper((type: MediaInteractions) =>
+  const handler = (type: MediaInteractions) =>
     throttle(
       callbackWrapper((event: Event) => {
         const target = getEventTarget(event);
@@ -797,8 +781,7 @@ function initMediaInteractionObserver({
         });
       }),
       sampling.media || 500,
-    ),
-  );
+    );
   const handlers = [
     on('play', handler(MediaInteractions.Play), doc),
     on('pause', handler(MediaInteractions.Pause), doc),
@@ -806,9 +789,7 @@ function initMediaInteractionObserver({
     on('volumechange', handler(MediaInteractions.VolumeChange), doc),
     on('ratechange', handler(MediaInteractions.RateChange), doc),
   ];
-  return callbackWrapper(() => {
-    handlers.forEach((h) => h());
-  });
+  return stopAll(handlers);
 }
 
 function initFontObserver({ fontCb, doc }: observerParam): listenerHandler {
@@ -861,9 +842,7 @@ function initFontObserver({ fontCb, doc }: observerParam): listenerHandler {
   });
   handlers.push(restoreHandler);
 
-  return callbackWrapper(() => {
-    handlers.forEach((h) => h());
-  });
+  return stopAll(handlers);
 }
 
 function initSelectionObserver(param: observerParam): listenerHandler {
@@ -973,7 +952,5 @@ export function initObservers(o: observerParam): listenerHandler {
     }
   }
 
-  return callbackWrapper(() => {
-    handlers.forEach((h) => h());
-  });
+  return stopAll(handlers);
 }

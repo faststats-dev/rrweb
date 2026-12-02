@@ -3,13 +3,18 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Mirror, snapshot } from '@faststats-internal/rrweb-snapshot';
-import MutationBuffer from '../../src/record/mutation';
-import { ShadowDomManager } from '../../src/record/shadow-dom-manager';
+import createMutationBuffer, {
+  type MutationBuffer,
+} from '../../src/record/mutation';
+import {
+  createShadowDomManager,
+  type ShadowDomManager,
+} from '../../src/record/shadow-dom-manager';
 import { mutationBuffers } from '../../src/record/observer';
 import type { MutationBufferParam } from '../../src/types';
 
-type BypassOptions = ConstructorParameters<
-  typeof ShadowDomManager
+type BypassOptions = Parameters<
+  typeof createShadowDomManager
 >[0]['bypassOptions'];
 
 function childListMutation(
@@ -71,7 +76,7 @@ describe('Shadow observer lifecycle (regression)', () => {
       unlock: vi.fn(),
       reset: vi.fn(),
     };
-    manager = new ShadowDomManager({
+    manager = createShadowDomManager({
       mutationCb,
       scrollCb: vi.fn(),
       bypassOptions: {
@@ -111,8 +116,7 @@ describe('Shadow observer lifecycle (regression)', () => {
       mirror,
     });
 
-    buffer = new MutationBuffer();
-    buffer.init({
+    buffer = createMutationBuffer({
       mutationCb: vi.fn(),
       blockClass: 'rr-block',
       blockSelector: null,

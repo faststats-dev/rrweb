@@ -1,7 +1,7 @@
 import type { Mirror } from '@faststats-internal/rrweb-snapshot';
 import { genId } from '@faststats-internal/rrweb-snapshot';
 import type { CrossOriginIframeMessageEvent } from '../types';
-import CrossOriginIframeMirror from './cross-origin-iframe-mirror';
+import createCrossOriginIframeMirror from './cross-origin-iframe-mirror';
 import {
   EventType,
   NodeType,
@@ -14,109 +14,71 @@ import type {
   mutationCallBack,
   listenerHandler,
   IWindow,
+  ICrossOriginIframeMirror,
 } from '@faststats-internal/rrweb-types';
 import type { StylesheetManager } from './stylesheet-manager';
 import { on } from '../utils';
 
-export class IframeManager {
-  private crossOriginIframeMap: WeakMap<MessageEventSource, HTMLIFrameElement> =
-    new WeakMap();
-  public crossOriginIframeMirror = new CrossOriginIframeMirror(genId);
-  public crossOriginIframeStyleMirror: CrossOriginIframeMirror;
-  public crossOriginIframeRootIdMap: WeakMap<HTMLIFrameElement, number> =
-    new WeakMap();
-  private mirror: Mirror;
-  private mutationCb: mutationCallBack;
-  private wrappedEmit: (e: eventWithoutTime, isCheckout?: boolean) => void;
-  private loadListener?: (iframeEl: HTMLIFrameElement) => unknown;
-  private unloadListener?: (doc: Document) => unknown;
+export type IframeManager = ReturnType<typeof createIframeManager>;
+
+export function createIframeManager({
+  mirror,
+  mutationCb,
+  stylesheetManager,
+  recordCrossOriginIframes,
+  wrappedEmit,
+}: {
+  mirror: Mirror;
+  mutationCb: mutationCallBack;
+  stylesheetManager: StylesheetManager;
+  recordCrossOriginIframes: boolean;
+  wrappedEmit: (e: eventWithoutTime, isCheckout?: boolean) => void;
+}) {
+  const crossOriginIframeMap = new WeakMap<
+    MessageEventSource,
+    HTMLIFrameElement
+  >();
+  const crossOriginIframeMirror = createCrossOriginIframeMirror(genId);
+  const crossOriginIframeStyleMirror = createCrossOriginIframeMirror(
+    stylesheetManager.styleMirror.generateId.bind(
+      stylesheetManager.styleMirror,
+    ),
+  );
+  const crossOriginIframeRootIdMap = new WeakMap<HTMLIFrameElement, number>();
+  let loadListener: ((iframeEl: HTMLIFrameElement) => unknown) | undefined;
+  let unloadListener: ((doc: Document) => unknown) | undefined;
   // Windows of attached same-origin iframes, with the handler that stops listening to them.
-  private attachedWindows: Map<Window, listenerHandler> = new Map();
+  const attachedWindows = new Map<Window, listenerHandler>();
+
   // One handler for all windows, so that attaching an iframe again (e.g. on every full snapshot) doesn't add another.
-  private messageHandler = (message: Event) =>
-    this.handleMessage(message as MessageEvent);
-  private stylesheetManager: StylesheetManager;
-  private recordCrossOriginIframes: boolean;
-
-  constructor(options: {
-    mirror: Mirror;
-    mutationCb: mutationCallBack;
-    stylesheetManager: StylesheetManager;
-    recordCrossOriginIframes: boolean;
-    wrappedEmit: (e: eventWithoutTime, isCheckout?: boolean) => void;
-  }) {
-    this.mutationCb = options.mutationCb;
-    this.wrappedEmit = options.wrappedEmit;
-    this.stylesheetManager = options.stylesheetManager;
-    this.recordCrossOriginIframes = options.recordCrossOriginIframes;
-    this.crossOriginIframeStyleMirror = new CrossOriginIframeMirror(
-      this.stylesheetManager.styleMirror.generateId.bind(
-        this.stylesheetManager.styleMirror,
-      ),
-    );
-    this.mirror = options.mirror;
-    if (this.recordCrossOriginIframes) {
-      window.addEventListener('message', this.messageHandler);
-    }
-  }
-
-  public addIframe(iframeEl: HTMLIFrameElement) {
-    if (iframeEl.contentWindow)
-      this.crossOriginIframeMap.set(iframeEl.contentWindow, iframeEl);
-  }
-
-  public addLoadListener(cb: (iframeEl: HTMLIFrameElement) => unknown) {
-    this.loadListener = cb;
-  }
-
-  public addUnloadListener(cb: (doc: Document) => unknown) {
-    this.unloadListener = cb;
-  }
-
-  public attachIframe(
-    iframeEl: HTMLIFrameElement,
-    childSn: serializedNodeWithId,
-  ) {
-    this.mutationCb({
-      adds: [
-        {
-          parentId: this.mirror.getId(iframeEl),
-          nextId: null,
-          node: childSn,
-        },
-      ],
-      removes: [],
-      texts: [],
-      attributes: [],
-      isAttachIframe: true,
-    });
-
-    this.watchIframeWindow(iframeEl);
-
-    this.loadListener?.(iframeEl);
-
+  const messageHandler = (message: Event) => {
+    const { data, origin, source } = message as CrossOriginIframeMessageEvent;
     if (
-      iframeEl.contentDocument &&
-      iframeEl.contentDocument.adoptedStyleSheets &&
-      iframeEl.contentDocument.adoptedStyleSheets.length > 0
+      data?.type !== 'rrweb' ||
+      // To filter out the rrweb messages which are forwarded by some sites.
+      origin !== data.origin ||
+      !source
     )
-      this.stylesheetManager.adoptStyleSheets(
-        iframeEl.contentDocument.adoptedStyleSheets,
-        this.mirror.getId(iframeEl.contentDocument),
-      );
+      return;
+
+    const iframeEl = crossOriginIframeMap.get(source);
+    if (!iframeEl) return;
+
+    const transformedEvent = transformCrossOriginEvent(iframeEl, data.event);
+
+    if (transformedEvent) wrappedEmit(transformedEvent, data.isCheckout);
+  };
+
+  if (recordCrossOriginIframes) {
+    window.addEventListener('message', messageHandler);
   }
 
-  public destroy() {
-    window.removeEventListener('message', this.messageHandler);
-    this.attachedWindows.forEach((stop) => stop());
-  }
-
-  private watchIframeWindow(iframeEl: HTMLIFrameElement) {
+  function watchIframeWindow(iframeEl: HTMLIFrameElement) {
     const win = iframeEl.contentWindow as IWindow | null;
-    if (!win || this.attachedWindows.has(win)) return;
+    if (!win || attachedWindows.has(win)) return;
     const handlers: listenerHandler[] = [];
     const stop = () => {
-      this.attachedWindows.delete(win);
+      attachedWindows.delete(win);
       handlers.forEach((handler) => {
         try {
           handler();
@@ -125,11 +87,11 @@ export class IframeManager {
         }
       });
     };
-    this.attachedWindows.set(win, stop);
+    attachedWindows.set(win, stop);
 
     // Receive messages (events) coming from cross-origin iframes that are nested in this same-origin iframe.
-    if (this.recordCrossOriginIframes) {
-      handlers.push(on('message', this.messageHandler, win));
+    if (recordCrossOriginIframes) {
+      handlers.push(on('message', messageHandler, win));
     }
     handlers.push(
       on(
@@ -139,71 +101,102 @@ export class IframeManager {
           if ((event as PageTransitionEvent).persisted) return;
           const doc = win.document;
           stop();
-          this.unloadListener?.(doc);
+          unloadListener?.(doc);
         },
         win,
       ),
     );
   }
 
-  private handleMessage(message: MessageEvent | CrossOriginIframeMessageEvent) {
-    const crossOriginMessageEvent = message as CrossOriginIframeMessageEvent;
-    if (
-      crossOriginMessageEvent.data.type !== 'rrweb' ||
-      // To filter out the rrweb messages which are forwarded by some sites.
-      crossOriginMessageEvent.origin !== crossOriginMessageEvent.data.origin
-    )
-      return;
+  /** The mutation event that attaches `node` as the document of `iframeEl`. */
+  const attachIframeEvent = (
+    iframeEl: HTMLIFrameElement,
+    node: serializedNodeWithId,
+  ) => ({
+    adds: [
+      {
+        parentId: mirror.getId(iframeEl),
+        nextId: null,
+        node,
+      },
+    ],
+    removes: [],
+    texts: [],
+    attributes: [],
+    isAttachIframe: true as const,
+  });
 
-    const iframeSourceWindow = message.source;
-    if (!iframeSourceWindow) return;
-
-    const iframeEl = this.crossOriginIframeMap.get(message.source);
-    if (!iframeEl) return;
-
-    const transformedEvent = this.transformCrossOriginEvent(
-      iframeEl,
-      crossOriginMessageEvent.data.event,
-    );
-
-    if (transformedEvent)
-      this.wrappedEmit(
-        transformedEvent,
-        crossOriginMessageEvent.data.isCheckout,
-      );
+  /** Replaces the ids in the given keys of `obj` with ids of this recording. */
+  function replace<T extends Record<string, unknown>>(
+    iframeMirror: ICrossOriginIframeMirror,
+    obj: T,
+    iframeEl: HTMLIFrameElement,
+    keys: Array<keyof T>,
+  ): T {
+    for (const key of keys) {
+      const value = obj[key];
+      if (Array.isArray(value)) {
+        obj[key] = iframeMirror.getIds(
+          iframeEl,
+          value as number[],
+        ) as T[keyof T];
+      } else if (typeof value === 'number') {
+        obj[key] = iframeMirror.getId(iframeEl, value) as T[keyof T];
+      }
+    }
+    return obj;
   }
 
-  private transformCrossOriginEvent(
+  const replaceIds = <T extends Record<string, unknown>>(
+    obj: T,
+    iframeEl: HTMLIFrameElement,
+    keys: Array<keyof T>,
+  ): T => replace(crossOriginIframeMirror, obj, iframeEl, keys);
+
+  const replaceStyleIds = <T extends Record<string, unknown>>(
+    obj: T,
+    iframeEl: HTMLIFrameElement,
+    keys: Array<keyof T>,
+  ): T => replace(crossOriginIframeStyleMirror, obj, iframeEl, keys);
+
+  function replaceIdOnNode(
+    node: serializedNodeWithId,
+    iframeEl: HTMLIFrameElement,
+  ) {
+    replaceIds(node, iframeEl, ['id', 'rootId']);
+    if ('childNodes' in node) {
+      node.childNodes.forEach((child) => replaceIdOnNode(child, iframeEl));
+    }
+  }
+
+  function patchRootIdOnNode(node: serializedNodeWithId, rootId: number) {
+    if (node.type !== NodeType.Document && !node.rootId) node.rootId = rootId;
+    if ('childNodes' in node) {
+      node.childNodes.forEach((child) => patchRootIdOnNode(child, rootId));
+    }
+  }
+
+  function transformCrossOriginEvent(
     iframeEl: HTMLIFrameElement,
     e: eventWithTime,
   ): eventWithTime | false {
     switch (e.type) {
       case EventType.FullSnapshot: {
-        this.crossOriginIframeMirror.reset(iframeEl);
-        this.crossOriginIframeStyleMirror.reset(iframeEl);
+        crossOriginIframeMirror.reset(iframeEl);
+        crossOriginIframeStyleMirror.reset(iframeEl);
         /**
          * Replaces the original id of the iframe with a new set of unique ids
          */
-        this.replaceIdOnNode(e.data.node, iframeEl);
+        replaceIdOnNode(e.data.node, iframeEl);
         const rootId = e.data.node.id;
-        this.crossOriginIframeRootIdMap.set(iframeEl, rootId);
-        this.patchRootIdOnNode(e.data.node, rootId);
+        crossOriginIframeRootIdMap.set(iframeEl, rootId);
+        patchRootIdOnNode(e.data.node, rootId);
         return {
           timestamp: e.timestamp,
           type: EventType.IncrementalSnapshot,
           data: {
             source: IncrementalSource.Mutation,
-            adds: [
-              {
-                parentId: this.mirror.getId(iframeEl),
-                nextId: null,
-                node: e.data.node,
-              },
-            ],
-            removes: [],
-            texts: [],
-            attributes: [],
-            isAttachIframe: true,
+            ...attachIframeEvent(iframeEl, e.data.node),
           },
         };
       }
@@ -217,7 +210,7 @@ export class IframeManager {
         return e;
       }
       case EventType.Custom: {
-        this.replaceIds(
+        replaceIds(
           e.data.payload as {
             id?: unknown;
             parentId?: unknown;
@@ -233,23 +226,19 @@ export class IframeManager {
         switch (e.data.source) {
           case IncrementalSource.Mutation: {
             e.data.adds.forEach((n) => {
-              this.replaceIds(n, iframeEl, [
-                'parentId',
-                'nextId',
-                'previousId',
-              ]);
-              this.replaceIdOnNode(n.node, iframeEl);
-              const rootId = this.crossOriginIframeRootIdMap.get(iframeEl);
-              rootId && this.patchRootIdOnNode(n.node, rootId);
+              replaceIds(n, iframeEl, ['parentId', 'nextId', 'previousId']);
+              replaceIdOnNode(n.node, iframeEl);
+              const rootId = crossOriginIframeRootIdMap.get(iframeEl);
+              rootId && patchRootIdOnNode(n.node, rootId);
             });
             e.data.removes.forEach((n) => {
-              this.replaceIds(n, iframeEl, ['parentId', 'id']);
+              replaceIds(n, iframeEl, ['parentId', 'id']);
             });
             e.data.attributes.forEach((n) => {
-              this.replaceIds(n, iframeEl, ['id']);
+              replaceIds(n, iframeEl, ['id']);
             });
             e.data.texts.forEach((n) => {
-              this.replaceIds(n, iframeEl, ['id']);
+              replaceIds(n, iframeEl, ['id']);
             });
             return e;
           }
@@ -257,7 +246,7 @@ export class IframeManager {
           case IncrementalSource.TouchMove:
           case IncrementalSource.MouseMove: {
             e.data.positions.forEach((p) => {
-              this.replaceIds(p, iframeEl, ['id']);
+              replaceIds(p, iframeEl, ['id']);
             });
             return e;
           }
@@ -270,13 +259,13 @@ export class IframeManager {
           case IncrementalSource.Scroll:
           case IncrementalSource.CanvasMutation:
           case IncrementalSource.Input: {
-            this.replaceIds(e.data, iframeEl, ['id']);
+            replaceIds(e.data, iframeEl, ['id']);
             return e;
           }
           case IncrementalSource.StyleSheetRule:
           case IncrementalSource.StyleDeclaration: {
-            this.replaceIds(e.data, iframeEl, ['id']);
-            this.replaceStyleIds(e.data, iframeEl, ['styleId']);
+            replaceIds(e.data, iframeEl, ['id']);
+            replaceStyleIds(e.data, iframeEl, ['styleId']);
             return e;
           }
           case IncrementalSource.Font: {
@@ -285,15 +274,15 @@ export class IframeManager {
           }
           case IncrementalSource.Selection: {
             e.data.ranges.forEach((range) => {
-              this.replaceIds(range, iframeEl, ['start', 'end']);
+              replaceIds(range, iframeEl, ['start', 'end']);
             });
             return e;
           }
           case IncrementalSource.AdoptedStyleSheet: {
-            this.replaceIds(e.data, iframeEl, ['id']);
-            this.replaceStyleIds(e.data, iframeEl, ['styleIds']);
+            replaceIds(e.data, iframeEl, ['id']);
+            replaceStyleIds(e.data, iframeEl, ['styleIds']);
             e.data.styles?.forEach((style) => {
-              this.replaceStyleIds(style, iframeEl, ['styleId']);
+              replaceStyleIds(style, iframeEl, ['styleId']);
             });
             return e;
           }
@@ -303,61 +292,41 @@ export class IframeManager {
     return false;
   }
 
-  private replace<T extends Record<string, unknown>>(
-    iframeMirror: CrossOriginIframeMirror,
-    obj: T,
-    iframeEl: HTMLIFrameElement,
-    keys: Array<keyof T>,
-  ): T {
-    for (const key of keys) {
-      if (!Array.isArray(obj[key]) && typeof obj[key] !== 'number') continue;
-      if (Array.isArray(obj[key])) {
-        obj[key] = iframeMirror.getIds(
-          iframeEl,
-          obj[key] as number[],
-        ) as T[keyof T];
-      } else {
-        (obj[key] as number) = iframeMirror.getId(iframeEl, obj[key]);
-      }
-    }
+  return {
+    crossOriginIframeMirror,
+    crossOriginIframeStyleMirror,
 
-    return obj;
-  }
+    addIframe(iframeEl: HTMLIFrameElement) {
+      if (iframeEl.contentWindow)
+        crossOriginIframeMap.set(iframeEl.contentWindow, iframeEl);
+    },
 
-  private replaceIds<T extends Record<string, unknown>>(
-    obj: T,
-    iframeEl: HTMLIFrameElement,
-    keys: Array<keyof T>,
-  ): T {
-    return this.replace(this.crossOriginIframeMirror, obj, iframeEl, keys);
-  }
+    addLoadListener(cb: (iframeEl: HTMLIFrameElement) => unknown) {
+      loadListener = cb;
+    },
 
-  private replaceStyleIds<T extends Record<string, unknown>>(
-    obj: T,
-    iframeEl: HTMLIFrameElement,
-    keys: Array<keyof T>,
-  ): T {
-    return this.replace(this.crossOriginIframeStyleMirror, obj, iframeEl, keys);
-  }
+    addUnloadListener(cb: (doc: Document) => unknown) {
+      unloadListener = cb;
+    },
 
-  private replaceIdOnNode(
-    node: serializedNodeWithId,
-    iframeEl: HTMLIFrameElement,
-  ) {
-    this.replaceIds(node, iframeEl, ['id', 'rootId']);
-    if ('childNodes' in node) {
-      node.childNodes.forEach((child) => {
-        this.replaceIdOnNode(child, iframeEl);
-      });
-    }
-  }
+    attachIframe(iframeEl: HTMLIFrameElement, childSn: serializedNodeWithId) {
+      mutationCb(attachIframeEvent(iframeEl, childSn));
 
-  private patchRootIdOnNode(node: serializedNodeWithId, rootId: number) {
-    if (node.type !== NodeType.Document && !node.rootId) node.rootId = rootId;
-    if ('childNodes' in node) {
-      node.childNodes.forEach((child) => {
-        this.patchRootIdOnNode(child, rootId);
-      });
-    }
-  }
+      watchIframeWindow(iframeEl);
+
+      loadListener?.(iframeEl);
+
+      const adopted = iframeEl.contentDocument?.adoptedStyleSheets;
+      if (adopted && adopted.length > 0)
+        stylesheetManager.adoptStyleSheets(
+          adopted,
+          mirror.getId(iframeEl.contentDocument),
+        );
+    },
+
+    destroy() {
+      window.removeEventListener('message', messageHandler);
+      attachedWindows.forEach((stop) => stop());
+    },
+  };
 }

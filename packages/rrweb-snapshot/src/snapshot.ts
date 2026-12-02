@@ -12,7 +12,6 @@ import type {
   serializedNode,
   serializedNodeWithId,
   serializedElementNodeWithId,
-  elementNode,
   attributes,
   mediaAttributes,
   DataURLOptions,
@@ -307,6 +306,19 @@ export function needMaskingText(
   return false;
 }
 
+/** Calls `listener` when `el` loads, or after `timeout` ms if it has not loaded by then. */
+function onLoadOrTimeout(
+  el: HTMLElement,
+  listener: () => unknown,
+  timeout: number,
+) {
+  const timer = setTimeout(listener, timeout);
+  el.addEventListener('load', () => {
+    clearTimeout(timer);
+    listener();
+  });
+}
+
 // https://stackoverflow.com/a/36155560
 function onceIframeLoaded(
   iframeEl: HTMLIFrameElement,
@@ -317,9 +329,6 @@ function onceIframeLoaded(
   if (!win) {
     return;
   }
-  // document is loading
-  let fired = false;
-
   let readyState: DocumentReadyState;
   try {
     readyState = win.document.readyState;
@@ -327,17 +336,8 @@ function onceIframeLoaded(
     return;
   }
   if (readyState !== 'complete') {
-    const timer = setTimeout(() => {
-      if (!fired) {
-        listener();
-        fired = true;
-      }
-    }, iframeLoadTimeout);
-    iframeEl.addEventListener('load', () => {
-      clearTimeout(timer);
-      fired = true;
-      listener();
-    });
+    // document is loading
+    onLoadOrTimeout(iframeEl, listener, iframeLoadTimeout);
     return;
   }
   // check blank frame for Chrome
@@ -360,72 +360,59 @@ function onceStylesheetLoaded(
   listener: () => unknown,
   styleSheetLoadTimeout: number,
 ) {
-  let fired = false;
-  let styleSheetLoaded: StyleSheet | null;
   try {
-    styleSheetLoaded = link.sheet;
+    if (link.sheet) return;
   } catch (error) {
     return;
   }
-
-  if (styleSheetLoaded) return;
-
-  const timer = setTimeout(() => {
-    if (!fired) {
-      listener();
-      fired = true;
-    }
-  }, styleSheetLoadTimeout);
-
-  link.addEventListener('load', () => {
-    clearTimeout(timer);
-    fired = true;
-    listener();
-  });
+  onLoadOrTimeout(link, listener, styleSheetLoadTimeout);
 }
+
+/** Options of {@link serializeNodeWithId}. */
+export type SerializeOptions = {
+  doc: Document;
+  mirror: Mirror;
+  blockClass: string | RegExp;
+  blockSelector: string | null;
+  maskTextClass: string | RegExp;
+  maskTextSelector: string | null;
+  skipChild: boolean;
+  inlineStylesheet: boolean;
+  /**
+   * `newlyAddedElement: true` skips scrollTop and scrollLeft check
+   */
+  newlyAddedElement?: boolean;
+  maskInputOptions?: MaskInputOptions;
+  needsMask?: boolean;
+  maskTextFn?: MaskTextFn;
+  maskInputFn?: MaskInputFn;
+  slimDOMOptions: SlimDOMOptions;
+  dataURLOptions?: DataURLOptions;
+  keepIframeSrcFn?: KeepIframeSrcFn;
+  inlineImages?: boolean;
+  recordCanvas?: boolean;
+  preserveWhiteSpace?: boolean;
+  onSerialize?: (n: Node) => unknown;
+  onIframeLoad?: (
+    iframeNode: HTMLIFrameElement,
+    node: serializedElementNodeWithId,
+  ) => unknown;
+  iframeLoadTimeout?: number;
+  onStylesheetLoad?: (
+    linkNode: HTMLLinkElement,
+    node: serializedElementNodeWithId,
+  ) => unknown;
+  stylesheetLoadTimeout?: number;
+  cssCaptured?: boolean;
+};
 
 function serializeNode(
   n: Node,
-  options: {
-    doc: Document;
-    mirror: Mirror;
-    blockClass: string | RegExp;
-    blockSelector: string | null;
-    needsMask: boolean;
-    inlineStylesheet: boolean;
-    maskInputOptions: MaskInputOptions;
-    maskTextFn: MaskTextFn | undefined;
-    maskInputFn: MaskInputFn | undefined;
-    dataURLOptions?: DataURLOptions;
-    inlineImages: boolean;
-    recordCanvas: boolean;
-    keepIframeSrcFn: KeepIframeSrcFn;
-    /**
-     * `newlyAddedElement: true` skips scrollTop and scrollLeft check
-     */
-    newlyAddedElement?: boolean;
-    cssCaptured?: boolean;
-  },
+  options: SerializeOptions,
+  needsMask: boolean,
 ): serializedNode | false {
-  const {
-    doc,
-    mirror,
-    blockClass,
-    blockSelector,
-    needsMask,
-    inlineStylesheet,
-    maskInputOptions = {},
-    maskTextFn,
-    maskInputFn,
-    dataURLOptions = {},
-    inlineImages,
-    recordCanvas,
-    keepIframeSrcFn,
-    newlyAddedElement = false,
-    cssCaptured = false,
-  } = options;
   // Only record root id when document object is not the base document
-  const rootId = getRootId(doc, mirror);
+  const rootId = getRootId(options.doc, options.mirror);
   switch (n.nodeType) {
     case n.DOCUMENT_NODE:
       if ((n as Document).compatMode !== 'CSS1Compat') {
@@ -449,28 +436,9 @@ function serializeNode(
         rootId,
       };
     case n.ELEMENT_NODE:
-      return serializeElementNode(n as HTMLElement, {
-        doc,
-        blockClass,
-        blockSelector,
-        inlineStylesheet,
-        maskInputOptions,
-        maskInputFn,
-        dataURLOptions,
-        inlineImages,
-        recordCanvas,
-        keepIframeSrcFn,
-        newlyAddedElement,
-        rootId,
-      });
+      return serializeElementNode(n as HTMLElement, options, rootId);
     case n.TEXT_NODE:
-      return serializeTextNode(n as Text, {
-        doc,
-        needsMask,
-        maskTextFn,
-        rootId,
-        cssCaptured,
-      });
+      return serializeTextNode(n as Text, options, needsMask, rootId);
     case n.CDATA_SECTION_NODE:
       return {
         type: NodeType.CDATA,
@@ -496,15 +464,10 @@ function getRootId(doc: Document, mirror: Mirror): number | undefined {
 
 function serializeTextNode(
   n: Text,
-  options: {
-    doc: Document;
-    needsMask: boolean;
-    maskTextFn: MaskTextFn | undefined;
-    rootId: number | undefined;
-    cssCaptured?: boolean;
-  },
+  { doc, maskTextFn, cssCaptured }: SerializeOptions,
+  needsMask: boolean,
+  rootId: number | undefined,
 ): serializedNode {
-  const { needsMask, maskTextFn, rootId, cssCaptured } = options;
   // The parent node may not be a html element which has a tagName attribute.
   // So just let it be undefined which is ok in this use case.
   const parent = dom.parentNode(n);
@@ -521,7 +484,7 @@ function serializeTextNode(
       // as a <style> text node mutation obliterates any previous
       // programmatic rule manipulation (.insertRule etc.)
       // so the current textContent represents the most up to date state
-      textContent = absolutifyURLs(textContent, getHref(options.doc));
+      textContent = absolutifyURLs(textContent, getHref(doc));
     }
   }
   if (!isStyle && !isScript && textContent && needsMask) {
@@ -539,23 +502,8 @@ function serializeTextNode(
 
 function serializeElementNode(
   n: HTMLElement,
-  options: {
-    doc: Document;
-    blockClass: string | RegExp;
-    blockSelector: string | null;
-    inlineStylesheet: boolean;
-    maskInputOptions: MaskInputOptions;
-    maskInputFn: MaskInputFn | undefined;
-    dataURLOptions?: DataURLOptions;
-    inlineImages: boolean;
-    recordCanvas: boolean;
-    keepIframeSrcFn: KeepIframeSrcFn;
-    /**
-     * `newlyAddedElement: true` skips scrollTop and scrollLeft check
-     */
-    newlyAddedElement?: boolean;
-    rootId: number | undefined;
-  },
+  options: SerializeOptions,
+  rootId: number | undefined,
 ): serializedNode | false {
   const {
     doc,
@@ -568,8 +516,7 @@ function serializeElementNode(
     inlineImages,
     recordCanvas,
     keepIframeSrcFn,
-    newlyAddedElement = false,
-    rootId,
+    newlyAddedElement,
   } = options;
   const needBlock = _isBlockedElement(n, blockClass, blockSelector);
   const tagName = getValidTagName(n);
@@ -758,7 +705,7 @@ function serializeElementNode(
     };
   }
   // iframe
-  if (tagName === 'iframe' && !keepIframeSrcFn(attributes.src as string)) {
+  if (tagName === 'iframe' && !keepIframeSrcFn?.(attributes.src as string)) {
     if (!(n as HTMLIFrameElement).contentDocument) {
       // we can't record it directly as we can't see into it
       // preserve the src attribute so a decision can be taken at replay time
@@ -858,156 +805,76 @@ function slimDOMExcluded(
   sn: serializedNode,
   slimDOMOptions: SlimDOMOptions,
 ): boolean {
-  if (slimDOMOptions.comment && sn.type === NodeType.Comment) {
+  if (sn.type === NodeType.Comment) {
     // TODO: convert IE conditional comments to real nodes
-    return true;
-  } else if (sn.type === NodeType.Element) {
-    if (
-      slimDOMOptions.script &&
-      // script tag
-      (sn.tagName === 'script' ||
-        // (module)preload link
-        (sn.tagName === 'link' &&
-          ((sn.attributes.rel === 'preload' && sn.attributes.as === 'script') ||
-            sn.attributes.rel === 'modulepreload')) ||
-        // prefetch link
-        (sn.tagName === 'link' &&
-          sn.attributes.rel === 'prefetch' &&
-          typeof sn.attributes.href === 'string' &&
-          extractFileExtension(sn.attributes.href) === 'js'))
-    ) {
-      return true;
-    } else if (
-      slimDOMOptions.headFavicon &&
-      ((sn.tagName === 'link' && sn.attributes.rel === 'shortcut icon') ||
-        (sn.tagName === 'meta' &&
-          (lowerIfExists(sn.attributes.name).match(
-            /^msapplication-tile(image|color)$/,
-          ) ||
-            lowerIfExists(sn.attributes.name) === 'application-name' ||
-            lowerIfExists(sn.attributes.rel) === 'icon' ||
-            lowerIfExists(sn.attributes.rel) === 'apple-touch-icon' ||
-            lowerIfExists(sn.attributes.rel) === 'shortcut icon')))
-    ) {
-      return true;
-    } else if (sn.tagName === 'meta') {
-      if (
-        slimDOMOptions.headMetaDescKeywords &&
-        lowerIfExists(sn.attributes.name).match(/^description|keywords$/)
-      ) {
-        return true;
-      } else if (
-        slimDOMOptions.headMetaSocial &&
-        (lowerIfExists(sn.attributes.property).match(/^(og|twitter|fb):/) || // og = opengraph (facebook)
-          lowerIfExists(sn.attributes.name).match(/^(og|twitter):/) ||
-          lowerIfExists(sn.attributes.name) === 'pinterest')
-      ) {
-        return true;
-      } else if (
-        slimDOMOptions.headMetaRobots &&
-        (lowerIfExists(sn.attributes.name) === 'robots' ||
-          lowerIfExists(sn.attributes.name) === 'googlebot' ||
-          lowerIfExists(sn.attributes.name) === 'bingbot')
-      ) {
-        return true;
-      } else if (
-        slimDOMOptions.headMetaHttpEquiv &&
-        sn.attributes['http-equiv'] !== undefined
-      ) {
-        // e.g. X-UA-Compatible, Content-Type, Content-Language,
-        // cache-control, X-Translated-By
-        return true;
-      } else if (
-        slimDOMOptions.headMetaAuthorship &&
-        (lowerIfExists(sn.attributes.name) === 'author' ||
-          lowerIfExists(sn.attributes.name) === 'generator' ||
-          lowerIfExists(sn.attributes.name) === 'framework' ||
-          lowerIfExists(sn.attributes.name) === 'publisher' ||
-          lowerIfExists(sn.attributes.name) === 'progid' ||
-          lowerIfExists(sn.attributes.property).match(/^article:/) ||
-          lowerIfExists(sn.attributes.property).match(/^product:/))
-      ) {
-        return true;
-      } else if (
-        slimDOMOptions.headMetaVerification &&
-        (lowerIfExists(sn.attributes.name) === 'google-site-verification' ||
-          lowerIfExists(sn.attributes.name) === 'yandex-verification' ||
-          lowerIfExists(sn.attributes.name) === 'csrf-token' ||
-          lowerIfExists(sn.attributes.name) === 'p:domain_verify' ||
-          lowerIfExists(sn.attributes.name) === 'verify-v1' ||
-          lowerIfExists(sn.attributes.name) === 'verification' ||
-          lowerIfExists(sn.attributes.name) === 'shopify-checkout-api-token')
-      ) {
-        return true;
-      }
-    }
+    return !!slimDOMOptions.comment;
   }
-  return false;
+  if (sn.type !== NodeType.Element) return false;
+  const { tagName, attributes } = sn;
+  const { rel, href } = attributes;
+  const name = lowerIfExists(attributes.name);
+  const property = lowerIfExists(attributes.property);
+  const isMeta = tagName === 'meta';
+  return !!(
+    (slimDOMOptions.script &&
+      // script tag
+      (tagName === 'script' ||
+        (tagName === 'link' &&
+          // (module)preload link
+          ((rel === 'preload' && attributes.as === 'script') ||
+            rel === 'modulepreload' ||
+            // prefetch link
+            (rel === 'prefetch' &&
+              typeof href === 'string' &&
+              extractFileExtension(href) === 'js'))))) ||
+    (slimDOMOptions.headFavicon &&
+      ((tagName === 'link' && rel === 'shortcut icon') ||
+        (isMeta &&
+          (/^(msapplication-tile(image|color)|application-name)$/.test(name) ||
+            /^(icon|apple-touch-icon|shortcut icon)$/.test(
+              lowerIfExists(rel),
+            ))))) ||
+    (isMeta &&
+      ((slimDOMOptions.headMetaDescKeywords &&
+        /^description|keywords$/.test(name)) ||
+        (slimDOMOptions.headMetaSocial &&
+          (/^(og|twitter|fb):/.test(property) ||
+            /^(og|twitter):|^pinterest$/.test(name))) ||
+        (slimDOMOptions.headMetaRobots &&
+          /^(robots|googlebot|bingbot)$/.test(name)) ||
+        (slimDOMOptions.headMetaHttpEquiv &&
+          // e.g. X-UA-Compatible, Content-Type, Content-Language,
+          // cache-control, X-Translated-By
+          attributes['http-equiv'] !== undefined) ||
+        (slimDOMOptions.headMetaAuthorship &&
+          (/^(author|generator|framework|publisher|progid)$/.test(name) ||
+            /^(article|product):/.test(property))) ||
+        (slimDOMOptions.headMetaVerification &&
+          /^(google-site-verification|yandex-verification|csrf-token|p:domain_verify|verify-v1|verification|shopify-checkout-api-token)$/.test(
+            name,
+          ))))
+  );
 }
 
 export function serializeNodeWithId(
   n: Node,
-  options: {
-    doc: Document;
-    mirror: Mirror;
-    blockClass: string | RegExp;
-    blockSelector: string | null;
-    maskTextClass: string | RegExp;
-    maskTextSelector: string | null;
-    skipChild: boolean;
-    inlineStylesheet: boolean;
-    newlyAddedElement?: boolean;
-    maskInputOptions?: MaskInputOptions;
-    needsMask?: boolean;
-    maskTextFn: MaskTextFn | undefined;
-    maskInputFn: MaskInputFn | undefined;
-    slimDOMOptions: SlimDOMOptions;
-    dataURLOptions?: DataURLOptions;
-    keepIframeSrcFn?: KeepIframeSrcFn;
-    inlineImages?: boolean;
-    recordCanvas?: boolean;
-    preserveWhiteSpace?: boolean;
-    onSerialize?: (n: Node) => unknown;
-    onIframeLoad?: (
-      iframeNode: HTMLIFrameElement,
-      node: serializedElementNodeWithId,
-    ) => unknown;
-    iframeLoadTimeout?: number;
-    onStylesheetLoad?: (
-      linkNode: HTMLLinkElement,
-      node: serializedElementNodeWithId,
-    ) => unknown;
-    stylesheetLoadTimeout?: number;
-    cssCaptured?: boolean;
-  },
+  options: SerializeOptions,
 ): serializedNodeWithId | null {
   const {
-    doc,
     mirror,
     blockClass,
     blockSelector,
     maskTextClass,
     maskTextSelector,
-    skipChild = false,
-    inlineStylesheet = true,
-    maskInputOptions = {},
-    maskTextFn,
-    maskInputFn,
+    skipChild,
     slimDOMOptions,
-    dataURLOptions = {},
-    inlineImages = false,
-    recordCanvas = false,
     onSerialize,
     onIframeLoad,
     iframeLoadTimeout = 5000,
     onStylesheetLoad,
     stylesheetLoadTimeout = 5000,
-    keepIframeSrcFn = () => false,
-    newlyAddedElement = false,
-    cssCaptured = false,
   } = options;
-  let { needsMask } = options;
-  let { preserveWhiteSpace = true } = options;
+  let { needsMask, preserveWhiteSpace = true } = options;
 
   if (!needsMask) {
     // perf: if needsMask = true, children won't also need to check
@@ -1020,23 +887,7 @@ export function serializeNodeWithId(
     );
   }
 
-  const _serializedNode = serializeNode(n, {
-    doc,
-    mirror,
-    blockClass,
-    blockSelector,
-    needsMask,
-    inlineStylesheet,
-    maskInputOptions,
-    maskTextFn,
-    maskInputFn,
-    dataURLOptions,
-    inlineImages,
-    recordCanvas,
-    keepIframeSrcFn,
-    newlyAddedElement,
-    cssCaptured,
-  });
+  const _serializedNode = serializeNode(n, options, needsMask);
   if (!_serializedNode) {
     // TODO: dev only
     console.warn(n, 'not serialized');
@@ -1079,61 +930,41 @@ export function serializeNodeWithId(
       serializedNode.isShadowHost = true;
   }
   if (
+    serializedNode.type === NodeType.Element &&
+    serializedNode.tagName === 'head' &&
+    slimDOMOptions.headWhitespace
+    // would impede performance: || getComputedStyle(n)['white-space'] === 'normal'
+  ) {
+    preserveWhiteSpace = false;
+  }
+  // Options for the children, and for the document of an iframe or the
+  // stylesheet of a link once loaded.
+  const childOptions = (cssCaptured = false): SerializeOptions => ({
+    ...options,
+    needsMask,
+    preserveWhiteSpace,
+    skipChild: false,
+    newlyAddedElement: false,
+    cssCaptured,
+  });
+  if (
     (serializedNode.type === NodeType.Document ||
       serializedNode.type === NodeType.Element) &&
     recordChild
   ) {
+    const isElementNode = serializedNode.type === NodeType.Element;
+    const forChildren = childOptions(
+      isElementNode && typeof serializedNode.attributes._cssText === 'string',
+    );
     if (
-      slimDOMOptions.headWhitespace &&
-      serializedNode.type === NodeType.Element &&
-      serializedNode.tagName === 'head'
-      // would impede performance: || getComputedStyle(n)['white-space'] === 'normal'
-    ) {
-      preserveWhiteSpace = false;
-    }
-    const bypassOptions = {
-      doc,
-      mirror,
-      blockClass,
-      blockSelector,
-      needsMask,
-      maskTextClass,
-      maskTextSelector,
-      skipChild,
-      inlineStylesheet,
-      maskInputOptions,
-      maskTextFn,
-      maskInputFn,
-      slimDOMOptions,
-      dataURLOptions,
-      inlineImages,
-      recordCanvas,
-      preserveWhiteSpace,
-      onSerialize,
-      onIframeLoad,
-      iframeLoadTimeout,
-      onStylesheetLoad,
-      stylesheetLoadTimeout,
-      keepIframeSrcFn,
-      cssCaptured: false,
-    };
-
-    if (
-      serializedNode.type === NodeType.Element &&
+      isElementNode &&
       serializedNode.tagName === 'textarea' &&
-      (serializedNode as elementNode).attributes.value !== undefined
+      serializedNode.attributes.value !== undefined
     ) {
       // value parameter in DOM reflects the correct value, so ignore childNode
     } else {
-      if (
-        serializedNode.type === NodeType.Element &&
-        (serializedNode as elementNode).attributes._cssText !== undefined &&
-        typeof serializedNode.attributes._cssText === 'string'
-      ) {
-        bypassOptions.cssCaptured = true;
-      }
       for (const childN of Array.from(dom.childNodes(n))) {
-        const serializedChildNode = serializeNodeWithId(childN, bypassOptions);
+        const serializedChildNode = serializeNodeWithId(childN, forChildren);
         if (serializedChildNode) {
           serializedNode.childNodes.push(serializedChildNode);
         }
@@ -1143,7 +974,7 @@ export function serializeNodeWithId(
     let shadowRootEl: ShadowRoot | null = null;
     if (isElement(n) && (shadowRootEl = dom.shadowRoot(n))) {
       for (const childN of Array.from(dom.childNodes(shadowRootEl))) {
-        const serializedChildNode = serializeNodeWithId(childN, bypassOptions);
+        const serializedChildNode = serializeNodeWithId(childN, forChildren);
         if (serializedChildNode) {
           isNativeShadowDom(shadowRootEl) &&
             (serializedChildNode.isShadow = true);
@@ -1175,29 +1006,8 @@ export function serializeNodeWithId(
         const iframeDoc = (n as HTMLIFrameElement).contentDocument;
         if (iframeDoc && onIframeLoad) {
           const serializedIframeNode = serializeNodeWithId(iframeDoc, {
+            ...childOptions(),
             doc: iframeDoc,
-            mirror,
-            blockClass,
-            blockSelector,
-            needsMask,
-            maskTextClass,
-            maskTextSelector,
-            skipChild: false,
-            inlineStylesheet,
-            maskInputOptions,
-            maskTextFn,
-            maskInputFn,
-            slimDOMOptions,
-            dataURLOptions,
-            inlineImages,
-            recordCanvas,
-            preserveWhiteSpace,
-            onSerialize,
-            onIframeLoad,
-            iframeLoadTimeout,
-            onStylesheetLoad,
-            stylesheetLoadTimeout,
-            keepIframeSrcFn,
           });
 
           if (serializedIframeNode) {
@@ -1226,31 +1036,7 @@ export function serializeNodeWithId(
       n as HTMLLinkElement,
       () => {
         if (onStylesheetLoad) {
-          const serializedLinkNode = serializeNodeWithId(n, {
-            doc,
-            mirror,
-            blockClass,
-            blockSelector,
-            needsMask,
-            maskTextClass,
-            maskTextSelector,
-            skipChild: false,
-            inlineStylesheet,
-            maskInputOptions,
-            maskTextFn,
-            maskInputFn,
-            slimDOMOptions,
-            dataURLOptions,
-            inlineImages,
-            recordCanvas,
-            preserveWhiteSpace,
-            onSerialize,
-            onIframeLoad,
-            iframeLoadTimeout,
-            onStylesheetLoad,
-            stylesheetLoadTimeout,
-            keepIframeSrcFn,
-          });
+          const serializedLinkNode = serializeNodeWithId(n, childOptions());
 
           if (serializedLinkNode) {
             onStylesheetLoad(
@@ -1269,34 +1055,21 @@ export function serializeNodeWithId(
 
 function snapshot(
   n: Document,
-  options?: {
-    mirror?: Mirror;
-    blockClass?: string | RegExp;
-    blockSelector?: string | null;
-    maskTextClass?: string | RegExp;
-    maskTextSelector?: string | null;
-    inlineStylesheet?: boolean;
+  options: Partial<
+    Omit<
+      SerializeOptions,
+      | 'doc'
+      | 'skipChild'
+      | 'needsMask'
+      | 'newlyAddedElement'
+      | 'cssCaptured'
+      | 'maskInputOptions'
+      | 'slimDOMOptions'
+    >
+  > & {
     maskAllInputs?: boolean | MaskInputOptions;
-    maskTextFn?: MaskTextFn;
-    maskInputFn?: MaskInputFn;
     slimDOM?: 'all' | boolean | SlimDOMOptions;
-    dataURLOptions?: DataURLOptions;
-    inlineImages?: boolean;
-    recordCanvas?: boolean;
-    preserveWhiteSpace?: boolean;
-    onSerialize?: (n: Node) => unknown;
-    onIframeLoad?: (
-      iframeNode: HTMLIFrameElement,
-      node: serializedElementNodeWithId,
-    ) => unknown;
-    iframeLoadTimeout?: number;
-    onStylesheetLoad?: (
-      linkNode: HTMLLinkElement,
-      node: serializedElementNodeWithId,
-    ) => unknown;
-    stylesheetLoadTimeout?: number;
-    keepIframeSrcFn?: KeepIframeSrcFn;
-  },
+  } = {},
 ): serializedNodeWithId | null {
   const {
     mirror = new Mirror(),
@@ -1305,48 +1078,20 @@ function snapshot(
     maskTextClass = 'rr-mask',
     maskTextSelector = null,
     inlineStylesheet = true,
-    inlineImages = false,
-    recordCanvas = false,
-    maskAllInputs,
-    maskTextFn,
-    maskInputFn,
-    slimDOM = false,
-    dataURLOptions,
-    preserveWhiteSpace,
-    onSerialize,
-    onIframeLoad,
-    iframeLoadTimeout,
-    onStylesheetLoad,
-    stylesheetLoadTimeout,
-    keepIframeSrcFn = () => false,
-  } = options || {};
-  const maskInputOptions = maskInputOptionsDefaults(maskAllInputs);
-  const slimDOMOptions = slimDOMDefaults(slimDOM);
+  } = options;
 
   return serializeNodeWithId(n, {
+    ...options,
     doc: n,
     mirror,
     blockClass,
     blockSelector,
     maskTextClass,
     maskTextSelector,
-    skipChild: false,
     inlineStylesheet,
-    maskInputOptions,
-    maskTextFn,
-    maskInputFn,
-    slimDOMOptions,
-    dataURLOptions,
-    inlineImages,
-    recordCanvas,
-    preserveWhiteSpace,
-    onSerialize,
-    onIframeLoad,
-    iframeLoadTimeout,
-    onStylesheetLoad,
-    stylesheetLoadTimeout,
-    keepIframeSrcFn,
-    newlyAddedElement: false,
+    maskInputOptions: maskInputOptionsDefaults(options.maskAllInputs),
+    slimDOMOptions: slimDOMDefaults(options.slimDOM),
+    skipChild: false,
   });
 }
 

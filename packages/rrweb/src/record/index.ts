@@ -25,11 +25,14 @@ import {
   type listenerHandler,
 } from '@faststats-internal/rrweb-types';
 import type { CrossOriginIframeMessageEventContent } from '../types';
-import { IframeManager } from './iframe-manager';
-import { ShadowDomManager } from './shadow-dom-manager';
-import { CanvasManager } from './observers/canvas/canvas-manager';
-import { StylesheetManager } from './stylesheet-manager';
-import ProcessedNodeManager from './processed-node-manager';
+import { createIframeManager } from './iframe-manager';
+import { createShadowDomManager } from './shadow-dom-manager';
+import {
+  createCanvasManager,
+  type CanvasManager,
+} from './observers/canvas/canvas-manager';
+import { createStylesheetManager } from './stylesheet-manager';
+import createProcessedNodeManager from './processed-node-manager';
 import {
   callbackWrapper,
   registerErrorHandler,
@@ -205,12 +208,12 @@ function recordImpl<T = eventWithTime>(
     IncrementalSource.CanvasMutation,
   );
 
-  const stylesheetManager = new StylesheetManager({
+  const stylesheetManager = createStylesheetManager({
     mutationCb: wrappedMutationEmit,
     adoptedStyleSheetCb: incremental(IncrementalSource.AdoptedStyleSheet),
   });
 
-  const iframeManager = new IframeManager({
+  const iframeManager = createIframeManager({
     mirror,
     mutationCb: wrappedMutationEmit,
     stylesheetManager: stylesheetManager,
@@ -231,9 +234,9 @@ function recordImpl<T = eventWithTime>(
       });
   }
 
-  const processedNodeManager = new ProcessedNodeManager();
+  const processedNodeManager = createProcessedNodeManager();
 
-  canvasManager = new CanvasManager({
+  canvasManager = createCanvasManager({
     recordCanvas,
     mutationCb: wrappedCanvasMutationEmit,
     win: window,
@@ -244,28 +247,32 @@ function recordImpl<T = eventWithTime>(
     dataURLOptions,
   });
 
-  const shadowDomManager = new ShadowDomManager({
+  // Options of the full snapshot, the observers and the shadow DOM manager.
+  const sharedOptions = {
+    blockClass,
+    blockSelector,
+    maskTextClass,
+    maskTextSelector,
+    inlineStylesheet,
+    maskInputOptions,
+    dataURLOptions,
+    maskTextFn,
+    maskInputFn,
+    recordCanvas,
+    inlineImages,
+    sampling,
+    slimDOMOptions,
+    iframeManager,
+    stylesheetManager,
+    keepIframeSrcFn,
+    processedNodeManager,
+    mirror,
+  };
+
+  const shadowDomManager = createShadowDomManager({
     mutationCb: wrappedMutationEmit,
     scrollCb: wrappedScrollEmit,
-    bypassOptions: {
-      blockClass,
-      blockSelector,
-      maskTextClass,
-      maskTextSelector,
-      inlineStylesheet,
-      maskInputOptions,
-      dataURLOptions,
-      maskTextFn,
-      maskInputFn,
-      recordCanvas,
-      inlineImages,
-      sampling,
-      slimDOMOptions,
-      iframeManager,
-      stylesheetManager,
-      keepIframeSrcFn,
-      processedNodeManager,
-    },
+    bypassOptions: sharedOptions,
     mirror,
   });
 
@@ -293,19 +300,9 @@ function recordImpl<T = eventWithTime>(
     canvasManager.lock();
     mutationBuffers.forEach((buf) => buf.lock()); // don't allow any mirror modifications during snapshotting
     const node = snapshot(document, {
-      mirror,
-      blockClass,
-      blockSelector,
-      maskTextClass,
-      maskTextSelector,
-      inlineStylesheet,
+      ...sharedOptions,
       maskAllInputs: maskInputOptions,
-      maskTextFn,
-      maskInputFn,
       slimDOM: slimDOMOptions,
-      dataURLOptions,
-      recordCanvas,
-      inlineImages,
       onSerialize: (n) => {
         if (isSerializedIframe(n, mirror)) {
           iframeManager.addIframe(n as HTMLIFrameElement);
@@ -322,7 +319,6 @@ function recordImpl<T = eventWithTime>(
       onStylesheetLoad: (_linkEl, childSn) => {
         stylesheetManager.attachLinkElement(childSn);
       },
-      keepIframeSrcFn,
     });
 
     if (!node) {
@@ -375,31 +371,14 @@ function recordImpl<T = eventWithTime>(
         fontCb: incremental(IncrementalSource.Font),
         selectionCb: incremental(IncrementalSource.Selection),
         customElementCb: incremental(IncrementalSource.CustomElement),
-        blockClass,
+        ...sharedOptions,
         ignoreClass,
         ignoreSelector,
-        maskTextClass,
-        maskTextSelector,
-        maskInputOptions,
-        inlineStylesheet,
-        sampling,
         recordDOM,
-        recordCanvas,
-        inlineImages,
         userTriggeredOnInput,
         collectFonts,
         doc,
-        maskInputFn,
-        maskTextFn,
-        keepIframeSrcFn,
-        blockSelector,
-        slimDOMOptions,
-        dataURLOptions,
-        mirror,
-        iframeManager,
-        stylesheetManager,
         shadowDomManager,
-        processedNodeManager,
         ignoreCSSAttributes,
         plugins: (plugins || []).map((plugin) => ({
           plugin,
