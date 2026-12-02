@@ -1,5 +1,5 @@
 ---
-"@faststats-internal/record": patch
+"@faststats-internal/rrweb-record": patch
 "@faststats-internal/rrweb-plugin-console-replay": patch
 "@faststats-internal/rrweb-plugin-network-replay": patch
 ---

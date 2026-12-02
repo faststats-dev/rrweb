@@ -1,4 +1,4 @@
-import type { RecordPlugin } from '@faststats-internal/types';
+import type { RecordPlugin } from '@faststats-internal/rrweb-types';
 
 export type SequentialIdOptions = {
   key: string;

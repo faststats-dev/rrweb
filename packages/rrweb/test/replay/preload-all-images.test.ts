@@ -11,7 +11,7 @@ import {
   IncrementalSource,
   EventType,
   eventWithTime,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 
 let replayer: Replayer;
 

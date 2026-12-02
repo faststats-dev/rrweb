@@ -1,6 +1,6 @@
 import Browser from 'webextension-polyfill';
 import { nanoid } from 'nanoid';
-import type { eventWithTime } from '@faststats-internal/types';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
 import Channel from '~/utils/channel';
 import {
   EventName,

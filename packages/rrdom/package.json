@@ -1,24 +1,24 @@
 {
-  "name": "@faststats-internal/rrdom",
+  "name": "@faststats-internal/rrweb-dom",
   "version": "2.3.1",
   "homepage": "https://github.com/rrweb-io/rrweb/tree/main/packages/rrdom#readme",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
-  "main": "./dist/rrdom.cjs",
-  "module": "./dist/rrdom.js",
-  "unpkg": "./dist/rrdom.umd.cjs",
-  "jsdelivr": "./umd/rrdom.js",
+  "main": "./dist/rrweb-dom.cjs",
+  "module": "./dist/rrweb-dom.js",
+  "unpkg": "./dist/rrweb-dom.umd.cjs",
+  "jsdelivr": "./umd/rrweb-dom.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "import": {
         "types": "./dist/index.d.ts",
-        "default": "./dist/rrdom.js"
+        "default": "./dist/rrweb-dom.js"
       },
       "require": {
         "types": "./dist/index.d.cts",
-        "default": "./dist/rrdom.cjs"
+        "default": "./dist/rrweb-dom.cjs"
       }
     }
   },
@@ -51,7 +51,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@faststats-internal/types": "^2.3.1",
+    "@faststats-internal/rrweb-types": "^2.3.1",
     "@faststats-internal/rrweb-snapshot": "^2.3.1"
   }
 }

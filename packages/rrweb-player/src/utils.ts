@@ -15,8 +15,8 @@ declare global {
   }
 }
 
-import { EventType, IncrementalSource } from '@faststats-internal/types';
-import type { eventWithTime } from '@faststats-internal/types';
+import { EventType, IncrementalSource } from '@faststats-internal/rrweb-types';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
 
 export function inlineCss(cssObj: Record<string, string>): string {
   let style = '';

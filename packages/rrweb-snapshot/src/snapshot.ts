@@ -7,7 +7,7 @@ import type {
   ICanvas,
   DialogAttributes,
 } from './types';
-import { NodeType } from '@faststats-internal/types';
+import { NodeType } from '@faststats-internal/rrweb-types';
 import type {
   serializedNode,
   serializedNodeWithId,
@@ -16,7 +16,7 @@ import type {
   attributes,
   mediaAttributes,
   DataURLOptions,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import {
   Mirror,
   is2DCanvasBlank,
@@ -31,7 +31,7 @@ import {
   absolutifyURLs,
   markCssSplits,
 } from './snapshot-utils';
-import * as dom from '@faststats-internal/utils';
+import * as dom from '@faststats-internal/rrweb-utils';
 
 let _id = 1;
 const tagNameRegex = new RegExp('[^a-z0-9-_:]');

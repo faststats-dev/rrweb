@@ -6,12 +6,12 @@ import { vi, type MockInstance } from 'vitest';
 import type {
   styleDeclarationData,
   styleSheetRuleData,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import {
   createMirror,
   Mirror as NodeMirror,
 } from '@faststats-internal/rrweb-snapshot';
-import type { ReplayerHandler } from '@faststats-internal/rrdom';
+import type { ReplayerHandler } from '@faststats-internal/rrweb-dom';
 
 describe('diff algorithm for rrdom', () => {
   let mirror: NodeMirror;

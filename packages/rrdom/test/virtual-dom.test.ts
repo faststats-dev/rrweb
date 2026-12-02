@@ -17,7 +17,7 @@ import {
   NodeType,
   NodeType as RRNodeType,
   textNode,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import {
   buildFromDom,
   buildFromNode,
@@ -241,7 +241,7 @@ describe('RRDocument for browser environment', () => {
     beforeAll(async () => {
       browser = await launchBrowser();
       code = fs.readFileSync(
-        path.resolve(__dirname, '../dist/rrdom.umd.cjs'),
+        path.resolve(__dirname, '../dist/rrweb-dom.umd.cjs'),
         'utf8',
       );
     });

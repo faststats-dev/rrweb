@@ -12,7 +12,7 @@ const sourceEntryByPackageName = new Map([
     path.resolve(__dirname, '../rrweb-snapshot/src/index.ts'),
   ],
   [
-    '@faststats-internal/rrdom',
+    '@faststats-internal/rrweb-dom',
     path.resolve(__dirname, '../rrdom/src/index.ts'),
   ],
 ]);

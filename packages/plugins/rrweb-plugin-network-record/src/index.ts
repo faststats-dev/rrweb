@@ -8,8 +8,8 @@ import type {
   NetworkInitiatorType,
   NetworkRecordOptions,
   NetworkRequest,
-} from '@faststats-internal/types';
-import { patch } from '@faststats-internal/utils';
+} from '@faststats-internal/rrweb-types';
+import { patch } from '@faststats-internal/rrweb-utils';
 
 export type {
   NetworkBody,
@@ -18,7 +18,7 @@ export type {
   NetworkInitiatorType,
   NetworkRecordOptions,
   NetworkRequest,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 
 const defaultNetworkOptions: NetworkRecordOptions = {
   initiatorTypes: [

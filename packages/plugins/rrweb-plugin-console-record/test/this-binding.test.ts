@@ -3,7 +3,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { getRecordConsolePlugin } from '../src';
-import type { IWindow } from '@faststats-internal/types';
+import type { IWindow } from '@faststats-internal/rrweb-types';
 
 describe('rrweb-plugin-console-record this-binding', () => {
   it('invokes the original console method with the logger as `this`', () => {

@@ -1,7 +1,7 @@
 import {
   IncrementalSource,
   MouseInteractions,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import type { eventWithTime } from '../../../types/src';
 
 const events: eventWithTime[] = [

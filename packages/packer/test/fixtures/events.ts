@@ -1,4 +1,4 @@
-import type { eventWithTime } from '@faststats-internal/types';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
 
 /**
  * Deterministic events used to check that data packed by older packer builds

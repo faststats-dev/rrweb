@@ -1,4 +1,4 @@
-import { NodeType as RRNodeType } from '@faststats-internal/types';
+import { NodeType as RRNodeType } from '@faststats-internal/rrweb-types';
 import { parseCSSText, camelize, toCSSText } from './style';
 export interface IRRNode {
   parentElement: IRRNode | null;

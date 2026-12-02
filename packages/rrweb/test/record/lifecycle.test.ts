@@ -7,7 +7,7 @@ import {
   IncrementalSource,
   type eventWithTime,
   type listenerHandler,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import record from '../../src/record';
 import { mutationBuffers } from '../../src/record/observer';
 import type { recordOptions } from '../../src/types';

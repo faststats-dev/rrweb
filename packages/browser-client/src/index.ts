@@ -1,14 +1,14 @@
-import { record } from '@faststats-internal/record';
+import { record } from '@faststats-internal/rrweb-record';
 
-import { EventType } from '@faststats-internal/types';
+import { EventType } from '@faststats-internal/rrweb-types';
 import type {
   annotationData,
   annotationEvent,
   customEvent,
   eventWithTime,
   listenerHandler,
-} from '@faststats-internal/types';
-import { nowTimestamp } from '@faststats-internal/utils';
+} from '@faststats-internal/rrweb-types';
+import { nowTimestamp } from '@faststats-internal/rrweb-utils';
 import type { recordOptions } from '@faststats-internal/rrweb';
 
 import {

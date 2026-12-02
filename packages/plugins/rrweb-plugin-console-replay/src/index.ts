@@ -3,8 +3,8 @@ import {
   type LogData,
   PLUGIN_NAME,
 } from '@faststats-internal/rrweb-plugin-console-record';
-import type { eventWithTime } from '@faststats-internal/types';
-import { EventType, IncrementalSource } from '@faststats-internal/types';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
+import { EventType, IncrementalSource } from '@faststats-internal/rrweb-types';
 import type { ReplayPlugin, Replayer } from '@faststats-internal/rrweb';
 
 /**

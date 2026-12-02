@@ -1,4 +1,4 @@
-import { NodeType as RRNodeType } from '@faststats-internal/types';
+import { NodeType as RRNodeType } from '@faststats-internal/rrweb-types';
 import cssom from 'cssom';
 import cssstyle from 'cssstyle';
 import nwsapi, { type NWSAPI } from 'nwsapi';
@@ -15,7 +15,7 @@ import {
   ClassList,
   type IRRDocument,
   type CSSStyleDeclaration,
-} from '@faststats-internal/rrdom';
+} from '@faststats-internal/rrweb-dom';
 
 export class RRWindow {
   scrollLeft = 0;

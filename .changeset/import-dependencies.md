@@ -1,9 +1,9 @@
 ---
 "@faststats-internal/rrweb": patch
-"@faststats-internal/rrdom-nodejs": patch
+"@faststats-internal/rrweb-dom-nodejs": patch
 "@faststats-internal/rrweb-player": patch
-"@faststats-internal/browser-client": patch
-"@faststats-internal/packer": patch
+"@faststats-internal/rrweb-browser-client": patch
+"@faststats-internal/rrweb-packer": patch
 "@faststats-internal/rrweb-plugin-console-record": patch
 "@faststats-internal/rrweb-plugin-network-record": patch
 "@faststats-internal/rrweb-plugin-network-replay": patch

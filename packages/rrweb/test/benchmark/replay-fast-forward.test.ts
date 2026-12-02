@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as https from 'https';
 import { vi } from 'vitest';
-import type { eventWithTime } from '@faststats-internal/types';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
 import type { recordOptions } from '../../src/types';
 import { launchBrowser, ISuite } from '../utils';
 

@@ -4,9 +4,9 @@ import {
   type canvasManagerMutationCallback,
   type IWindow,
   type listenerHandler,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import { hookSetter, isBlocked } from '../../../utils';
-import { patch } from '@faststats-internal/utils';
+import { patch } from '@faststats-internal/rrweb-utils';
 import { serializeArgs } from './serialize-args';
 
 export default function initCanvas2DMutationObserver(

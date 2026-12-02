@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 export default defineProject({
   resolve: {
     alias: {
-      '@faststats-internal/utils': resolve(__dirname, '../../utils/src'),
+      '@faststats-internal/rrweb-utils': resolve(__dirname, '../../utils/src'),
     },
   },
 });

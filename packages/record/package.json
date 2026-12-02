@@ -1,5 +1,5 @@
 {
-  "name": "@faststats-internal/record",
+  "name": "@faststats-internal/rrweb-record",
   "version": "2.3.1",
   "publishConfig": {
     "access": "public"
@@ -32,20 +32,20 @@
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
-  "main": "./dist/record.cjs",
-  "module": "./dist/record.js",
-  "unpkg": "./dist/record.umd.cjs",
-  "jsdelivr": "./umd/record.js",
+  "main": "./dist/rrweb-record.cjs",
+  "module": "./dist/rrweb-record.js",
+  "unpkg": "./dist/rrweb-record.umd.cjs",
+  "jsdelivr": "./umd/rrweb-record.js",
   "typings": "dist/index.d.ts",
   "exports": {
     ".": {
       "import": {
         "types": "./dist/index.d.ts",
-        "default": "./dist/record.js"
+        "default": "./dist/rrweb-record.js"
       },
       "require": {
         "types": "./dist/index.d.cts",
-        "default": "./dist/record.cjs"
+        "default": "./dist/rrweb-record.cjs"
       }
     }
   },
@@ -61,7 +61,7 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "@faststats-internal/types": "^2.3.1",
-    "@faststats-internal/utils": "^2.3.1"
+    "@faststats-internal/rrweb-types": "^2.3.1",
+    "@faststats-internal/rrweb-utils": "^2.3.1"
   }
 }
