@@ -1,8 +1,8 @@
 {
   "name": "@faststats-internal/rrweb-player",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "devDependencies": {
-    "@faststats-internal/rrweb-types": "^0.0.2",
+    "@faststats-internal/rrweb-types": "^0.0.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "fast-glob": "^3.3.3",
     "svelte": "^5.59.2",
@@ -13,8 +13,8 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@faststats-internal/rrweb-replay": "^0.0.2",
-    "@faststats-internal/rrweb-packer": "^0.0.2"
+    "@faststats-internal/rrweb-replay": "^0.0.3",
+    "@faststats-internal/rrweb-packer": "^0.0.3"
   },
   "scripts": {
     "dev": "vite build --watch",

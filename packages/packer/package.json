@@ -1,6 +1,6 @@
 {
   "name": "@faststats-internal/rrweb-packer",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "publishConfig": {
     "access": "public"
   },
@@ -81,6 +81,6 @@
   },
   "dependencies": {
     "fflate": "^0.8.3",
-    "@faststats-internal/rrweb-types": "^0.0.2"
+    "@faststats-internal/rrweb-types": "^0.0.3"
   }
 }

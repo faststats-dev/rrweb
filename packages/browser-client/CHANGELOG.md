@@ -1,5 +1,15 @@
 # @rrweb/browser-client
 
+## 0.0.3
+
+### Patch Changes
+
+- Updated dependencies [[`1607194`](https://github.com/faststats-dev/rrweb/commit/1607194a3f1c8a4defcf76ae4ddadcca28ef9091), [`5d4f133`](https://github.com/faststats-dev/rrweb/commit/5d4f13334ffab42f580afa10116ff033c2f077d3), [`6d8b6c1`](https://github.com/faststats-dev/rrweb/commit/6d8b6c1ec2b94f394af8ec07d5c60b472daf88ce), [`1eb2aea`](https://github.com/faststats-dev/rrweb/commit/1eb2aeabd917fae9f65bcba5deb26a532179e0bf), [`1abb73e`](https://github.com/faststats-dev/rrweb/commit/1abb73e53b332126570f6ba0a72805c0fccf9e31), [`151457a`](https://github.com/faststats-dev/rrweb/commit/151457ad8c61e33285936b5496e17362cdf452b1), [`dfc9b5f`](https://github.com/faststats-dev/rrweb/commit/dfc9b5f7c0f6849a4049d38a017f163652ff58a0), [`d3c1a95`](https://github.com/faststats-dev/rrweb/commit/d3c1a95958cd926cd7731d7c58f1367eb8a7ac4a), [`29deceb`](https://github.com/faststats-dev/rrweb/commit/29decebbd1857cfbb1eb0957f9096a44b4f02e7d), [`38f1ec1`](https://github.com/faststats-dev/rrweb/commit/38f1ec1d225e1287b79b709a2627cf5c19442f99), [`c11eac6`](https://github.com/faststats-dev/rrweb/commit/c11eac6e29499cb53008e0e6eee3357360c9c6bb)]:
+  - @faststats-internal/rrweb@0.0.3
+  - @faststats-internal/rrweb-record@0.0.3
+  - @faststats-internal/rrweb-types@0.0.3
+  - @faststats-internal/rrweb-utils@0.0.3
+
 ## 0.0.2
 
 ### Patch Changes

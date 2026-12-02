@@ -1,5 +1,18 @@
 # rrweb-snapshot
 
+## 0.0.3
+
+### Patch Changes
+
+- [`1ce5d24`](https://github.com/faststats-dev/rrweb/commit/1ce5d24498104ee1c7ff30f4be40597df76d4508) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - `slimDOM` matches meta and link elements with a few patterns instead of one comparison per name, 0.7 KB less minified.
+
+- [`0d11a89`](https://github.com/faststats-dev/rrweb/commit/0d11a8993122c836faebf4e39248b4add4beda68) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Snapshots inline a `<link>`'s own stylesheet instead of searching `document.styleSheets` for one with the same URL, which was slow on pages with many stylesheets and inlined CSS into `<link rel="preload">` elements. Custom elements are looked up only for tag names with a hyphen.
+
+- [`904b108`](https://github.com/faststats-dev/rrweb/commit/904b108b30018a27c8b4b2e87aec8dc130ee57f0) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - `serializeNodeWithId` passes its options object on to child nodes instead of listing every option again, which makes the record bundle 2.3 KB smaller minified (0.3 KB gzipped).
+- Updated dependencies []:
+  - @faststats-internal/rrweb-types@0.0.3
+  - @faststats-internal/rrweb-utils@0.0.3
+
 ## 0.0.2
 
 ### Patch Changes

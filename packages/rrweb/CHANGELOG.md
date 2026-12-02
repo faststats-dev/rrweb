@@ -1,5 +1,36 @@
 # rrweb
 
+## 0.0.3
+
+### Patch Changes
+
+- [`1607194`](https://github.com/faststats-dev/rrweb/commit/1607194a3f1c8a4defcf76ae4ddadcca28ef9091) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Mutation events list each changed text node once. When a node's text changed several times in one batch, the event repeated the same final value for every change.
+
+- [`5d4f133`](https://github.com/faststats-dev/rrweb/commit/5d4f13334ffab42f580afa10116ff033c2f077d3) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - The iframe manager and cross-origin iframe mirrors keep their state in closure variables instead of class fields, 2 KB less minified. Messages with no data posted to the page no longer make the cross-origin iframe message handler throw.
+
+- [`6d8b6c1`](https://github.com/faststats-dev/rrweb/commit/6d8b6c1ec2b94f394af8ec07d5c60b472daf88ce) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Record text selection in same-origin iframes. The selection observer listened on the top document for every observed document.
+
+- [`1eb2aea`](https://github.com/faststats-dev/rrweb/commit/1eb2aeabd917fae9f65bcba5deb26a532179e0bf) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - The mutation buffer keeps its state in closure variables instead of class fields, which minifiers can shorten: 1.8 KB less minified.
+
+- [`1abb73e`](https://github.com/faststats-dev/rrweb/commit/1abb73e53b332126570f6ba0a72805c0fccf9e31) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - The mutation buffer passes its options to node serialization as a whole instead of copying them one by one, 0.7 KB less minified.
+
+- [`151457a`](https://github.com/faststats-dev/rrweb/commit/151457ad8c61e33285936b5496e17362cdf452b1) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Errors thrown while handling mouse move, scroll, resize, input and media events reach `errorHandler` once instead of twice, and errors in the mouse interaction observer reach it at all.
+
+- [`dfc9b5f`](https://github.com/faststats-dev/rrweb/commit/dfc9b5f7c0f6849a4049d38a017f163652ff58a0) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Record `<option>.selected` changes made by scripts as input on their `<select>`, also inside an `<optgroup>`. Unchecking the other radios of a group no longer throws when the group's name contains a quote.
+
+- [`d3c1a95`](https://github.com/faststats-dev/rrweb/commit/d3c1a95958cd926cd7731d7c58f1367eb8a7ac4a) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - The canvas, stylesheet and processed node managers keep their state in closure variables instead of class fields, 1 KB less minified.
+
+- [`29deceb`](https://github.com/faststats-dev/rrweb/commit/29decebbd1857cfbb1eb0957f9096a44b4f02e7d) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - `record()` collects the options of the full snapshot, observers and shadow DOM manager in one object instead of listing them three times, 0.4 KB less minified.
+
+- [`38f1ec1`](https://github.com/faststats-dev/rrweb/commit/38f1ec1d225e1287b79b709a2627cf5c19442f99) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - The shadow DOM manager keeps its state in closure variables instead of class fields, 0.6 KB less minified.
+
+- [`c11eac6`](https://github.com/faststats-dev/rrweb/commit/c11eac6e29499cb53008e0e6eee3357360c9c6bb) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Stop flushing canvas mutations when recording stops. Each `record()` call with `recordCanvas` left a `requestAnimationFrame` loop running forever.
+- Updated dependencies [[`1ce5d24`](https://github.com/faststats-dev/rrweb/commit/1ce5d24498104ee1c7ff30f4be40597df76d4508), [`0d11a89`](https://github.com/faststats-dev/rrweb/commit/0d11a8993122c836faebf4e39248b4add4beda68), [`904b108`](https://github.com/faststats-dev/rrweb/commit/904b108b30018a27c8b4b2e87aec8dc130ee57f0)]:
+  - @faststats-internal/rrweb-snapshot@0.0.3
+  - @faststats-internal/rrweb-dom@0.0.3
+  - @faststats-internal/rrweb-types@0.0.3
+  - @faststats-internal/rrweb-utils@0.0.3
+
 ## 0.0.2
 
 ### Patch Changes
