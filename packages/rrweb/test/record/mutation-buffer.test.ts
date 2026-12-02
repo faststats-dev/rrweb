@@ -229,3 +229,27 @@ describe('MutationBuffer shadow DOM mirror cleanup (regression)', () => {
     expect(mirror.getNode(slotId)).toBeNull();
   });
 });
+
+describe('MutationBuffer text mutations', () => {
+  it('emits one text mutation per node for a batch', () => {
+    const doc = document.implementation.createHTMLDocument();
+    doc.body.innerHTML = '<p>a</p>';
+    const mirror = new Mirror();
+    snapshot(doc, { mirror });
+    const payloads: Array<{ texts: unknown[] }> = [];
+    const buffer = createBuffer(doc, mirror, (p) =>
+      payloads.push(p as { texts: unknown[] }),
+    );
+    const text = doc.querySelector('p')!.firstChild!;
+    const record = (oldValue: string) =>
+      ({ type: 'characterData', target: text, oldValue }) as never;
+
+    text.textContent = 'b';
+    text.textContent = 'c';
+    text.textContent = 'd';
+    buffer.processMutations([record('a'), record('b'), record('c')]);
+
+    expect(payloads).toHaveLength(1);
+    expect(payloads[0].texts).toEqual([{ id: mirror.getId(text), value: 'd' }]);
+  });
+});

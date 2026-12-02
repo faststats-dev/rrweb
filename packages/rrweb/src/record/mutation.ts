@@ -13,7 +13,6 @@ import {
 import type { observerParam, MutationBufferParam } from '../types';
 import type {
   mutationRecord,
-  textCursor,
   attributeCursor,
   removedNodeMutation,
   addedNodeMutation,
@@ -39,7 +38,8 @@ export default class MutationBuffer {
   private frozen = false;
   private locked = false;
 
-  private texts: textCursor[] = [];
+  /** The latest text of each node whose text changed, in order of first change. */
+  private texts = new Map<Node, string | null>();
   private attributes: attributeCursor[] = [];
   private attributeMap = new WeakMap<Node, attributeCursor>();
   private removes: removedNodeMutation[] = [];
@@ -351,19 +351,17 @@ export default class MutationBuffer {
     }
 
     const payload = {
-      texts: this.texts
-        .map((text) => {
-          const n = text.node;
-          const parent = dom.parentNode(n);
-          if (parent && (parent as Element).tagName === 'TEXTAREA') {
-            // the node is being ignored as it isn't in the mirror, so shift mutation to attributes on parent textarea
-            this.genTextAreaValueMutation(parent as HTMLTextAreaElement);
-          }
-          return {
-            id: this.mirror.getId(n),
-            value: text.value,
-          };
-        })
+      texts: Array.from(this.texts, ([n, value]) => {
+        const parent = dom.parentNode(n);
+        if (parent && (parent as Element).tagName === 'TEXTAREA') {
+          // the node is being ignored as it isn't in the mirror, so shift mutation to attributes on parent textarea
+          this.genTextAreaValueMutation(parent as HTMLTextAreaElement);
+        }
+        return {
+          id: this.mirror.getId(n),
+          value,
+        };
+      })
         // no need to include them on added elements, as they have just been serialized with up to date attribubtes
         .filter((text) => !addedIds.has(text.id))
         // text mutation's id was not in the mirror map means the target node has been removed
@@ -401,7 +399,7 @@ export default class MutationBuffer {
     };
     // reset, also when everything was filtered out, so that stale cursors
     // and the nodes they hold don't carry over to the next batch
-    this.texts = [];
+    this.texts = new Map();
     this.attributes = [];
     this.attributeMap = new WeakMap<Node, attributeCursor>();
     this.removes = [];
@@ -460,20 +458,21 @@ export default class MutationBuffer {
           !isBlocked(m.target, this.blockClass, this.blockSelector, false) &&
           value !== m.oldValue
         ) {
-          this.texts.push({
-            value:
-              needMaskingText(
-                m.target,
-                this.maskTextClass,
-                this.maskTextSelector,
-                true, // checkAncestors
-              ) && value
-                ? this.maskTextFn
-                  ? this.maskTextFn(value, closestElementOfNode(m.target))
-                  : value.replace(/[\S]/g, '*')
-                : value,
-            node: m.target,
-          });
+          // Each record of a node reads its current text, so later
+          // records of the same node in this batch replace the entry.
+          this.texts.set(
+            m.target,
+            needMaskingText(
+              m.target,
+              this.maskTextClass,
+              this.maskTextSelector,
+              true, // checkAncestors
+            ) && value
+              ? this.maskTextFn
+                ? this.maskTextFn(value, closestElementOfNode(m.target))
+                : value.replace(/[\S]/g, '*')
+              : value,
+          );
         }
         break;
       }
