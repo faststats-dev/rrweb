@@ -1,6 +1,6 @@
 {
   "name": "@faststats-internal/rrweb-plugin-sequential-id-replay",
-  "version": "2.3.1",
+  "version": "0.0.1",
   "description": "",
   "type": "module",
   "sideEffects": false,
@@ -50,12 +50,12 @@
   },
   "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/plugins/rrweb-plugin-sequential-id-replay#readme",
   "devDependencies": {
-    "@faststats-internal/rrweb-plugin-sequential-id-record": "^2.3.1",
-    "@faststats-internal/rrweb": "^2.3.1",
+    "@faststats-internal/rrweb-plugin-sequential-id-record": "^0.0.1",
+    "@faststats-internal/rrweb": "^0.0.1",
     "typescript": "^6.0.3",
     "vite": "^8.4.1"
   },
   "peerDependencies": {
-    "@faststats-internal/rrweb": "^2.1.1"
+    "@faststats-internal/rrweb": "^0.0.1"
   }
 }

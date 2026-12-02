@@ -1,5 +1,16 @@
 # @rrweb/browser-client
 
+## 0.0.1
+
+### Patch Changes
+
+- [`d7df11f`](https://github.com/faststats-dev/rrweb/commit/d7df11f7c3ea625464dfb34e1abbadf870f5a9ed) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - ES and CJS builds now import their dependencies and peer dependencies instead of bundling copies of them, so apps that use several rrweb packages get one copy of each. `@rrweb/replay` and `@rrweb/all` stay self-contained, `@rrweb/record` bundles everything except `@rrweb/types` and `@rrweb/utils`, and UMD builds still bundle everything. `rrdom-nodejs` now imports `cssom`, `cssstyle` and `nwsapi` instead of calling `require()`, so its ES build loads in Node without a `require` shim.
+- Updated dependencies [[`3c320ec`](https://github.com/faststats-dev/rrweb/commit/3c320ec5a4f84a84b6cb785ecb7fcefbcf5c7e6c), [`7767155`](https://github.com/faststats-dev/rrweb/commit/7767155b925b6bb63a98b2b33d58b0246f3e26aa), [`d7df11f`](https://github.com/faststats-dev/rrweb/commit/d7df11f7c3ea625464dfb34e1abbadf870f5a9ed), [`f3c2d0c`](https://github.com/faststats-dev/rrweb/commit/f3c2d0c2ed6af914d8e22aacd1c5e1d806f62ef7), [`475ad4b`](https://github.com/faststats-dev/rrweb/commit/475ad4b7284d58c187bfe4d8df69279b1d5c9bc8), [`97ca5f7`](https://github.com/faststats-dev/rrweb/commit/97ca5f79b86b09918feba3da43be6efca7d603eb), [`6098d32`](https://github.com/faststats-dev/rrweb/commit/6098d3279f8507c5c69cf7076aeb400d1b5eb545), [`4ad8c8f`](https://github.com/faststats-dev/rrweb/commit/4ad8c8fa1a60744ea99bdcc752c3c6d32650751f)]:
+  - @faststats-internal/rrweb-record@0.0.1
+  - @faststats-internal/rrweb@0.0.1
+  - @faststats-internal/rrweb-types@0.0.1
+  - @faststats-internal/rrweb-utils@0.0.1
+
 ## 2.3.1
 
 ### Patch Changes

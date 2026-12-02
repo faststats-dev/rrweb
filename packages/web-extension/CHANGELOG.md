@@ -1,5 +1,13 @@
 # @rrweb/web-extension
 
+## 0.0.1
+
+### Patch Changes
+
+- Updated dependencies [[`7767155`](https://github.com/faststats-dev/rrweb/commit/7767155b925b6bb63a98b2b33d58b0246f3e26aa), [`d7df11f`](https://github.com/faststats-dev/rrweb/commit/d7df11f7c3ea625464dfb34e1abbadf870f5a9ed), [`f3c2d0c`](https://github.com/faststats-dev/rrweb/commit/f3c2d0c2ed6af914d8e22aacd1c5e1d806f62ef7), [`093ef94`](https://github.com/faststats-dev/rrweb/commit/093ef94234ef79bf570df4a551387e32b9a2e01e), [`60a1120`](https://github.com/faststats-dev/rrweb/commit/60a11203d9da24e82ee94487511d2cc286f8f547), [`475ad4b`](https://github.com/faststats-dev/rrweb/commit/475ad4b7284d58c187bfe4d8df69279b1d5c9bc8), [`97ca5f7`](https://github.com/faststats-dev/rrweb/commit/97ca5f79b86b09918feba3da43be6efca7d603eb), [`6098d32`](https://github.com/faststats-dev/rrweb/commit/6098d3279f8507c5c69cf7076aeb400d1b5eb545)]:
+  - @faststats-internal/rrweb@0.0.1
+  - @faststats-internal/rrweb-player@0.0.1
+
 ## 2.3.1
 
 ### Patch Changes

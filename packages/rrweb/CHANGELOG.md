@@ -1,5 +1,26 @@
 # rrweb
 
+## 0.0.1
+
+### Patch Changes
+
+- [`7767155`](https://github.com/faststats-dev/rrweb/commit/7767155b925b6bb63a98b2b33d58b0246f3e26aa) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Replay no longer depends on postcss. The two rewrites rrweb applies to recorded CSS (adding `.\:hover` selector variants and turning `min/max-device-width/height` into `min/max-width/height`) are now done by a small scanner that copies all other text through unchanged. This removes about 55 KB of minified code from replay bundles. CSS that postcss could not parse, such as a stylesheet cut off mid-rule, is now adapted instead of being left as is.
+
+- [`d7df11f`](https://github.com/faststats-dev/rrweb/commit/d7df11f7c3ea625464dfb34e1abbadf870f5a9ed) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - ES and CJS builds now import their dependencies and peer dependencies instead of bundling copies of them, so apps that use several rrweb packages get one copy of each. `@rrweb/replay` and `@rrweb/all` stay self-contained, `@rrweb/record` bundles everything except `@rrweb/types` and `@rrweb/utils`, and UMD builds still bundle everything. `rrdom-nodejs` now imports `cssom`, `cssstyle` and `nwsapi` instead of calling `require()`, so its ES build loads in Node without a `require` shim.
+
+- [`f3c2d0c`](https://github.com/faststats-dev/rrweb/commit/f3c2d0c2ed6af914d8e22aacd1c5e1d806f62ef7) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Recording: reset the mutation buffer after every batch, including batches whose changes were all filtered out (e.g. inside blocked elements). Stale text and attribute changes were re-processed on every later batch and could be emitted late, and removed nodes were kept in memory. Also avoid quadratic work when many nodes are removed at once, and copying the whole `cssRules` list on each `insertRule`/`deleteRule`.
+
+- [`475ad4b`](https://github.com/faststats-dev/rrweb/commit/475ad4b7284d58c187bfe4d8df69279b1d5c9bc8) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - `require()` and the `main` field now load each package's CJS build instead of its UMD build. The UMD builds bundle every dependency, so CommonJS apps and tools that ignore `exports` (TypeScript `node10` resolution, older Jest) got extra copies of `types`, `utils` and `rrweb`, and `rrweb-player`'s `main` pointed at a 700 KB file. The exported names are unchanged. `unpkg` and `jsdelivr` still point at the UMD builds, and `packer`'s `unpkg` now does too.
+
+- [`97ca5f7`](https://github.com/faststats-dev/rrweb/commit/97ca5f79b86b09918feba3da43be6efca7d603eb) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Fix the `sideEffects` declarations. `rrweb` declared `false` while shipping `dist/style.css`, so webpack dropped `import '…/rrweb/dist/style.css'` in production builds; `rrweb`, `replay` and `all` now mark only their CSS as having side effects. Packages without import-time side effects now declare `"sideEffects": false`, so bundlers can drop them when unused. `browser-client` (which starts recording from a script tag on import) and `rrweb-player` (which bundles the Svelte runtime) keep their side effects.
+
+- [`6098d32`](https://github.com/faststats-dev/rrweb/commit/6098d3279f8507c5c69cf7076aeb400d1b5eb545) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Bundlers can now drop all of the recording code when an app imports only `Replayer` from `rrweb`. The `record.addCustomEvent`, `record.addAnnotation`, `record.freezePage`, `record.takeFullSnapshot` and `record.mirror` helpers are still available; they are now attached with a pure call instead of property assignments. A `Replayer`-only bundle shrinks from about 143 KB to 83 KB minified.
+- Updated dependencies [[`78613e1`](https://github.com/faststats-dev/rrweb/commit/78613e1df403f93d895faf991747dbb96ec88610), [`7767155`](https://github.com/faststats-dev/rrweb/commit/7767155b925b6bb63a98b2b33d58b0246f3e26aa), [`475ad4b`](https://github.com/faststats-dev/rrweb/commit/475ad4b7284d58c187bfe4d8df69279b1d5c9bc8), [`97ca5f7`](https://github.com/faststats-dev/rrweb/commit/97ca5f79b86b09918feba3da43be6efca7d603eb), [`4ad8c8f`](https://github.com/faststats-dev/rrweb/commit/4ad8c8fa1a60744ea99bdcc752c3c6d32650751f)]:
+  - @faststats-internal/rrweb-dom@0.0.1
+  - @faststats-internal/rrweb-snapshot@0.0.1
+  - @faststats-internal/rrweb-types@0.0.1
+  - @faststats-internal/rrweb-utils@0.0.1
+
 ## 2.3.1
 
 ### Patch Changes

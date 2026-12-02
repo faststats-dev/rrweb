@@ -1,5 +1,18 @@
 # rrweb-snapshot
 
+## 0.0.1
+
+### Patch Changes
+
+- [`78613e1`](https://github.com/faststats-dev/rrweb/commit/78613e1df403f93d895faf991747dbb96ec88610) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Import `@rrweb/types`, `@rrweb/utils`, `rrweb-snapshot` and `postcss` from their packages in the ES and CJS builds instead of bundling copies of them. Bundles that use several rrweb packages now get one copy of each (the `rrweb` bundle drops about 25% gzipped). `@rrweb/types` and `@rrweb/utils` are now dependencies rather than devDependencies.
+
+- [`7767155`](https://github.com/faststats-dev/rrweb/commit/7767155b925b6bb63a98b2b33d58b0246f3e26aa) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Replay no longer depends on postcss. The two rewrites rrweb applies to recorded CSS (adding `.\:hover` selector variants and turning `min/max-device-width/height` into `min/max-width/height`) are now done by a small scanner that copies all other text through unchanged. This removes about 55 KB of minified code from replay bundles. CSS that postcss could not parse, such as a stylesheet cut off mid-rule, is now adapted instead of being left as is.
+
+- [`475ad4b`](https://github.com/faststats-dev/rrweb/commit/475ad4b7284d58c187bfe4d8df69279b1d5c9bc8) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - `require()` and the `main` field now load each package's CJS build instead of its UMD build. The UMD builds bundle every dependency, so CommonJS apps and tools that ignore `exports` (TypeScript `node10` resolution, older Jest) got extra copies of `types`, `utils` and `rrweb`, and `rrweb-player`'s `main` pointed at a 700 KB file. The exported names are unchanged. `unpkg` and `jsdelivr` still point at the UMD builds, and `packer`'s `unpkg` now does too.
+- Updated dependencies [[`475ad4b`](https://github.com/faststats-dev/rrweb/commit/475ad4b7284d58c187bfe4d8df69279b1d5c9bc8), [`97ca5f7`](https://github.com/faststats-dev/rrweb/commit/97ca5f79b86b09918feba3da43be6efca7d603eb), [`4ad8c8f`](https://github.com/faststats-dev/rrweb/commit/4ad8c8fa1a60744ea99bdcc752c3c6d32650751f)]:
+  - @faststats-internal/rrweb-types@0.0.1
+  - @faststats-internal/rrweb-utils@0.0.1
+
 ## 2.3.1
 
 ## 2.3.0

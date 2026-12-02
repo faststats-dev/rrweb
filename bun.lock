@@ -27,11 +27,11 @@
     },
     "packages/all": {
       "name": "@faststats-internal/rrweb-all",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "dependencies": {
-        "@faststats-internal/rrweb-packer": "^2.3.1",
-        "@faststats-internal/rrweb": "^2.3.1",
-        "@faststats-internal/rrweb-types": "^2.3.1",
+        "@faststats-internal/rrweb": "^0.0.1",
+        "@faststats-internal/rrweb-packer": "^0.0.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
       },
       "devDependencies": {
         "playwright": "1.65.2",
@@ -42,12 +42,12 @@
     },
     "packages/browser-client": {
       "name": "@faststats-internal/rrweb-browser-client",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "dependencies": {
-        "@faststats-internal/rrweb-record": "^2.3.1",
-        "@faststats-internal/rrweb": "^2.3.1",
-        "@faststats-internal/rrweb-types": "^2.3.1",
-        "@faststats-internal/rrweb-utils": "^2.3.1",
+        "@faststats-internal/rrweb": "^0.0.1",
+        "@faststats-internal/rrweb-record": "^0.0.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
+        "@faststats-internal/rrweb-utils": "^0.0.1",
         "websocket-ts": "^2.2.1",
       },
       "devDependencies": {
@@ -59,9 +59,9 @@
     },
     "packages/packer": {
       "name": "@faststats-internal/rrweb-packer",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "dependencies": {
-        "@faststats-internal/rrweb-types": "^2.3.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
         "fflate": "^0.8.3",
       },
       "devDependencies": {
@@ -72,36 +72,36 @@
     },
     "packages/plugins/rrweb-plugin-canvas-webrtc-record": {
       "name": "@faststats-internal/rrweb-plugin-canvas-webrtc-record",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "devDependencies": {
-        "@faststats-internal/rrweb": "^2.3.1",
+        "@faststats-internal/rrweb": "^0.0.1",
         "simple-peer-light": "^9.10.0",
         "typescript": "^6.0.3",
         "vite": "^8.4.1",
         "vitest": "^5.1.2",
       },
       "peerDependencies": {
-        "@faststats-internal/rrweb": "^2.1.1",
+        "@faststats-internal/rrweb": "^0.0.1",
       },
     },
     "packages/plugins/rrweb-plugin-canvas-webrtc-replay": {
       "name": "@faststats-internal/rrweb-plugin-canvas-webrtc-replay",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "devDependencies": {
-        "@faststats-internal/rrweb": "^2.3.1",
+        "@faststats-internal/rrweb": "^0.0.1",
         "simple-peer-light": "^9.10.0",
         "typescript": "^6.0.3",
         "vite": "^8.4.1",
       },
       "peerDependencies": {
-        "@faststats-internal/rrweb": "^2.1.1",
+        "@faststats-internal/rrweb": "^0.0.1",
       },
     },
     "packages/plugins/rrweb-plugin-console-record": {
       "name": "@faststats-internal/rrweb-plugin-console-record",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "devDependencies": {
-        "@faststats-internal/rrweb": "^2.3.1",
+        "@faststats-internal/rrweb": "^0.0.1",
         "jsdom": "^16.7.0",
         "playwright": "1.65.2",
         "typescript": "^6.0.3",
@@ -109,95 +109,95 @@
         "vitest": "^5.1.2",
       },
       "peerDependencies": {
-        "@faststats-internal/rrweb": "^2.1.1",
-        "@faststats-internal/rrweb-utils": "^2.1.1",
+        "@faststats-internal/rrweb": "^0.0.1",
+        "@faststats-internal/rrweb-utils": "^0.0.1",
       },
     },
     "packages/plugins/rrweb-plugin-console-replay": {
       "name": "@faststats-internal/rrweb-plugin-console-replay",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "devDependencies": {
-        "@faststats-internal/rrweb": "^2.3.1",
-        "@faststats-internal/rrweb-plugin-console-record": "^2.3.1",
-        "@faststats-internal/rrweb-types": "^2.3.1",
-        "@faststats-internal/rrweb-utils": "^2.3.1",
+        "@faststats-internal/rrweb": "^0.0.1",
+        "@faststats-internal/rrweb-plugin-console-record": "^0.0.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
+        "@faststats-internal/rrweb-utils": "^0.0.1",
         "typescript": "^6.0.3",
         "vite": "^8.4.1",
       },
       "peerDependencies": {
-        "@faststats-internal/rrweb": "^2.1.1",
-        "@faststats-internal/rrweb-types": "^2.1.1",
-        "@faststats-internal/rrweb-utils": "^2.1.1",
+        "@faststats-internal/rrweb": "^0.0.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
+        "@faststats-internal/rrweb-utils": "^0.0.1",
       },
     },
     "packages/plugins/rrweb-plugin-network-record": {
       "name": "@faststats-internal/rrweb-plugin-network-record",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "devDependencies": {
-        "@faststats-internal/rrweb": "^2.3.1",
-        "@faststats-internal/rrweb-types": "^2.3.1",
-        "@faststats-internal/rrweb-utils": "^2.3.1",
+        "@faststats-internal/rrweb": "^0.0.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
+        "@faststats-internal/rrweb-utils": "^0.0.1",
         "typescript": "^6.0.3",
         "vite": "^8.4.1",
         "vitest": "^5.1.2",
       },
       "peerDependencies": {
-        "@faststats-internal/rrweb": "^2.1.1",
-        "@faststats-internal/rrweb-types": "^2.1.1",
-        "@faststats-internal/rrweb-utils": "^2.1.1",
+        "@faststats-internal/rrweb": "^0.0.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
+        "@faststats-internal/rrweb-utils": "^0.0.1",
       },
     },
     "packages/plugins/rrweb-plugin-network-replay": {
       "name": "@faststats-internal/rrweb-plugin-network-replay",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "devDependencies": {
-        "@faststats-internal/rrweb": "^2.3.1",
-        "@faststats-internal/rrweb-plugin-network-record": "^2.3.1",
-        "@faststats-internal/rrweb-types": "^2.3.1",
-        "@faststats-internal/rrweb-utils": "^2.3.1",
+        "@faststats-internal/rrweb": "^0.0.1",
+        "@faststats-internal/rrweb-plugin-network-record": "^0.0.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
+        "@faststats-internal/rrweb-utils": "^0.0.1",
         "typescript": "^6.0.3",
         "vite": "^8.4.1",
       },
       "peerDependencies": {
-        "@faststats-internal/rrweb": "^2.1.1",
-        "@faststats-internal/rrweb-types": "^2.1.1",
-        "@faststats-internal/rrweb-utils": "^2.1.1",
+        "@faststats-internal/rrweb": "^0.0.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
+        "@faststats-internal/rrweb-utils": "^0.0.1",
       },
     },
     "packages/plugins/rrweb-plugin-sequential-id-record": {
       "name": "@faststats-internal/rrweb-plugin-sequential-id-record",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "devDependencies": {
-        "@faststats-internal/rrweb": "^2.3.1",
+        "@faststats-internal/rrweb": "^0.0.1",
         "typescript": "^6.0.3",
         "vite": "^8.4.1",
       },
       "peerDependencies": {
-        "@faststats-internal/rrweb": "^2.1.1",
+        "@faststats-internal/rrweb": "^0.0.1",
       },
     },
     "packages/plugins/rrweb-plugin-sequential-id-replay": {
       "name": "@faststats-internal/rrweb-plugin-sequential-id-replay",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "devDependencies": {
-        "@faststats-internal/rrweb": "^2.3.1",
-        "@faststats-internal/rrweb-plugin-sequential-id-record": "^2.3.1",
+        "@faststats-internal/rrweb": "^0.0.1",
+        "@faststats-internal/rrweb-plugin-sequential-id-record": "^0.0.1",
         "typescript": "^6.0.3",
         "vite": "^8.4.1",
       },
       "peerDependencies": {
-        "@faststats-internal/rrweb": "^2.1.1",
+        "@faststats-internal/rrweb": "^0.0.1",
       },
     },
     "packages/record": {
       "name": "@faststats-internal/rrweb-record",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "dependencies": {
-        "@faststats-internal/rrweb-types": "^2.3.1",
-        "@faststats-internal/rrweb-utils": "^2.3.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
+        "@faststats-internal/rrweb-utils": "^0.0.1",
       },
       "devDependencies": {
-        "@faststats-internal/rrweb": "^2.3.1",
+        "@faststats-internal/rrweb": "^0.0.1",
         "typescript": "^6.0.3",
         "vite": "^8.4.1",
         "vitest": "^5.1.2",
@@ -205,10 +205,10 @@
     },
     "packages/replay": {
       "name": "@faststats-internal/rrweb-replay",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "dependencies": {
-        "@faststats-internal/rrweb": "^2.3.1",
-        "@faststats-internal/rrweb-types": "^2.3.1",
+        "@faststats-internal/rrweb": "^0.0.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
       },
       "devDependencies": {
         "typescript": "^6.0.3",
@@ -218,10 +218,10 @@
     },
     "packages/rrdom": {
       "name": "@faststats-internal/rrweb-dom",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "dependencies": {
-        "@faststats-internal/rrweb-snapshot": "^2.3.1",
-        "@faststats-internal/rrweb-types": "^2.3.1",
+        "@faststats-internal/rrweb-snapshot": "^0.0.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
       },
       "devDependencies": {
         "jsdom": "^16.7.0",
@@ -233,10 +233,10 @@
     },
     "packages/rrdom-nodejs": {
       "name": "@faststats-internal/rrweb-dom-nodejs",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "dependencies": {
-        "@faststats-internal/rrweb-dom": "^2.3.1",
-        "@faststats-internal/rrweb-types": "^2.3.1",
+        "@faststats-internal/rrweb-dom": "^0.0.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
         "cssom": "^0.5.0",
         "cssstyle": "^2.3.0",
         "nwsapi": "2.2.0",
@@ -253,19 +253,19 @@
     },
     "packages/rrvideo": {
       "name": "@faststats-internal/rrweb-video",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "bin": {
         "rrvideo": "build/cli.js",
       },
       "dependencies": {
-        "@faststats-internal/rrweb-player": "^2.3.1",
+        "@faststats-internal/rrweb-player": "^0.0.1",
         "@open-tech-world/cli-progress-bar": "^2.0.2",
         "fs-extra": "^11.1.1",
         "minimist": "^1.2.5",
         "playwright": "1.65.2",
       },
       "devDependencies": {
-        "@faststats-internal/rrweb-types": "^2.3.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
         "@types/fs-extra": "11.0.1",
         "@types/minimist": "^1.2.5",
         "@types/node": "^18.19.130",
@@ -274,12 +274,12 @@
     },
     "packages/rrweb": {
       "name": "@faststats-internal/rrweb",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "dependencies": {
-        "@faststats-internal/rrweb-dom": "^2.3.1",
-        "@faststats-internal/rrweb-snapshot": "^2.3.1",
-        "@faststats-internal/rrweb-types": "^2.3.1",
-        "@faststats-internal/rrweb-utils": "^2.3.1",
+        "@faststats-internal/rrweb-dom": "^0.0.1",
+        "@faststats-internal/rrweb-snapshot": "^0.0.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
+        "@faststats-internal/rrweb-utils": "^0.0.1",
         "@xstate/fsm": "^1.4.0",
         "mitt": "^3.0.0",
       },
@@ -303,13 +303,13 @@
     },
     "packages/rrweb-player": {
       "name": "@faststats-internal/rrweb-player",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "dependencies": {
-        "@faststats-internal/rrweb-packer": "^2.3.1",
-        "@faststats-internal/rrweb-replay": "^2.3.1",
+        "@faststats-internal/rrweb-packer": "^0.0.1",
+        "@faststats-internal/rrweb-replay": "^0.0.1",
       },
       "devDependencies": {
-        "@faststats-internal/rrweb-types": "^2.3.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
         "@sveltejs/vite-plugin-svelte": "^7.3.2",
         "fast-glob": "^3.3.3",
         "svelte": "^5.59.2",
@@ -322,10 +322,10 @@
     },
     "packages/rrweb-snapshot": {
       "name": "@faststats-internal/rrweb-snapshot",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "dependencies": {
-        "@faststats-internal/rrweb-types": "^2.3.1",
-        "@faststats-internal/rrweb-utils": "^2.3.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
+        "@faststats-internal/rrweb-utils": "^0.0.1",
       },
       "devDependencies": {
         "@types/jsdom": "^20.0.1",
@@ -339,27 +339,27 @@
     },
     "packages/types": {
       "name": "@faststats-internal/rrweb-types",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "devDependencies": {
         "vite": "^8.4.1",
       },
     },
     "packages/utils": {
       "name": "@faststats-internal/rrweb-utils",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "devDependencies": {
         "vite": "^8.4.1",
       },
     },
     "packages/web-extension": {
       "name": "@faststats-internal/rrweb-web-extension",
-      "version": "2.3.1",
+      "version": "0.0.1",
       "dependencies": {
         "@chakra-ui/react": "^2.10.10",
         "@emotion/react": "^11.14.0",
         "@emotion/styled": "^11.14.1",
-        "@faststats-internal/rrweb": "^2.3.1",
-        "@faststats-internal/rrweb-player": "^2.3.1",
+        "@faststats-internal/rrweb": "^0.0.1",
+        "@faststats-internal/rrweb-player": "^0.0.1",
         "@tanstack/react-table": "^8.21.3",
         "framer-motion": "^7.10.3",
         "idb": "^7.1.1",
@@ -371,7 +371,7 @@
         "react-router-dom": "^6.30.6",
       },
       "devDependencies": {
-        "@faststats-internal/rrweb-types": "^2.3.1",
+        "@faststats-internal/rrweb-types": "^0.0.1",
         "@types/chrome": "^0.0.287",
         "@types/react-dom": "^18.3.7",
         "@types/semver": "^7.8.0",
@@ -573,23 +573,17 @@
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
 
+    "@faststats-internal/rrweb": ["@faststats-internal/rrweb@workspace:packages/rrweb"],
+
     "@faststats-internal/rrweb-all": ["@faststats-internal/rrweb-all@workspace:packages/all"],
 
     "@faststats-internal/rrweb-browser-client": ["@faststats-internal/rrweb-browser-client@workspace:packages/browser-client"],
-
-    "@faststats-internal/rrweb-packer": ["@faststats-internal/rrweb-packer@workspace:packages/packer"],
-
-    "@faststats-internal/rrweb-record": ["@faststats-internal/rrweb-record@workspace:packages/record"],
-
-    "@faststats-internal/rrweb-replay": ["@faststats-internal/rrweb-replay@workspace:packages/replay"],
 
     "@faststats-internal/rrweb-dom": ["@faststats-internal/rrweb-dom@workspace:packages/rrdom"],
 
     "@faststats-internal/rrweb-dom-nodejs": ["@faststats-internal/rrweb-dom-nodejs@workspace:packages/rrdom-nodejs"],
 
-    "@faststats-internal/rrweb-video": ["@faststats-internal/rrweb-video@workspace:packages/rrvideo"],
-
-    "@faststats-internal/rrweb": ["@faststats-internal/rrweb@workspace:packages/rrweb"],
+    "@faststats-internal/rrweb-packer": ["@faststats-internal/rrweb-packer@workspace:packages/packer"],
 
     "@faststats-internal/rrweb-player": ["@faststats-internal/rrweb-player@workspace:packages/rrweb-player"],
 
@@ -609,11 +603,17 @@
 
     "@faststats-internal/rrweb-plugin-sequential-id-replay": ["@faststats-internal/rrweb-plugin-sequential-id-replay@workspace:packages/plugins/rrweb-plugin-sequential-id-replay"],
 
+    "@faststats-internal/rrweb-record": ["@faststats-internal/rrweb-record@workspace:packages/record"],
+
+    "@faststats-internal/rrweb-replay": ["@faststats-internal/rrweb-replay@workspace:packages/replay"],
+
     "@faststats-internal/rrweb-snapshot": ["@faststats-internal/rrweb-snapshot@workspace:packages/rrweb-snapshot"],
 
     "@faststats-internal/rrweb-types": ["@faststats-internal/rrweb-types@workspace:packages/types"],
 
     "@faststats-internal/rrweb-utils": ["@faststats-internal/rrweb-utils@workspace:packages/utils"],
+
+    "@faststats-internal/rrweb-video": ["@faststats-internal/rrweb-video@workspace:packages/rrvideo"],
 
     "@faststats-internal/rrweb-web-extension": ["@faststats-internal/rrweb-web-extension@workspace:packages/web-extension"],
 
@@ -1415,7 +1415,7 @@
 
     "human-id": ["human-id@4.2.2", "", { "bin": { "human-id": "dist/cli.js" } }, "sha512-Z+8unD6em/MJwyrkWQ2M3wygRGI1+MztbutiNwk1DCuEPXOZRWGjtcMPZYP1exY9iNZMhd7ZOSMQSo9WYtiQRw=="],
 
-    "iconv-lite": ["iconv-lite@0.4.24", "", { "dependencies": { "safer-buffer": ">= 2.1.2 < 3" } }, "sha512-v3MXnZAcvnywkTUEZomIActle7RXXeedOR31wwl7VlyoXO4Qi9arvSenNQWne1TcRwhCL1HwLI21bEqdpj8/rA=="],
+    "iconv-lite": ["iconv-lite@0.7.3", "", { "dependencies": { "safer-buffer": ">= 2.1.2 < 3.0.0" } }, "sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ=="],
 
     "idb": ["idb@7.1.1", "", {}, "sha512-gchesWBzyvGHRO9W8tzUWFDycow5gwjvFKfyV9FF32Y7F50yZMp7mP+T2mJIWFx49zicqyC4uefHM17o6xKIVQ=="],
 
@@ -2147,8 +2147,6 @@
 
     "@emotion/babel-plugin/source-map": ["source-map@0.5.7", "", {}, "sha512-LbrmJOMUSdEVxIKvdcJzQC+nQhe8FUZQTXQy6+I75skNgn3OoQ0DZA8YnFa7gp8tqtL3KPf1kmo0R5DoApeSGQ=="],
 
-    "@inquirer/external-editor/iconv-lite": ["iconv-lite@0.7.3", "", { "dependencies": { "safer-buffer": ">= 2.1.2 < 3.0.0" } }, "sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ=="],
-
     "@microsoft/api-extractor/lodash": ["lodash@4.17.23", "", {}, "sha512-LgVTMpQtIopCi79SJeDiP0TfWi5CNEc/L/aRdTh3yIvmZXTnheWpKjSZhnvMl8iXbC1tFg9gdHHDMLoV7CnG+w=="],
 
     "@microsoft/api-extractor/resolve": ["resolve@1.22.14", "", { "dependencies": { "es-errors": "^1.3.0", "is-core-module": "^2.18.0", "path-parse": "^1.0.7", "supports-preserve-symlinks-flag": "^1.0.0" }, "bin": { "resolve": "bin/resolve" } }, "sha512-1ZjYvR9sbkiwC5+9QHetqW5HmA2pHRMaoupD01t2HlYnV/vydC2zPwLixhsMieSWVZt0JJRg5LVIk0Ow1D/TrA=="],
@@ -2212,6 +2210,8 @@
     "body-parser/debug": ["debug@2.6.9", "", { "dependencies": { "ms": "2.0.0" } }, "sha512-bC7ElrdJaJnPbAP+1EotYvqZsb3ecl5wi6Bfi6BJTUcNowp6cvspg0jXznRTKDjm/E7AdgFBVeAPVMNcKGsHMA=="],
 
     "body-parser/http-errors": ["http-errors@2.0.1", "", { "dependencies": { "depd": "~2.0.0", "inherits": "~2.0.4", "setprototypeof": "~1.2.0", "statuses": "~2.0.2", "toidentifier": "~1.0.1" } }, "sha512-4FbRdAX+bSdmo4AUFuS0WNiPz8NgFt+r8ThgNWmlrjQjt1Q7ZR9+zTlce2859x4KSXrwIsaeTqDoKQmtP8pLmQ=="],
+
+    "body-parser/iconv-lite": ["iconv-lite@0.4.24", "", { "dependencies": { "safer-buffer": ">= 2.1.2 < 3" } }, "sha512-v3MXnZAcvnywkTUEZomIActle7RXXeedOR31wwl7VlyoXO4Qi9arvSenNQWne1TcRwhCL1HwLI21bEqdpj8/rA=="],
 
     "boxen/camelcase": ["camelcase@8.0.0", "", {}, "sha512-8WB3Jcas3swSvjIeA2yvCJ+Miyz5l1ZmB6HFb9R1317dt9LCQoswg/BGrmAmkWVEszSrrg4RwmO46qIm2OEnSA=="],
 
@@ -2317,6 +2317,8 @@
 
     "raw-body/http-errors": ["http-errors@2.0.1", "", { "dependencies": { "depd": "~2.0.0", "inherits": "~2.0.4", "setprototypeof": "~1.2.0", "statuses": "~2.0.2", "toidentifier": "~1.0.1" } }, "sha512-4FbRdAX+bSdmo4AUFuS0WNiPz8NgFt+r8ThgNWmlrjQjt1Q7ZR9+zTlce2859x4KSXrwIsaeTqDoKQmtP8pLmQ=="],
 
+    "raw-body/iconv-lite": ["iconv-lite@0.4.24", "", { "dependencies": { "safer-buffer": ">= 2.1.2 < 3" } }, "sha512-v3MXnZAcvnywkTUEZomIActle7RXXeedOR31wwl7VlyoXO4Qi9arvSenNQWne1TcRwhCL1HwLI21bEqdpj8/rA=="],
+
     "rc/ini": ["ini@1.3.8", "", {}, "sha512-JV/yugV2uzW5iMRSiZAyDtQd+nxtUnjeLt0acNdw98kKLrvuRVyB80tsREOE7yvGVgalhZ6RNXCmEHkUKBKxew=="],
 
     "rc/strip-json-comments": ["strip-json-comments@2.0.1", "", {}, "sha512-4gB8na07fecVVkOI6Rs4e7T6NOTki5EmL7TUduTs6bu3EdnSycntVJ4re8kgZA+wx9IueI2Y11bfbgwtzuE0KQ=="],
@@ -2372,6 +2374,8 @@
     "vitest/magic-string": ["magic-string@1.4.5", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.6.0" } }, "sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w=="],
 
     "watchpack/graceful-fs": ["graceful-fs@4.2.12", "", {}, "sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw=="],
+
+    "whatwg-encoding/iconv-lite": ["iconv-lite@0.4.24", "", { "dependencies": { "safer-buffer": ">= 2.1.2 < 3" } }, "sha512-v3MXnZAcvnywkTUEZomIActle7RXXeedOR31wwl7VlyoXO4Qi9arvSenNQWne1TcRwhCL1HwLI21bEqdpj8/rA=="],
 
     "whatwg-url/webidl-conversions": ["webidl-conversions@6.1.0", "", {}, "sha512-qBIvFLGiBpLjfwmYAaHPXsn+ho5xZnGvyGvsarywGNc8VyQJUMHJ8OBKGGrPER0okBeMDaan4mNBlgBROxuI8w=="],
 
