@@ -162,9 +162,10 @@ export default class MutationBuffer {
     const adds: addedNodeMutation[] = [];
     const addedIds = new Set<number>();
 
-    while (this.mapRemoves.length) {
-      this.mirror.removeNodeFromMap(this.mapRemoves.shift()!);
+    for (const n of this.mapRemoves) {
+      this.mirror.removeNodeFromMap(n);
     }
+    this.mapRemoves = [];
 
     for (const n of this.movedSet) {
       const parentNode = dom.parentNode(n);
@@ -398,17 +399,8 @@ export default class MutationBuffer {
       removes: this.removes,
       adds,
     };
-    // payload may be empty if the mutations happened in some blocked elements
-    if (
-      !payload.texts.length &&
-      !payload.attributes.length &&
-      !payload.removes.length &&
-      !payload.adds.length
-    ) {
-      return;
-    }
-
-    // reset
+    // reset, also when everything was filtered out, so that stale cursors
+    // and the nodes they hold don't carry over to the next batch
     this.texts = [];
     this.attributes = [];
     this.attributeMap = new WeakMap<Node, attributeCursor>();
@@ -419,7 +411,15 @@ export default class MutationBuffer {
     this.removesSubTreeCache = new Set<Node>();
     this.movedMap = {};
 
-    this.mutationCb(payload);
+    // payload may be empty if the mutations happened in some blocked elements
+    if (
+      payload.texts.length ||
+      payload.attributes.length ||
+      payload.removes.length ||
+      payload.adds.length
+    ) {
+      this.mutationCb(payload);
+    }
   };
 
   private genTextAreaValueMutation = (textarea: HTMLTextAreaElement) => {
@@ -607,19 +607,17 @@ export default class MutationBuffer {
         }
 
         m.addedNodes.forEach((n) => this.genAdds(n, m.target));
+        if (!m.removedNodes.length) break;
+        const targetIsShadowRoot = isShadowRoot(m.target);
+        const parentId = this.mirror.getId(
+          targetIsShadowRoot ? dom.host(m.target) : m.target,
+        );
         m.removedNodes.forEach((n) => {
           if (!inDom(n)) {
             this.shadowDomManager.removeShadowRootsIn(n);
           }
           const nodeId = this.mirror.getId(n);
-          const parentId = isShadowRoot(m.target)
-            ? this.mirror.getId(dom.host(m.target))
-            : this.mirror.getId(m.target);
-          if (
-            isBlocked(m.target, this.blockClass, this.blockSelector, false) ||
-            isIgnored(n, this.mirror, this.slimDOMOptions) ||
-            nodeId === -1
-          ) {
+          if (nodeId === -1 || isIgnored(n, this.mirror, this.slimDOMOptions)) {
             return;
           }
           // removed node has not been serialized yet, just remove it from the Set
@@ -643,7 +641,7 @@ export default class MutationBuffer {
               parentId,
               id: nodeId,
               isShadow:
-                isShadowRoot(m.target) && isNativeShadowDom(m.target)
+                targetIsShadowRoot && isNativeShadowDom(m.target)
                   ? true
                   : undefined,
             });
