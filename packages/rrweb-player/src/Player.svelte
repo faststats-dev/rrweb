@@ -12,45 +12,59 @@
   } from './utils';
   import Controller from './Controller.svelte';
   import type { RRwebPlayerOptions, RRwebPlayerExpose } from './types';
-    
-  export let width: NonNullable<RRwebPlayerOptions['props']['width']>  = 1024;
-  export let height: NonNullable<RRwebPlayerOptions['props']['height']> = 576;
-  export let maxScale: NonNullable<RRwebPlayerOptions['props']['maxScale']> = 1;
-  export let events: RRwebPlayerOptions['props']['events'];
-  export let skipInactive: NonNullable<RRwebPlayerOptions['props']['skipInactive']> = true;
-  export let autoPlay: NonNullable<RRwebPlayerOptions['props']['autoPlay']> = true;
-  export let speedOption: NonNullable<RRwebPlayerOptions['props']['speedOption']> = [1, 2, 4, 8];
-  export let speed: NonNullable<RRwebPlayerOptions['props']['speed']> = 1;
-  export let showController: NonNullable<RRwebPlayerOptions['props']['showController']> = true;
-  export let showCaptions: NonNullable<RRwebPlayerOptions['props']['showCaptions']> = true;
-  export let timelineMarkerColor: NonNullable<RRwebPlayerOptions['props']['timelineMarkerColor']> = 'rgb(73, 80, 246)';
-  export let tags: NonNullable<RRwebPlayerOptions['props']['tags']> = {};
-  // color of inactive periods indicator
-  export let inactiveColor: NonNullable<RRwebPlayerOptions['props']['inactiveColor']> = '#D4D4D4';
 
-  let replayer: Replayer;
-  let captionText: string | undefined;
+  let {
+    width = 1024,
+    height = 576,
+    maxScale = 1,
+    events,
+    skipInactive = true,
+    autoPlay = true,
+    speedOption = [1, 2, 4, 8],
+    speed = 1,
+    showController = true,
+    showCaptions = $bindable(true),
+    timelineMarkerColor = 'rgb(73, 80, 246)',
+    tags = {},
+    // color of inactive periods indicator
+    inactiveColor = '#D4D4D4',
+    // everything else is replayer config
+    ...replayerConfig
+  }: RRwebPlayerOptions['props'] = $props();
 
-  export const getMirror: RRwebPlayerExpose['getMirror'] = () => replayer.getMirror();
+  // The exposed methods are only called once the replayer exists (after mount).
+  let replayer: Replayer | undefined = $state.raw();
+  let captionText: string | undefined = $state();
+
+  let controller: ReturnType<typeof Controller> | undefined = $state();
+
+  /** The replayer and controller, which exist once the player is mounted. */
+  function mounted() {
+    if (!replayer || !controller) throw new Error('rrweb-player is not mounted');
+    return { replayer, controller };
+  }
+
+  const getMirror: RRwebPlayerExpose['getMirror'] = () => mounted().replayer.getMirror();
 
   const controllerHeight = 80;
-  let player: HTMLElement;
+  let player: HTMLElement | undefined = $state();
   let frame: HTMLElement;
   let fullscreenListener: undefined | (() => void);
-  let _width: number = width;
-  let _height: number = height;
-  let controller: Controller;
-
-  let style: string;
-  $: style = inlineCss({
-    width: `${width}px`,
-    height: `${height}px`,
-  });
-  let playerStyle: string;
-  $: playerStyle = inlineCss({
-    width: `${width}px`,
-    height: `${height + (showController ? controllerHeight : 0)}px`,
-  });
+  // size to restore after fullscreen
+  let _width = 0;
+  let _height = 0;
+  const style = $derived(
+    inlineCss({
+      width: `${width}px`,
+      height: `${height}px`,
+    }),
+  );
+  const playerStyle = $derived(
+    inlineCss({
+      width: `${width}px`,
+      height: `${height + (showController ? controllerHeight : 0)}px`,
+    }),
+  );
 
   const updateScale = (
     el: HTMLElement,
@@ -64,30 +78,31 @@
       `scale(${Math.min(...scale)})` + 'translate(-50%, -50%)';
   };
 
-  export const triggerResize: RRwebPlayerExpose['triggerResize'] = () => {
-    updateScale(replayer.wrapper, {
-      width: replayer.iframe.offsetWidth,
-      height: replayer.iframe.offsetHeight,
+  const triggerResize: RRwebPlayerExpose['triggerResize'] = () => {
+    const { wrapper, iframe } = mounted().replayer;
+    updateScale(wrapper, {
+      width: iframe.offsetWidth,
+      height: iframe.offsetHeight,
     });
   };
 
-  export const toggleFullscreen: RRwebPlayerExpose['toggleFullscreen'] = () => {
+  function toggleFullscreen() {
     if (player) {
       isFullscreen() ? exitFullscreen() : openFullscreen(player);
     }
-  };
+  }
 
   // Controller UI events forwarded to listeners registered via addEventListener
   const uiEventListeners = new Map<string, Array<(detail: unknown) => unknown>>();
-  const forwardUIEvent = (event: CustomEvent<unknown>) => {
-    uiEventListeners.get(event.type)?.forEach((handler) => handler(event.detail));
+  const forwardUIEvent = (type: string, detail: unknown) => {
+    uiEventListeners.get(type)?.forEach((handler) => handler(detail));
   };
 
-  export const addEventListener: RRwebPlayerExpose['addEventListener'] = (
+  const addEventListener: RRwebPlayerExpose['addEventListener'] = (
     event: string,
     handler: (detail: unknown) => unknown,
   ) => {
-    replayer.on(event, handler);
+    mounted().replayer.on(event, handler);
     switch (event) {
       case 'ui-update-current-time':
       case 'ui-update-progress':
@@ -102,38 +117,38 @@
     }
   };
 
-  export const addEvent: RRwebPlayerExpose['addEvent'] = (event: eventWithTime) => {
-    replayer.addEvent(event); // emits 'events-updated' triggering (private) controller.updateMeta
+  const addEvent: RRwebPlayerExpose['addEvent'] = (event: eventWithTime) => {
+    mounted().replayer.addEvent(event); // emits 'events-updated' triggering (private) controller.updateMeta
   };
-  export const getMetaData: RRwebPlayerExpose['getMetaData'] = () => replayer.getMetaData();
-  export const getReplayer: RRwebPlayerExpose['getReplayer'] = () => replayer;
+  const getMetaData: RRwebPlayerExpose['getMetaData'] = () => mounted().replayer.getMetaData();
+  const getReplayer: RRwebPlayerExpose['getReplayer'] = () => mounted().replayer;
 
   // by pass controller methods as public API
-  export const toggle: RRwebPlayerExpose['toggle'] = () => {
-    controller.toggle();
+  const toggle: RRwebPlayerExpose['toggle'] = () => {
+    mounted().controller.toggle();
   };
-  export const setSpeed: RRwebPlayerExpose['setSpeed'] = (speed: number) => {
-    controller.setSpeed(speed);
+  const setSpeed: RRwebPlayerExpose['setSpeed'] = (speed: number) => {
+    mounted().controller.setSpeed(speed);
   };
-  export const toggleSkipInactive: RRwebPlayerExpose['toggleSkipInactive'] = () => {
-    controller.toggleSkipInactive();
+  const toggleSkipInactive: RRwebPlayerExpose['toggleSkipInactive'] = () => {
+    mounted().controller.toggleSkipInactive();
   };
-  export const play: RRwebPlayerExpose['play'] = () => {
-    controller.play();
+  const play: RRwebPlayerExpose['play'] = () => {
+    mounted().controller.play();
   };
-  export const pause: RRwebPlayerExpose['pause'] = () => {
-    controller.pause();
+  const pause: RRwebPlayerExpose['pause'] = () => {
+    mounted().controller.pause();
   };
-  export const goto: RRwebPlayerExpose['goto'] = (timeOffset: number, play?: boolean) => {
-    controller.goto(timeOffset, play);
+  const goto: RRwebPlayerExpose['goto'] = (timeOffset: number, play?: boolean) => {
+    mounted().controller.goto(timeOffset, play);
   };
-  export const playRange: RRwebPlayerExpose['playRange'] = (
+  const playRange: RRwebPlayerExpose['playRange'] = (
     timeOffset: number,
     endTimeOffset: number,
     startLooping = false,
     afterHook: undefined | (() => void) = undefined,
   ) => {
-    controller.playRange(timeOffset, endTimeOffset, startLooping, afterHook);
+    mounted().controller.playRange(timeOffset, endTimeOffset, startLooping, afterHook);
   };
 
   onMount(() => {
@@ -158,16 +173,18 @@
         `);
     }
 
-    replayer = new Replayer(events, {
+    const created = new Replayer(events, {
       speed,
       root: frame,
       unpackFn: unpack,
-      ...$$props,
+      skipInactive,
+      ...replayerConfig,
     });
+    replayer = created;
 
-    replayer.on('resize', (dimension) => {
+    created.on('resize', (dimension) => {
       updateScale(
-        replayer.wrapper,
+        created.wrapper,
         dimension as { width: number; height: number },
       );
     });
@@ -177,21 +194,16 @@
         setTimeout(() => {
           _width = width;
           _height = height;
+          if (!player) return;
           width = player.offsetWidth;
           height =
             player.offsetHeight - (showController ? controllerHeight : 0);
-          updateScale(replayer.wrapper, {
-            width: replayer.iframe.offsetWidth,
-            height: replayer.iframe.offsetHeight,
-          });
+          triggerResize();
         }, 0);
       } else {
         width = _width;
         height = _height;
-        updateScale(replayer.wrapper, {
-          width: replayer.iframe.offsetWidth,
-          height: replayer.iframe.offsetHeight,
-        });
+        triggerResize();
       }
     });
   });
@@ -199,6 +211,23 @@
   onDestroy(() => {
     fullscreenListener && fullscreenListener();
   });
+
+  export {
+    getMirror,
+    triggerResize,
+    toggleFullscreen,
+    addEventListener,
+    addEvent,
+    getMetaData,
+    getReplayer,
+    toggle,
+    setSpeed,
+    toggleSkipInactive,
+    play,
+    pause,
+    goto,
+    playRange,
+  };
 </script>
 
 <style global>
@@ -282,10 +311,8 @@
       {tags}
       {timelineMarkerColor}
       {inactiveColor}
-      on:fullscreen={() => toggleFullscreen()}
-      on:ui-update-current-time={forwardUIEvent}
-      on:ui-update-progress={forwardUIEvent}
-      on:ui-update-player-state={forwardUIEvent}
+      onfullscreen={() => toggleFullscreen()}
+      onuievent={forwardUIEvent}
     />
   {/if}
 </div>

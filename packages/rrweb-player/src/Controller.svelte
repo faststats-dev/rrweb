@@ -1,31 +1,61 @@
 <script lang="ts">
   import type { playerMetaData } from '@rrweb/types';
   import type { Replayer, SpeedMachineState } from '@rrweb/replay';
-  import {
-    onMount,
-    onDestroy,
-    createEventDispatcher,
-    afterUpdate,
-  } from 'svelte';
+  import { onMount, onDestroy, untrack } from 'svelte';
   import { formatTime } from './utils';
   import Switch from './components/Switch.svelte';
   import CustomEventMarker from './components/CustomEventMarker.svelte';
   import { parseAnnotationEvent, getActiveCaption } from './annotations';
   import { createTimelineIndex } from './timeline-index';
 
-  const dispatch = createEventDispatcher();
+  type UIEvent =
+    | 'ui-update-current-time'
+    | 'ui-update-progress'
+    | 'ui-update-player-state';
 
-  export let replayer: Replayer;
-  export let showCaptions = true;
+  let {
+    replayer,
+    showCaptions = $bindable(true),
+    captionText = $bindable(),
+    showController,
+    autoPlay,
+    skipInactive = $bindable(),
+    speedOption,
+    tags = {},
+    timelineMarkerColor = 'rgb(73, 80, 246)',
+    inactiveColor,
+    onfullscreen,
+    onuievent,
+  }: {
+    replayer: Replayer;
+    showCaptions?: boolean;
+    captionText?: string;
+    showController: boolean;
+    autoPlay: boolean;
+    skipInactive: boolean;
+    speedOption: number[];
+    tags?: Record<string, string>;
+    timelineMarkerColor?: string;
+    inactiveColor: string;
+    onfullscreen: () => void;
+    onuievent: (type: UIEvent, detail: { payload: unknown }) => void;
+  } = $props();
+
   const updateTimeline = createTimelineIndex();
-  let timeline = updateTimeline(replayer.events, replayer.config.inactivePeriodThreshold);
-  export let captionText: string | undefined = undefined;
-  let activeCaptionText: string | undefined;
-  $: captionText = showCaptions ? activeCaptionText : undefined;
-  // Index changes and seeks reconcile state; playback updates come from annotation events.
-  $: activeCaptionText = resolveCaption(timeline);
-
+  // The index updates its result in place, so copy it to signal the change.
+  const indexTimeline = () => ({
+    ...updateTimeline(replayer.events, replayer.config.inactivePeriodThreshold),
+  });
+  let timeline = $state.raw(untrack(indexTimeline));
+  let activeCaptionText: string | undefined = $state();
   let captionUpdatePending = false;
+  $effect.pre(() => {
+    captionText = showCaptions ? activeCaptionText : undefined;
+  });
+  // Index changes and seeks reconcile state; playback updates come from annotation events.
+  $effect.pre(() => {
+    activeCaptionText = resolveCaption(timeline);
+  });
 
   function resolveCaption(index: ReturnType<typeof updateTimeline>) {
     captionUpdatePending = false;
@@ -48,36 +78,29 @@
   function restoreCaptionOnSeek() {
     restoreCaption(timeline);
   }
-  let timelineMarkerDismissalVersion = 0;
+  let timelineMarkerDismissalVersion = $state(0);
 
   function dismissTimelineMarkersOnEscape(event: KeyboardEvent) {
     if (event.key === 'Escape') timelineMarkerDismissalVersion += 1;
   }
-  export let showController: boolean;
-  export let autoPlay: boolean;
-  export let skipInactive: boolean;
-  export let speedOption: number[];
-  export let speed = speedOption.length ? speedOption[0] : 1;
-  export let tags: Record<string, string> = {};
-  export let timelineMarkerColor = 'rgb(73, 80, 246)';
-  export let inactiveColor: string;
+  let speed = $state(untrack(() => speedOption[0] ?? 1));
 
-  let currentTime = 0;
-  $: {
-    dispatch('ui-update-current-time', { payload: currentTime });
-  }
+  let currentTime = $state(0);
+  $effect.pre(() => {
+    onuievent('ui-update-current-time', { payload: currentTime });
+  });
   let timer: number | null = null;
   let isAdvancing = false;
-  let playingInUI = false;
-  $: {
-    dispatch('ui-update-player-state', {
+  let playingInUI = $state(false);
+  $effect.pre(() => {
+    onuievent('ui-update-player-state', {
       payload: playingInUI ? 'playing' : 'paused',
     });
-  }
-  let speedState: 'normal' | 'skipping';
-  let progress: HTMLElement;
-  let progressSlider: HTMLElement;
-  let finished: boolean;
+  });
+  let speedState: 'normal' | 'skipping' | undefined = $state();
+  let progress: HTMLElement | undefined = $state();
+  let progressSlider: HTMLElement | undefined = $state();
+  let finished = false;
 
   let pauseAt: number | false = false;
   let onPauseHook: (() => unknown) | null = null;
@@ -86,14 +109,15 @@
     end: number;
   } | null = null;
 
-  let meta: playerMetaData = replayer.getMetaData();
-  $: accessibleTime = Math.max(0, Math.min(meta.totalTime, Math.floor(currentTime / 1000) * 1000));
-  let percentage: string;
-  $: {
-    const percent = Math.min(1, currentTime / meta.totalTime);
-    percentage = `${100 * percent}%`;
-    dispatch('ui-update-progress', { payload: percent });
-  }
+  let meta: playerMetaData = $state.raw(untrack(() => replayer.getMetaData()));
+  const accessibleTime = $derived(
+    Math.max(0, Math.min(meta.totalTime, Math.floor(currentTime / 1000) * 1000)),
+  );
+  const progressRatio = $derived(Math.min(1, currentTime / meta.totalTime));
+  const percentage = $derived(`${100 * progressRatio}%`);
+  $effect.pre(() => {
+    onuievent('ui-update-progress', { payload: progressRatio });
+  });
   type CustomEvent = {
     name: string;
     background: string;
@@ -117,21 +141,15 @@
     return eventPosition.toFixed(2);
   }
 
-  $: customEvents = timeline.markers.map((marker): CustomEvent => ({
+  const customEvents = $derived(timeline.markers.map((marker): CustomEvent => ({
     name: marker.tag ?? 'Timeline marker',
     timeOffset: marker.timestamp - timeline.start,
     timelineMarkerText: marker.text,
     background: marker.tag === undefined ? timelineMarkerColor : tags[marker.tag] || 'rgb(73, 80, 246)',
     position: `${position(timeline.start, timeline.end, marker.timestamp)}%`,
-  }));
+  })));
 
-  let inactivePeriods: {
-    name: string;
-    background: string;
-    position: string;
-    width: string;
-  }[];
-  $: inactivePeriods = timeline.periods.map(([start, end]) => ({
+  const inactivePeriods = $derived(timeline.periods.map(([start, end]) => ({
     name: 'inactive period',
     background: inactiveColor,
     position: `${position(timeline.start, timeline.end, start)}%`,
@@ -139,7 +157,7 @@
       timeline.end > timeline.start
         ? `${(((end - start) / (timeline.end - timeline.start)) * 100).toFixed(2)}%`
         : '0.00%',
-  }));
+  })));
 
   const loopTimer = () => {
     stopTimer();
@@ -236,10 +254,10 @@
   };
 
   const handleProgressClick = (event: MouseEvent) => {
-    if (speedState === 'skipping') {
+    if (speedState === 'skipping' || !progress) {
       return;
     }
-    progressSlider.focus();
+    progressSlider?.focus();
     const progressRect = progress.getBoundingClientRect();
     const x = event.clientX - progressRect.left;
     let percent = x / progressRect.width;
@@ -297,7 +315,7 @@
 
   const updateMeta = () => {
     meta = replayer.getMetaData();
-    timeline = updateTimeline(replayer.events, replayer.config.inactivePeriodThreshold);
+    timeline = indexTimeline();
   };
 
   onMount(() => {
@@ -339,7 +357,7 @@
     }
   });
 
-  afterUpdate(() => {
+  $effect(() => {
     if (skipInactive !== replayer.config.skipInactive) {
       replayer.setConfig({ skipInactive });
     }
@@ -355,7 +373,7 @@
   });
 </script>
 
-<svelte:window on:keydown={dismissTimelineMarkersOnEscape} />
+<svelte:window onkeydown={dismissTimelineMarkersOnEscape} />
 
 <style>
   .rr-controller {
@@ -468,8 +486,8 @@
         class="rr-progress"
         class:disabled={speedState === 'skipping'}
         bind:this={progress}
-        on:click={handleProgressClick}
-        on:keydown={handleProgressKeydown}
+        onclick={handleProgressClick}
+        onkeydown={handleProgressKeydown}
       >
         <div
           class="rr-progress__slider"
@@ -482,7 +500,7 @@
           aria-valuenow={accessibleTime}
           aria-valuetext={`${formatTime(accessibleTime)} of ${formatTime(meta.totalTime)}`}
           aria-disabled={speedState === 'skipping'}
-          on:keydown={handleProgressKeydown}
+          onkeydown={handleProgressKeydown}
         ></div>
         <div
           class="rr-progress__step"
@@ -504,8 +522,8 @@
               background={event.background}
               position={event.position}
               disabled={speedState === 'skipping'}
-              on:seek={() => goto(event.timeOffset)}
-              on:focus-timeline={() => progressSlider.focus()}
+              onseek={() => goto(event.timeOffset)}
+              onfocustimeline={() => progressSlider?.focus()}
             />
           {:else}
             <div
@@ -522,7 +540,7 @@
       <span class="rr-timeline__time">{formatTime(meta.totalTime)}</span>
     </div>
     <div class="rr-controller__btns">
-      <button on:click={toggle}>
+      <button onclick={toggle}>
         {#if playingInUI}
           <svg
             class="icon"
@@ -570,7 +588,7 @@
       {#each speedOption as s}
         <button
           class:active={s === speed && speedState !== 'skipping'}
-          on:click={() => setSpeed(s)}
+          onclick={() => setSpeed(s)}
           disabled={speedState === 'skipping'}
         >
           {s}x
@@ -583,7 +601,7 @@
           aria-label="CC captions"
           aria-pressed={showCaptions}
           title={showCaptions ? 'Hide captions' : 'Show captions'}
-          on:click={() => (showCaptions = !showCaptions)}
+          onclick={() => (showCaptions = !showCaptions)}
         >
           CC
         </button>
@@ -594,7 +612,7 @@
         disabled={speedState === 'skipping'}
         label="skip inactive"
       />
-      <button on:click={() => dispatch('fullscreen')}>
+      <button onclick={onfullscreen}>
         <svg
           class="icon"
           viewBox="0 0 1024 1024"
