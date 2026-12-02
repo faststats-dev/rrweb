@@ -10,6 +10,7 @@ import {
   toLowerCase,
 } from '@faststats-internal/rrweb-snapshot';
 import {
+  BaseRRNode,
   RRDocument,
   createOrGetNode,
   buildFromNode,
@@ -76,7 +77,7 @@ import {
   iterateResolveTree,
   type AppendedIframe,
   getBaseDimension,
-  hasShadowRoot,
+  hasShadowRoot as hasDomShadowRoot,
   isSerializedIframe,
   getNestedRule,
   getPositionsAndIndex,
@@ -103,6 +104,16 @@ const defaultMouseTailConfig = {
   lineWidth: 3,
   strokeStyle: 'red',
 } as const;
+
+function hasShadowRoot<T extends Node | RRNode>(
+  n: T,
+): n is T & { shadowRoot: ShadowRoot } {
+  if (!n) return false;
+  if (n instanceof BaseRRNode && 'shadowRoot' in n) {
+    return Boolean(n.shadowRoot);
+  }
+  return hasDomShadowRoot(n as Node);
+}
 
 function indicatesTouchDevice(e: eventWithTime) {
   return (

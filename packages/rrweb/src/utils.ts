@@ -18,7 +18,7 @@ import {
   IGNORED_NODE,
   classMatchesRegex,
 } from '@faststats-internal/rrweb-snapshot';
-import { RRNode, RRIFrameElement, BaseRRNode } from '@faststats-internal/rrdom';
+import type { RRNode, RRIFrameElement } from '@faststats-internal/rrdom';
 import * as dom from '@faststats-internal/utils';
 export { nowTimestamp } from '@faststats-internal/utils';
 
@@ -322,13 +322,10 @@ export function getBaseDimension(
   };
 }
 
-export function hasShadowRoot<T extends Node | RRNode>(
+export function hasShadowRoot<T extends Node>(
   n: T,
 ): n is T & { shadowRoot: ShadowRoot } {
   if (!n) return false;
-  if (n instanceof BaseRRNode && 'shadowRoot' in n) {
-    return Boolean(n.shadowRoot);
-  }
   return Boolean(dom.shadowRoot(n as unknown as Element));
 }
 
