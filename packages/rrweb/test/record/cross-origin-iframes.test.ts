@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type * as puppeteer from 'puppeteer';
+import type { BrowserContext, ElementHandle, Frame, Page } from 'playwright';
 import { vi } from 'vitest';
 import type { recordOptions } from '../../src/types';
 import type {
@@ -13,8 +13,9 @@ import { EventType, IncrementalSource } from '@faststats-internal/types';
 import {
   assertSnapshot,
   getServerURL,
-  launchPuppeteer,
+  launchBrowser,
   startServer,
+  waitForFrame,
   waitForRAF,
   waitForTimeout,
 } from '../utils';
@@ -22,8 +23,8 @@ import type * as http from 'http';
 
 interface ISuite {
   code: string;
-  browser: puppeteer.Browser;
-  page: puppeteer.Page;
+  browser: BrowserContext;
+  page: Page;
   events: eventWithTime[];
   server: http.Server;
   serverURL: string;
@@ -45,10 +46,7 @@ type ExtraOptions = {
   usePackFn?: boolean;
 };
 
-async function injectRecordScript(
-  frame: puppeteer.Frame,
-  options?: ExtraOptions,
-) {
+async function injectRecordScript(frame: Frame, options?: ExtraOptions) {
   try {
     await frame.addScriptTag({
       path: path.resolve(__dirname, '../../dist/rrweb.umd.cjs'),
@@ -95,7 +93,7 @@ const setup = function (
   };
 
   beforeAll(async () => {
-    ctx.browser = await launchPuppeteer();
+    ctx.browser = await launchBrowser();
     ctx.server = await startServer();
     ctx.serverURL = getServerURL(ctx.server);
     ctx.serverB = await startServer();
@@ -154,9 +152,7 @@ describe('cross origin iframes', function (this: ISuite) {
     );
 
     it("won't emit events if it isn't in the top level iframe", async () => {
-      const el = (await ctx.page.$(
-        'body > iframe',
-      )) as puppeteer.ElementHandle<Element>;
+      const el = (await ctx.page.$('body > iframe')) as ElementHandle<Element>;
 
       const frame = await el.contentFrame();
       const events = await frame?.evaluate(
@@ -194,7 +190,6 @@ describe('cross origin iframes', function (this: ISuite) {
           (window as unknown as IWindow).snapshots.filter(
             (event) => event.type === annotationType,
           ).length >= 2,
-        {},
         EventType.Annotation,
       );
 
@@ -255,11 +250,13 @@ describe('cross origin iframes', function (this: ISuite) {
         const iframe = document.querySelector('iframe') as HTMLIFrameElement;
         iframe.src = `${url}/html/empty.html`;
       }, ctx.serverURL);
-      await waitForRAF(ctx.page); // should load iframe (but sometimes doesn't)
-      const frame = ctx.page.mainFrame().childFrames()[0];
-      await frame.waitForSelector('#one'); // ensure frame has changed
+      // The navigation replaces the iframe's frame, so wait for the new one.
+      const frame = await waitForFrame(ctx.page, (f) =>
+        f.url().endsWith('/html/empty.html'),
+      );
+      await frame.waitForSelector('#one', { state: 'attached' }); // ensure frame has changed
 
-      await injectRecordScript(ctx.page.mainFrame().childFrames()[0]); // injects script into new iframe
+      await injectRecordScript(frame); // injects script into new iframe
 
       const events: eventWithTime[] = await ctx.page.evaluate(
         () => (window as unknown as IWindow).snapshots,
@@ -284,7 +281,7 @@ describe('cross origin iframes', function (this: ISuite) {
       await frame.click('input[type="checkbox"]');
       await frame.type('input[type="password"]', 'password');
       await frame.type('textarea', 'textarea test');
-      await frame.select('select', '1');
+      await frame.selectOption('select', '1');
       // events from the cross-origin iframe arrive asynchronously, via postMessage
       await waitForTimeout(100);
 
@@ -604,7 +601,7 @@ describe('cross origin iframes', function (this: ISuite) {
       }, iframe2URL);
 
       // Wait for iframe2 to load
-      await ctx.page.waitForFrame(iframe2URL);
+      await waitForFrame(ctx.page, (f) => f.url() === iframe2URL);
       const iframe2 = frame.childFrames()[0];
       // Record iframe2
       await injectRecordScript(iframe2);

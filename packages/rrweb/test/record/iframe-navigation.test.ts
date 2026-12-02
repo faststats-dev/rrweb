@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { Browser, Page } from 'puppeteer';
+import type { BrowserContext, Page } from 'playwright';
 import {
   beforeAll,
   afterAll,
@@ -13,7 +13,7 @@ import {
   expect,
 } from 'vitest';
 import type { eventWithTime } from '@faststats-internal/types';
-import { launchPuppeteer, waitForRAF } from '../utils';
+import { launchBrowser, waitForFrame, waitForRAF } from '../utils';
 
 type TestWindow = Window & {
   rrweb: typeof import('../../src');
@@ -23,7 +23,7 @@ type TestWindow = Window & {
 };
 
 describe('iframe navigation', () => {
-  let browser: Browser;
+  let browser: BrowserContext;
   let page: Page;
   let server: Server;
   let origin: string;
@@ -31,7 +31,7 @@ describe('iframe navigation', () => {
 
   beforeAll(async () => {
     code = readFileSync(resolve(__dirname, '../../dist/rrweb.umd.cjs'), 'utf8');
-    browser = await launchPuppeteer();
+    browser = await launchBrowser();
     server = createServer((req, res) => {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.end(`<!DOCTYPE html><p>frame-initial</p><script>${code}
@@ -63,7 +63,10 @@ describe('iframe navigation', () => {
   async function replay(recorded: eventWithTime[]) {
     const replayPage = await browser.newPage();
     await replayPage.evaluate(code);
-    await replayPage.evaluate((recorded) => {
+    // Pass the events as JSON: typing them as an evaluate argument is too
+    // deep for TypeScript.
+    await replayPage.evaluate((json) => {
+      const recorded = JSON.parse(json) as eventWithTime[];
       const win = window as TestWindow;
       const replayer = new win.rrweb.Replayer(recorded, {
         useVirtualDom: false,
@@ -71,7 +74,7 @@ describe('iframe navigation', () => {
       replayer.pause(
         recorded[recorded.length - 1].timestamp - recorded[0].timestamp + 1,
       );
-    }, recorded);
+    }, JSON.stringify(recorded));
     return replayPage;
   }
 
@@ -164,10 +167,10 @@ describe('iframe navigation', () => {
           },
           `${crossOrigin ? origin.replace('localhost', '127.0.0.1') : origin}/child`,
         );
-        const child = await page.waitForFrame((frame) =>
+        const child = await waitForFrame(page, (frame) =>
           frame.url().endsWith('/child'),
         );
-        await child.waitForSelector('p');
+        await child.waitForSelector('p', { state: 'attached' });
         await child.evaluate(() => {
           document.querySelector('p')!.textContent = 'after-navigation-content';
         });
@@ -176,6 +179,7 @@ describe('iframe navigation', () => {
             JSON.stringify((window as TestWindow).events).includes(
               'after-navigation-content',
             ),
+          undefined,
           { timeout: 3000 },
         );
         expect(

@@ -4,7 +4,7 @@ import * as https from 'https';
 import { vi } from 'vitest';
 import type { eventWithTime } from '@faststats-internal/types';
 import type { recordOptions } from '../../src/types';
-import { launchPuppeteer, ISuite } from '../utils';
+import { launchBrowser, ISuite } from '../utils';
 
 const suites: Array<{
   title: string;
@@ -88,7 +88,7 @@ describe('benchmark: replayer fast-forward performance', () => {
   let browser: ISuite['browser'];
 
   beforeAll(async () => {
-    browser = await launchPuppeteer({
+    browser = await launchBrowser({
       headless: true,
       args: ['--disable-dev-shm-usage'],
     });

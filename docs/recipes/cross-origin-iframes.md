@@ -48,10 +48,10 @@ If you own the website that with the iframe and the website that is being embedd
 
 See https://developer.chrome.com/docs/extensions/mv3/content_scripts/#functionality
 
-### 3. Puppeteer script
+### 3. Playwright script
 
 ```js
-import puppeteer from 'puppeteer';
+import { chromium } from 'playwright';
 
 async function injectRecording(frame) {
   await frame.evaluate((rrwebCode) => {
@@ -83,8 +83,8 @@ async function injectRecording(frame) {
   }, code);
 }
 
-const browser = await puppeteer.launch();
-const page = (await browser.pages())[0];
+const browser = await chromium.launch();
+const page = await browser.newPage();
 
 const events = []; // contains all events from all frames
 

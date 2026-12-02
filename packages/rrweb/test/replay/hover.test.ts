@@ -1,16 +1,16 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { vi } from 'vitest';
-import { launchPuppeteer, waitForRAF } from '../utils';
+import { evaluateScript, launchBrowser, waitForRAF } from '../utils';
 import { toMatchImageSnapshot } from 'jest-image-snapshot';
-import type * as puppeteer from 'puppeteer';
+import type { BrowserContext, Page } from 'playwright';
 import events from '../events/hover';
 
 interface ISuite {
   code: string;
   styles: string;
-  browser: puppeteer.Browser;
-  page: puppeteer.Page;
+  browser: BrowserContext;
+  page: Page;
 }
 
 expect.extend({ toMatchImageSnapshot });
@@ -24,7 +24,7 @@ describe('replayer', function () {
   let page: ISuite['page'];
 
   beforeAll(async () => {
-    browser = await launchPuppeteer();
+    browser = await launchBrowser();
 
     const bundlePath = path.resolve(__dirname, '../../dist/rrweb.umd.cjs');
     const stylePath = path.resolve(
@@ -42,7 +42,7 @@ describe('replayer', function () {
       content: styles,
     });
     await page.evaluate(code);
-    await page.evaluate(`let events = ${JSON.stringify(events)}`);
+    await evaluateScript(page, `let events = ${JSON.stringify(events)}`);
 
     page.on('console', (msg) => console.log('PAGE LOG:', msg.text()));
   });
@@ -57,11 +57,14 @@ describe('replayer', function () {
 
   describe('hover', () => {
     it('should trigger hover on mouseDown', async () => {
-      await page.evaluate(`
+      await evaluateScript(
+        page,
+        `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(110); // mouseDown event is at 100
-    `);
+    `,
+      );
 
       await waitForRAF(page);
       await waitForRAF(page);

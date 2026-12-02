@@ -1,14 +1,15 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type * as puppeteer from 'puppeteer';
+import type { BrowserContext, Page } from 'playwright';
 import { vi } from 'vitest';
 import 'construct-style-sheets-polyfill';
 import {
   assertDomSnapshot,
-  launchPuppeteer,
+  evaluateScript,
+  launchBrowser,
   sampleEvents as events,
-  sampleStyleSheetRemoveEvents as stylesheetRemoveEvents,
   sampleRemoteStyleSheetEvents as remoteStyleSheetEvents,
+  sampleStyleSheetRemoveEvents as stylesheetRemoveEvents,
   waitForRAF,
   waitForTimeout,
 } from './utils';
@@ -39,8 +40,8 @@ import { ReplayerEvents } from '@faststats-internal/types';
 
 interface ISuite {
   code: string;
-  browser: puppeteer.Browser;
-  page: puppeteer.Page;
+  browser: BrowserContext;
+  page: Page;
 }
 
 type IWindow = Window &
@@ -54,7 +55,7 @@ describe('replayer', function () {
   let page: ISuite['page'];
 
   beforeAll(async () => {
-    browser = await launchPuppeteer();
+    browser = await launchBrowser();
 
     const bundlePath = path.resolve(__dirname, '../dist/rrweb.umd.cjs');
     code = fs.readFileSync(bundlePath, 'utf8');
@@ -64,7 +65,7 @@ describe('replayer', function () {
     page = await browser.newPage();
     await page.goto('about:blank');
     await page.evaluate(code);
-    await page.evaluate(`var events = ${JSON.stringify(events)}`);
+    await evaluateScript(page, `var events = ${JSON.stringify(events)}`);
 
     page.on('console', (msg) => console.log('PAGE LOG:', msg.text()));
   });
@@ -78,11 +79,14 @@ describe('replayer', function () {
   });
 
   it('can get meta data', async () => {
-    const meta = await page.evaluate(`
+    const meta = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.getMetaData();
-    `);
+    `,
+    );
     expect(meta).toEqual({
       startTime: events[0].timestamp,
       endTime: events[events.length - 1].timestamp,
@@ -91,27 +95,35 @@ describe('replayer', function () {
   });
 
   it('creates a replay iframe with the supported sandbox policy', async () => {
-    const sandbox = await page.evaluate(`
+    const sandbox = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.iframe.getAttribute('sandbox');
-    `);
+    `,
+    );
 
     expect(sandbox).toBe('allow-same-origin');
   });
 
   it('keeps UNSAFE_replayCanvas explicit by using an unprotected sandbox policy', async () => {
-    const sandbox = await page.evaluate(`
+    const sandbox = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events, { UNSAFE_replayCanvas: true });
       replayer.iframe.getAttribute('sandbox');
-    `);
+    `,
+    );
 
     expect(sandbox).toBe('allow-same-origin allow-scripts');
   });
 
   it('can rebuild the first full snapshot with the default sandbox policy', async () => {
-    const rebuiltSnapshotContent = await page.evaluate(`
+    const rebuiltSnapshotContent = await evaluateScript(
+      page,
+      `
       (async () => {
         const { Replayer, ReplayerEvents } = rrweb;
         const replayer = new Replayer(events);
@@ -139,7 +151,8 @@ describe('replayer', function () {
           bodyText: doc.body.textContent,
         };
       })();
-    `);
+    `,
+    );
 
     expect(rebuiltSnapshotContent).toEqual({
       sandbox: 'allow-same-origin',
@@ -153,7 +166,9 @@ describe('replayer', function () {
   });
 
   it('can rebuild the first full snapshot when UNSAFE_replayCanvas is enabled', async () => {
-    const rebuiltSnapshotContent = await page.evaluate(`
+    const rebuiltSnapshotContent = await evaluateScript(
+      page,
+      `
       (async () => {
         const { Replayer, ReplayerEvents } = rrweb;
         const replayer = new Replayer(events, { UNSAFE_replayCanvas: true });
@@ -180,7 +195,8 @@ describe('replayer', function () {
           bodyText: doc.body.textContent,
         };
       })();
-    `);
+    `,
+    );
 
     expect(rebuiltSnapshotContent).toEqual({
       htmlTag: 'html',
@@ -193,7 +209,9 @@ describe('replayer', function () {
   });
 
   it('can rebuild a UNSAFE_replayCanvas iframe after setConfig disables the option', async () => {
-    const rebuiltSnapshotContent = await page.evaluate(`
+    const rebuiltSnapshotContent = await evaluateScript(
+      page,
+      `
       (async () => {
         const { Replayer, ReplayerEvents } = rrweb;
         const replayer = new Replayer(events, { UNSAFE_replayCanvas: true });
@@ -220,7 +238,8 @@ describe('replayer', function () {
           bodyText: doc.body.textContent,
         };
       })();
-    `);
+    `,
+    );
 
     expect(rebuiltSnapshotContent).toEqual({
       sandbox: 'allow-same-origin allow-scripts',
@@ -232,90 +251,120 @@ describe('replayer', function () {
   });
 
   it('will start actions when play', async () => {
-    const actionLength = await page.evaluate(`
+    const actionLength = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.play();
       replayer['timer']['actions'].length;
-    `);
+    `,
+    );
     expect(actionLength).toEqual(events.length);
   });
 
   it('will clean actions when pause', async () => {
-    const actionLength = await page.evaluate(`
+    const actionLength = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.play();
       replayer.pause();
       replayer['timer']['actions'].length;
-    `);
+    `,
+    );
     expect(actionLength).toEqual(0);
   });
 
   it('can play at any time offset', async () => {
-    const actionLength = await page.evaluate(`
+    const actionLength = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.play(1500);
       replayer['timer']['actions'].length;
-    `);
+    `,
+    );
     expect(actionLength).toEqual(
       events.filter((e) => e.timestamp - events[0].timestamp >= 1500).length,
     );
   });
 
   it('can play a second time in the future', async () => {
-    const actionLength = await page.evaluate(`
+    const actionLength = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.play(500);
       replayer.play(1500);
       replayer['timer']['actions'].length;
-    `);
+    `,
+    );
     expect(actionLength).toEqual(
       events.filter((e) => e.timestamp - events[0].timestamp >= 1500).length,
     );
   });
 
   it('can play a second time to the past', async () => {
-    const actionLength = await page.evaluate(`
+    const actionLength = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.play(1500);
       replayer.play(500);
       replayer['timer']['actions'].length;
-    `);
+    `,
+    );
     expect(actionLength).toEqual(
       events.filter((e) => e.timestamp - events[0].timestamp >= 500).length,
     );
   });
 
   it('can pause at any time offset', async () => {
-    const actionLength = await page.evaluate(`
+    const actionLength = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(2500);
       replayer['timer']['actions'].length;
-    `);
-    const currentTime = await page.evaluate(`
+    `,
+    );
+    const currentTime = await evaluateScript(
+      page,
+      `
       replayer.getCurrentTime();
-    `);
-    const currentState = await page.evaluate(`
+    `,
+    );
+    const currentState = await evaluateScript(
+      page,
+      `
       replayer['service']['state']['value'];
-    `);
+    `,
+    );
     expect(actionLength).toEqual(0);
     expect(currentTime).toEqual(2500);
     expect(currentState).toEqual('paused');
   });
 
   it('can fast forward past StyleSheetRule changes on virtual elements', async () => {
-    await page.evaluate(`events = ${JSON.stringify(styleSheetRuleEvents)}`);
-    const actionLength = await page.evaluate(`
+    await evaluateScript(
+      page,
+      `events = ${JSON.stringify(styleSheetRuleEvents)}`,
+    );
+    const actionLength = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.play(1500);
       replayer['timer']['actions'].length;
-    `);
+    `,
+    );
 
     expect(actionLength).toEqual(
       styleSheetRuleEvents.filter(
@@ -327,8 +376,13 @@ describe('replayer', function () {
   });
 
   it('should apply fast forwarded StyleSheetRules that where added', async () => {
-    await page.evaluate(`events = ${JSON.stringify(styleSheetRuleEvents)}`);
-    const result = await page.evaluate(`
+    await evaluateScript(
+      page,
+      `events = ${JSON.stringify(styleSheetRuleEvents)}`,
+    );
+    const result = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(1500);
@@ -336,19 +390,26 @@ describe('replayer', function () {
         (sheet) => [...sheet.rules],
       ).flat();
       rules.some((x) => x.selectorText === '.css-added-at-1000-deleted-at-2500');
-    `);
+    `,
+    );
 
     expect(result).toEqual(true);
   });
 
   it('can handle removing style elements', async () => {
-    await page.evaluate(`events = ${JSON.stringify(stylesheetRemoveEvents)}`);
-    const actionLength = await page.evaluate(`
+    await evaluateScript(
+      page,
+      `events = ${JSON.stringify(stylesheetRemoveEvents)}`,
+    );
+    const actionLength = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.play(2500);
       replayer['timer']['actions'].length;
-    `);
+    `,
+    );
     expect(actionLength).toEqual(
       stylesheetRemoveEvents.filter(
         (e) => e.timestamp - stylesheetRemoveEvents[0].timestamp >= 2500,
@@ -359,13 +420,19 @@ describe('replayer', function () {
   });
 
   it('can handle remote stylesheets', async () => {
-    await page.evaluate(`events = ${JSON.stringify(remoteStyleSheetEvents)}`);
-    const actionLength = await page.evaluate(`
+    await evaluateScript(
+      page,
+      `events = ${JSON.stringify(remoteStyleSheetEvents)}`,
+    );
+    const actionLength = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.play(2500);
       replayer['timer']['actions'].length;
-    `);
+    `,
+    );
     expect(actionLength).toEqual(
       remoteStyleSheetEvents.filter(
         (e) => e.timestamp - remoteStyleSheetEvents[0].timestamp >= 2500,
@@ -376,50 +443,67 @@ describe('replayer', function () {
   });
 
   it('can fast forward selection events', async () => {
-    await page.evaluate(`events = ${JSON.stringify(selectionEvents)}`);
+    await evaluateScript(page, `events = ${JSON.stringify(selectionEvents)}`);
 
     /** check the first selection event */
-    let [startOffset, endOffset] = (await page.evaluate(`
+    let [startOffset, endOffset] = (await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(360);
       var range = replayer.iframe.contentDocument.getSelection().getRangeAt(0);
       [range.startOffset, range.endOffset];
-    `)) as [startOffset: number, endOffset: number];
+    `,
+    )) as [startOffset: number, endOffset: number];
 
     expect(startOffset).toEqual(5);
     expect(endOffset).toEqual(15);
 
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
 
     /** check the second selection event */
-    [startOffset, endOffset] = (await page.evaluate(`      
+    [startOffset, endOffset] = (await evaluateScript(
+      page,
+      `      
       replayer.pause(410);
       var range = replayer.iframe.contentDocument.getSelection().getRangeAt(0);
       [range.startOffset, range.endOffset];
-    `)) as [startOffset: number, endOffset: number];
+    `,
+    )) as [startOffset: number, endOffset: number];
 
     expect(startOffset).toEqual(11);
     expect(endOffset).toEqual(6);
   });
 
   it('can fast forward past StyleSheetRule deletion on virtual elements', async () => {
-    await page.evaluate(`events = ${JSON.stringify(styleSheetRuleEvents)}`);
+    await evaluateScript(
+      page,
+      `events = ${JSON.stringify(styleSheetRuleEvents)}`,
+    );
 
-    const actionLength = await page.evaluate(`
+    const actionLength = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(2600);
       replayer['timer']['actions'].length;
-    `);
+    `,
+    );
 
     await assertDomSnapshot(page);
   });
 
   it('should delete fast forwarded StyleSheetRules that where removed', async () => {
-    await page.evaluate(`events = ${JSON.stringify(styleSheetRuleEvents)}`);
-    const result = await page.evaluate(`
+    await evaluateScript(
+      page,
+      `events = ${JSON.stringify(styleSheetRuleEvents)}`,
+    );
+    const result = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(3000);
@@ -427,14 +511,20 @@ describe('replayer', function () {
         (sheet) => [...sheet.rules],
       ).flat();
       rules.some((x) => x.selectorText === '.css-added-at-1000-deleted-at-2500');
-    `);
+    `,
+    );
 
     expect(result).toEqual(false);
   });
 
   it("should overwrite all StyleSheetRules by replacing style element's textContent while fast-forwarding", async () => {
-    await page.evaluate(`events = ${JSON.stringify(styleSheetRuleEvents)}`);
-    const result = await page.evaluate(`
+    await evaluateScript(
+      page,
+      `events = ${JSON.stringify(styleSheetRuleEvents)}`,
+    );
+    const result = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(3500);
@@ -442,14 +532,20 @@ describe('replayer', function () {
         (sheet) => [...sheet.rules],
       ).flat();
       rules.some((x) => x.selectorText === '.css-added-at-200-overwritten-at-3000');
-    `);
+    `,
+    );
 
     expect(result).toEqual(false);
   });
 
   it('should apply fast-forwarded StyleSheetRules that came after stylesheet textContent overwrite', async () => {
-    await page.evaluate(`events = ${JSON.stringify(styleSheetRuleEvents)}`);
-    const result = await page.evaluate(`
+    await evaluateScript(
+      page,
+      `events = ${JSON.stringify(styleSheetRuleEvents)}`,
+    );
+    const result = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(3500);
@@ -460,14 +556,20 @@ describe('replayer', function () {
         !rules.some(
           (x) => x.selectorText === '.css-added-at-500-overwritten-at-3000',
         );
-    `);
+    `,
+    );
 
     expect(result).toEqual(true);
   });
 
   it('should overwrite all StyleSheetRules by appending a text node to stylesheet element while fast-forwarding', async () => {
-    await page.evaluate(`events = ${JSON.stringify(StyleSheetTextMutation)}`);
-    const result = await page.evaluate(`
+    await evaluateScript(
+      page,
+      `events = ${JSON.stringify(StyleSheetTextMutation)}`,
+    );
+    const result = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(1600);
@@ -475,13 +577,19 @@ describe('replayer', function () {
         (sheet) => [...sheet.rules],
       ).flat();
       rules.some((x) => x.selectorText === '.css-added-at-1000-overwritten-at-1500');
-    `);
+    `,
+    );
     expect(result).toEqual(false);
   });
 
   it('should apply fast-forwarded StyleSheetRules that came after appending text node to stylesheet element', async () => {
-    await page.evaluate(`events = ${JSON.stringify(StyleSheetTextMutation)}`);
-    const result = await page.evaluate(`
+    await evaluateScript(
+      page,
+      `events = ${JSON.stringify(StyleSheetTextMutation)}`,
+    );
+    const result = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(2100);
@@ -489,13 +597,19 @@ describe('replayer', function () {
         (sheet) => [...sheet.rules],
       ).flat();
       rules.some((x) => x.selectorText === '.css-added-at-2000-overwritten-at-2500');
-    `);
+    `,
+    );
     expect(result).toEqual(true);
   });
 
   it('should overwrite all StyleSheetRules by removing text node from stylesheet element while fast-forwarding', async () => {
-    await page.evaluate(`events = ${JSON.stringify(StyleSheetTextMutation)}`);
-    const result = await page.evaluate(`
+    await evaluateScript(
+      page,
+      `events = ${JSON.stringify(StyleSheetTextMutation)}`,
+    );
+    const result = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(2600);
@@ -503,13 +617,19 @@ describe('replayer', function () {
         (sheet) => [...sheet.rules],
       ).flat();
       rules.some((x) => x.selectorText === '.css-added-at-2000-overwritten-at-2500');
-    `);
+    `,
+    );
     expect(result).toEqual(false);
   });
 
   it('should apply fast-forwarded StyleSheetRules that came after removing text node from stylesheet element', async () => {
-    await page.evaluate(`events = ${JSON.stringify(StyleSheetTextMutation)}`);
-    const result = await page.evaluate(`
+    await evaluateScript(
+      page,
+      `events = ${JSON.stringify(StyleSheetTextMutation)}`,
+    );
+    const result = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(3100);
@@ -517,20 +637,24 @@ describe('replayer', function () {
         (sheet) => [...sheet.rules],
       ).flat();
       rules.some((x) => x.selectorText === '.css-added-at-3000');
-    `);
+    `,
+    );
     expect(result).toEqual(true);
   });
 
   it('can fast forward scroll events', async () => {
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       events = ${JSON.stringify(scrollEvents)};
       const { Replayer } = rrweb;
       var replayer = new Replayer(events,{showDebug:true});
       replayer.pause(550);
-    `);
+    `,
+    );
     // add the "#container" element at 500
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame();
+    const contentDocument = (await iframe!.contentFrame())!;
     expect(await contentDocument.$('#container')).not.toBeNull();
     expect(await contentDocument.$('#block')).not.toBeNull();
     expect(
@@ -541,10 +665,10 @@ describe('replayer', function () {
     ).toEqual(0);
 
     // restart the replayer
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
 
-    await page.evaluate('replayer.pause(1050);');
+    await evaluateScript(page, 'replayer.pause(1050);');
     // scroll the "#container" div' at 1000
     expect(
       await contentDocument.$eval(
@@ -553,9 +677,9 @@ describe('replayer', function () {
       ),
     ).toEqual(2500);
 
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(1550);');
+    await evaluateScript(page, 'replayer.pause(1550);');
     // scroll the document at 1500
     expect(
       await page.$eval(
@@ -565,9 +689,9 @@ describe('replayer', function () {
       ),
     ).toEqual(250);
 
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(2050);');
+    await evaluateScript(page, 'replayer.pause(2050);');
     // remove the "#container" element at 2000
     expect(await contentDocument.$('#container')).toBeNull();
     expect(await contentDocument.$('#block')).toBeNull();
@@ -581,15 +705,18 @@ describe('replayer', function () {
   });
 
   it('can fast forward scroll events w/ a parent node that affects a child nodes height', async () => {
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       events = ${JSON.stringify(scrollWithParentStylesEvents)};
       const { Replayer } = rrweb;
       var replayer = new Replayer(events,{showDebug:true});
       replayer.pause(550);
-    `);
+    `,
+    );
     // add the ".container" element at 500
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame();
+    const contentDocument = (await iframe!.contentFrame())!;
     expect(await contentDocument.$('.container')).not.toBeNull();
     expect(
       await contentDocument.$eval(
@@ -599,10 +726,10 @@ describe('replayer', function () {
     ).toEqual(0);
 
     // restart the replayer
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
 
-    await page.evaluate('replayer.pause(1050);');
+    await evaluateScript(page, 'replayer.pause(1050);');
     // scroll the ".container" div' at 1000
     expect(
       await contentDocument.$eval(
@@ -611,9 +738,9 @@ describe('replayer', function () {
       ),
     ).toEqual(800);
 
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(2050);');
+    await evaluateScript(page, 'replayer.pause(2050);');
     // remove the ".container" element at 2000
     expect(await contentDocument.$('.container')).toBeNull();
     expect(
@@ -626,14 +753,17 @@ describe('replayer', function () {
   });
 
   it('can fast forward input events', async () => {
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       events = ${JSON.stringify(inputEvents)};
       const { Replayer } = rrweb;
       var replayer = new Replayer(events,{showDebug:true});
       replayer.pause(1050);
-    `);
+    `,
+    );
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame();
+    const contentDocument = (await iframe!.contentFrame())!;
     expect(await contentDocument.$('select')).not.toBeNull();
     expect(
       await contentDocument.$eval(
@@ -643,10 +773,10 @@ describe('replayer', function () {
     ).toEqual('valueB'); // the default value
 
     // restart the replayer
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
 
-    await page.evaluate('replayer.pause(1550);');
+    await evaluateScript(page, 'replayer.pause(1550);');
     // the value get changed to 'valueA' at 1500
     expect(
       await contentDocument.$eval(
@@ -655,9 +785,9 @@ describe('replayer', function () {
       ),
     ).toEqual('valueA');
 
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(2050);');
+    await evaluateScript(page, 'replayer.pause(2050);');
     // the value get changed to 'valueC' at 2000
     expect(
       await contentDocument.$eval(
@@ -666,9 +796,9 @@ describe('replayer', function () {
       ),
     ).toEqual('valueC');
 
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(2550);');
+    await evaluateScript(page, 'replayer.pause(2550);');
     // add a new input element at 2500
     expect(
       await contentDocument.$eval(
@@ -677,9 +807,9 @@ describe('replayer', function () {
       ),
     ).toEqual('');
 
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(3050);');
+    await evaluateScript(page, 'replayer.pause(3050);');
     // set the value 'test input' for the input element at 3000
     expect(
       await contentDocument.$eval(
@@ -688,38 +818,41 @@ describe('replayer', function () {
       ),
     ).toEqual('test input');
 
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(3550);');
+    await evaluateScript(page, 'replayer.pause(3550);');
     // remove the select element at 3500
     expect(await contentDocument.$('select')).toBeNull();
 
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(4050);');
+    await evaluateScript(page, 'replayer.pause(4050);');
     // remove the input element at 4000
     expect(await contentDocument.$('input')).toBeNull();
   });
 
   it('can fast-forward mutation events containing nested iframe elements', async () => {
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       events = ${JSON.stringify(iframeEvents)};
       const { Replayer } = rrweb;
       var replayer = new Replayer(events,{showDebug:true});
       replayer.pause(250);
-    `);
+    `,
+    );
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame();
+    const contentDocument = (await iframe!.contentFrame())!;
     expect(await contentDocument.$('iframe')).toBeNull();
 
     // restart the replayer
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(550);'); // add 'iframe one' at 500
+    await evaluateScript(page, 'replayer.pause(550);'); // add 'iframe one' at 500
     expect(await contentDocument.$('iframe')).not.toBeNull();
-    let iframeOneDocument = await (await contentDocument.$(
+    let iframeOneDocument = (await (await contentDocument.$(
       'iframe',
-    ))!.contentFrame();
+    ))!.contentFrame())!;
     expect(iframeOneDocument).not.toBeNull();
     expect(await iframeOneDocument.$('noscript')).not.toBeNull();
     // make sure custom style rules are inserted rules
@@ -732,62 +865,62 @@ describe('replayer', function () {
     ).toEqual('none');
 
     // add 'iframe two' and 'iframe three' at 1000
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(1050);');
+    await evaluateScript(page, 'replayer.pause(1050);');
     // check the inserted style of iframe 'one' again
-    iframeOneDocument = await (await contentDocument.$(
+    iframeOneDocument = (await (await contentDocument.$(
       'iframe',
-    ))!.contentFrame();
+    ))!.contentFrame())!;
     expect((await iframeOneDocument.$$('style')).length).toBe(1);
 
     expect((await contentDocument.$$('iframe')).length).toEqual(2);
-    let iframeTwoDocument = await (
+    let iframeTwoDocument = (await (
       await contentDocument.$$('iframe')
-    )[1].contentFrame();
+    )[1].contentFrame())!;
     expect(iframeTwoDocument).not.toBeNull();
     expect((await iframeTwoDocument.$$('iframe')).length).toEqual(2);
     expect((await iframeTwoDocument.$$('style')).length).toBe(1);
-    const iframeThreeDocument = await (
+    const iframeThreeDocument = (await (
       await iframeTwoDocument.$$('iframe')
-    )[0].contentFrame();
-    let iframeFourDocument = await (
+    )[0].contentFrame())!;
+    let iframeFourDocument = (await (
       await iframeTwoDocument.$$('iframe')
-    )[1].contentFrame();
+    )[1].contentFrame())!;
     expect(iframeThreeDocument).not.toBeNull();
     expect((await iframeThreeDocument.$$('style')).length).toBe(1);
     expect(iframeFourDocument).not.toBeNull();
 
     // add 'iframe four' at 1500
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(1550);');
-    iframeTwoDocument = await (
+    await evaluateScript(page, 'replayer.pause(1550);');
+    iframeTwoDocument = (await (
       await contentDocument.$$('iframe')
-    )[1].contentFrame();
+    )[1].contentFrame())!;
     expect((await iframeTwoDocument.$$('style')).length).toBe(1);
-    iframeFourDocument = await (
+    iframeFourDocument = (await (
       await iframeTwoDocument.$$('iframe')
-    )[1].contentFrame();
+    )[1].contentFrame())!;
     expect(await iframeFourDocument.$('iframe')).toBeNull();
     expect((await iframeFourDocument.$$('style')).length).toBe(1);
     expect(await iframeFourDocument.title()).toEqual('iframe 4');
 
     // add 'iframe five' at 2000
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(2050);');
-    iframeTwoDocument = await (
+    await evaluateScript(page, 'replayer.pause(2050);');
+    iframeTwoDocument = (await (
       await contentDocument.$$('iframe')
-    )[1].contentFrame();
-    iframeFourDocument = await (
+    )[1].contentFrame())!;
+    iframeFourDocument = (await (
       await iframeTwoDocument.$$('iframe')
-    )[1].contentFrame();
+    )[1].contentFrame())!;
     expect((await iframeFourDocument.$$('style')).length).toBe(1);
     expect(await iframeFourDocument.$('iframe')).not.toBeNull();
-    const iframeFiveDocument = await (await iframeFourDocument.$(
+    const iframeFiveDocument = (await (await iframeFourDocument.$(
       'iframe',
-    ))!.contentFrame();
+    ))!.contentFrame())!;
     expect(iframeFiveDocument).not.toBeNull();
     expect((await iframeFiveDocument.$$('style')).length).toBe(1);
     expect(await iframeFiveDocument.$('noscript')).not.toBeNull();
@@ -799,15 +932,15 @@ describe('replayer', function () {
     ).toEqual('none');
 
     // remove the html element of 'iframe four' at 2500
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(2550);');
-    iframeTwoDocument = await (
+    await evaluateScript(page, 'replayer.pause(2550);');
+    iframeTwoDocument = (await (
       await contentDocument.$$('iframe')
-    )[1].contentFrame();
-    iframeFourDocument = await (
+    )[1].contentFrame())!;
+    iframeFourDocument = (await (
       await iframeTwoDocument.$$('iframe')
-    )[1].contentFrame();
+    )[1].contentFrame())!;
     // the html element should be removed
     expect(await iframeFourDocument.$('html')).toBeNull();
     // the doctype should still exist
@@ -820,15 +953,18 @@ describe('replayer', function () {
   });
 
   it('can fast-forward mutation events containing nested shadow doms', async () => {
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       events = ${JSON.stringify(shadowDomEvents)};
       const { Replayer } = rrweb;
       var replayer = new Replayer(events,{showDebug:true});
       replayer.pause(550);
-    `);
+    `,
+    );
     // add shadow dom 'one' at 500
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame();
+    const contentDocument = (await iframe!.contentFrame())!;
     expect(
       await contentDocument.$eval('div', (element) => element.shadowRoot),
     ).not.toBeNull();
@@ -842,9 +978,9 @@ describe('replayer', function () {
     ).toEqual('shadow dom one');
 
     // add shadow dom 'two' at 1000
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(1050);');
+    await evaluateScript(page, 'replayer.pause(1050);');
     expect(
       await contentDocument.evaluate(
         () =>
@@ -865,17 +1001,20 @@ describe('replayer', function () {
   });
 
   it('can fast-forward mutation events containing painted canvas in iframe', async () => {
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       events = ${JSON.stringify(canvasInIframe)};
       const { Replayer } = rrweb;
       var replayer = new Replayer(events,{showDebug:true});
       replayer.pause(550);            
-    `);
+    `,
+    );
     const replayerIframe = await page.$('iframe');
-    const contentDocument = await replayerIframe!.contentFrame();
+    const contentDocument = (await replayerIframe!.contentFrame())!;
     const iframe = await contentDocument.$('iframe');
     expect(iframe).not.toBeNull();
-    const docInIFrame = await iframe?.contentFrame();
+    const docInIFrame = (await iframe?.contentFrame())!;
     expect(docInIFrame).not.toBeNull();
     const canvasElements = await docInIFrame!.$$('canvas');
     // The first canvas is a blank one and the second is a painted one.
@@ -890,14 +1029,17 @@ describe('replayer', function () {
   });
 
   it('can stream events in live mode', async () => {
-    const status = await page.evaluate(`
+    const status = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events, {
         liveMode: true
       });
       replayer.startLive();
       replayer.service.state.value;
-    `);
+    `,
+    );
     expect(status).toEqual('live');
   });
 
@@ -934,58 +1076,70 @@ describe('replayer', function () {
   });
 
   it('replays same timestamp events in correct order', async () => {
-    await page.evaluate(`events = ${JSON.stringify(orderingEvents)}`);
-    await page.evaluate(`
+    await evaluateScript(page, `events = ${JSON.stringify(orderingEvents)}`);
+    await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.play();
-    `);
+    `,
+    );
     await waitForTimeout(50);
 
     await assertDomSnapshot(page);
   });
 
   it('replays same timestamp events in correct order (with addAction)', async () => {
-    await page.evaluate(`events = ${JSON.stringify(orderingEvents)}`);
-    await page.evaluate(`
+    await evaluateScript(page, `events = ${JSON.stringify(orderingEvents)}`);
+    await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events.slice(0, events.length-2));
       replayer.play();
       replayer.addEvent(events[events.length-2]);
       replayer.addEvent(events[events.length-1]);
-    `);
+    `,
+    );
     await waitForTimeout(50);
 
     await assertDomSnapshot(page);
   });
 
   it('should destroy the replayer after calling destroy()', async () => {
-    await page.evaluate(`events = ${JSON.stringify(events)}`);
-    await page.evaluate(`
+    await evaluateScript(page, `events = ${JSON.stringify(events)}`);
+    await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       let replayer = new Replayer(events);
       replayer.play();      
-    `);
+    `,
+    );
 
     const replayerWrapperClassName = 'replayer-wrapper';
     let wrapper = await page.$(`.${replayerWrapperClassName}`);
     expect(wrapper).not.toBeNull();
 
-    await page.evaluate(`replayer.destroy(); replayer = null;`);
+    await evaluateScript(page, `replayer.destroy(); replayer = null;`);
     wrapper = await page.$(`.${replayerWrapperClassName}`);
     expect(wrapper).toBeNull();
   });
 
   it('can replay adopted stylesheet events', async () => {
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       events = ${JSON.stringify(adoptedStyleSheet)};
       const { Replayer } = rrweb;
       var replayer = new Replayer(events,{showDebug:true});
       replayer.play();
-    `);
+    `,
+    );
     await waitForTimeout(600);
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame();
+    const contentDocument = (await iframe!.contentFrame())!;
     const colorRGBMap = {
       yellow: 'rgb(255, 255, 0)',
       red: 'rgb(255, 0, 0)',
@@ -1039,14 +1193,16 @@ describe('replayer', function () {
     await checkCorrectness();
 
     // To test the correctness of replaying adopted stylesheet events in the fast-forward mode.
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(600);');
+    await evaluateScript(page, 'replayer.pause(600);');
     await checkCorrectness();
   });
 
   it('can replay modification events for adoptedStyleSheet', async () => {
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
     events = ${JSON.stringify(adoptedStyleSheetModification)};
     const { Replayer } = rrweb;
     var replayer = new Replayer(events,{showDebug:true});
@@ -1065,10 +1221,11 @@ describe('replayer', function () {
         };
         checkTime();
       });
-    }`);
+    }`,
+    );
 
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame();
+    const contentDocument = (await iframe!.contentFrame())!;
 
     // At 250ms, the adopted stylesheet is still empty.
     const check250ms = async () => {
@@ -1183,54 +1340,57 @@ describe('replayer', function () {
       ).toBeTruthy();
     };
 
-    await page.evaluate(`playTill(250)`);
+    await evaluateScript(page, `playTill(250)`);
     await check250ms();
 
-    await page.evaluate(`playTill(300)`);
+    await evaluateScript(page, `playTill(300)`);
     await check300ms();
 
-    await page.evaluate(`playTill(400)`);
+    await evaluateScript(page, `playTill(400)`);
     await check400ms();
 
-    await page.evaluate(`playTill(500)`);
+    await evaluateScript(page, `playTill(500)`);
     await check500ms();
 
-    await page.evaluate(`playTill(600)`);
+    await evaluateScript(page, `playTill(600)`);
     await check600ms();
 
     // To test the correctness of replaying adopted stylesheet mutation events in the fast-forward mode.
-    await page.evaluate('replayer.play(0);');
+    await evaluateScript(page, 'replayer.play(0);');
     await waitForRAF(page);
-    await page.evaluate('replayer.pause(280);');
+    await evaluateScript(page, 'replayer.pause(280);');
     await check250ms();
 
-    await page.evaluate('replayer.pause(330);');
+    await evaluateScript(page, 'replayer.pause(330);');
     await check300ms();
 
-    await page.evaluate('replayer.pause(430);');
+    await evaluateScript(page, 'replayer.pause(430);');
     await check400ms();
 
-    await page.evaluate('replayer.pause(530);');
+    await evaluateScript(page, 'replayer.pause(530);');
     await check500ms();
 
-    await page.evaluate('replayer.pause(630);');
+    await evaluateScript(page, 'replayer.pause(630);');
     await check600ms();
   });
 
   it('can clear adopted stylesheets with empty replaceSync', async () => {
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       events = ${JSON.stringify(emptyReplaceSyncEvents)};
 
       const { Replayer } = rrweb;
       var replayer = new Replayer(events, { showDebug: true });
       replayer.pause(0);
-    `);
+    `,
+    );
 
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame();
+    const contentDocument = (await iframe!.contentFrame())!;
 
     // At 250ms, stylesheet should have rules
-    await page.evaluate('replayer.pause(250);');
+    await evaluateScript(page, 'replayer.pause(250);');
     expect(
       await contentDocument.evaluate(
         () =>
@@ -1240,7 +1400,7 @@ describe('replayer', function () {
     ).toBeTruthy();
 
     // At 350ms, stylesheet should be empty after replaceSync('')
-    await page.evaluate('replayer.pause(350);');
+    await evaluateScript(page, 'replayer.pause(350);');
     expect(
       await contentDocument.evaluate(
         () =>
@@ -1251,18 +1411,21 @@ describe('replayer', function () {
   });
 
   it('can clear adopted stylesheets with empty replace', async () => {
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
     events = ${JSON.stringify(emptyReplaceEvents)};
     const { Replayer } = rrweb;
     var replayer = new Replayer(events, { showDebug: true });
     replayer.pause(0);
-    `);
+    `,
+    );
 
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame();
+    const contentDocument = (await iframe!.contentFrame())!;
 
     // At 250ms, stylesheet should have rules
-    await page.evaluate('replayer.pause(250);');
+    await evaluateScript(page, 'replayer.pause(250);');
     expect(
       await contentDocument.evaluate(
         () =>
@@ -1272,7 +1435,7 @@ describe('replayer', function () {
     ).toBeTruthy();
 
     // At 350ms, stylesheet should be empty after replace('')
-    await page.evaluate('replayer.pause(350);');
+    await evaluateScript(page, 'replayer.pause(350);');
     await contentDocument.waitForFunction(
       () =>
         document.adoptedStyleSheets.length === 1 &&
@@ -1281,14 +1444,19 @@ describe('replayer', function () {
   });
 
   it('can replay StyleDeclaration events on nested CSS rules inside @media', async () => {
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       events = ${JSON.stringify(nestedStyleDeclarationEvents)};
       const { Replayer } = rrweb;
       var replayer = new Replayer(events, { showDebug: true });
       replayer.pause(0);
-    `);
+    `,
+    );
     // At 250ms, setProperty on [0, 0] should change background-color to red
-    const bgColorAfterSet = await page.evaluate(`
+    const bgColorAfterSet = await evaluateScript(
+      page,
+      `
       replayer.pause(250);
       const doc1 = replayer.iframe.contentDocument;
       const styleElement1 = doc1.querySelector('head style');
@@ -1298,11 +1466,14 @@ describe('replayer', function () {
       if (!mediaRule1 || !mediaRule1.cssRules) 'no media rule';
       const nestedRule1 = mediaRule1.cssRules[0];
       nestedRule1?.style?.backgroundColor || 'no bg color';
-    `);
+    `,
+    );
     expect(bgColorAfterSet).toBe('red');
 
     // At 350ms, setProperty on [0, 1] should add font-weight: bold
-    const fontWeightAfterSet = await page.evaluate(`
+    const fontWeightAfterSet = await evaluateScript(
+      page,
+      `
       replayer.pause(350);
       const doc2 = replayer.iframe.contentDocument;
       const styleElement2 = doc2.querySelector('head style');
@@ -1311,11 +1482,14 @@ describe('replayer', function () {
       const mediaRule2 = sheet2.cssRules[0];
       const secondRule2 = mediaRule2?.cssRules?.[1];
       secondRule2?.style?.fontWeight || 'no font weight';
-    `);
+    `,
+    );
     expect(fontWeightAfterSet).toBe('bold');
 
     // At 450ms, removeProperty on [0, 0] should remove width
-    const widthAfterRemove = await page.evaluate(`
+    const widthAfterRemove = await evaluateScript(
+      page,
+      `
       replayer.pause(450);
       const doc3 = replayer.iframe.contentDocument;
       const styleElement3 = doc3.querySelector('head style');
@@ -1324,11 +1498,14 @@ describe('replayer', function () {
       const mediaRule3 = sheet3.cssRules[0];
       const nestedRule3 = mediaRule3?.cssRules?.[0];
       nestedRule3?.style?.width || '';
-    `);
+    `,
+    );
     expect(widthAfterRemove).toBe('');
 
     // At 550ms, setProperty on deeply nested [1, 0, 0] should change background-color to purple
-    const deepBgColorAfterSet = await page.evaluate(`
+    const deepBgColorAfterSet = await evaluateScript(
+      page,
+      `
       replayer.pause(550);
       const doc4 = replayer.iframe.contentDocument;
       const styleElement4 = doc4.querySelector('head style');
@@ -1338,11 +1515,14 @@ describe('replayer', function () {
       const mediaRule4 = supportsRule4?.cssRules?.[0];
       const deepRule4 = mediaRule4?.cssRules?.[0];
       deepRule4?.style?.backgroundColor || 'no bg color';
-    `);
+    `,
+    );
     expect(deepBgColorAfterSet).toBe('purple');
 
     // At 650ms, removeProperty on [1, 0, 0] should remove background-color
-    const deepBgColorAfterRemove = await page.evaluate(`
+    const deepBgColorAfterRemove = await evaluateScript(
+      page,
+      `
       replayer.pause(650);
       const doc5 = replayer.iframe.contentDocument;
       const styleElement5 = doc5.querySelector('head style');
@@ -1352,7 +1532,8 @@ describe('replayer', function () {
       const mediaRule5 = supportsRule5?.cssRules?.[0];
       const deepRule5 = mediaRule5?.cssRules?.[0];
       deepRule5?.style?.backgroundColor || '';
-    `);
+    `,
+    );
     expect(deepBgColorAfterRemove).toBe('');
   });
 
@@ -1368,12 +1549,15 @@ describe('replayer', function () {
      *
      * The replayer should silently skip these instead of crashing.
      */
-    await page.evaluate(
+    await evaluateScript(
+      page,
       `events = ${JSON.stringify(styleDeclarationMissingRuleEvents)}`,
     );
 
     // Should not throw any errors
-    const result = await page.evaluate(`
+    const result = await evaluateScript(
+      page,
+      `
       try {
         const { Replayer } = rrweb;
         const replayer = new Replayer(events, { showDebug: true });
@@ -1382,11 +1566,14 @@ describe('replayer', function () {
       } catch (e) {
         'error: ' + e.message;
       }
-    `);
+    `,
+    );
     expect(result).toBe('success');
 
     // Verify the existing rule still works (wasn't corrupted)
-    const existingRuleColor = await page.evaluate(`
+    const existingRuleColor = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(500);
@@ -1395,23 +1582,28 @@ describe('replayer', function () {
       const sheet = style?.sheet;
       const rule = sheet?.cssRules?.[0];
       rule?.style?.color || 'no color';
-    `);
+    `,
+    );
     expect(existingRuleColor).toBe('blue');
   });
 
   it('should replay document replacement events without warnings or errors', async () => {
-    await page.evaluate(
+    await evaluateScript(
+      page,
       `events = ${JSON.stringify(documentReplacementEvents)}`,
     );
     const warningThrown = vi.fn();
     page.on('console', warningThrown);
     const errorThrown = vi.fn();
     page.on('pageerror', errorThrown);
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.play(500);
-    `);
+    `,
+    );
     await waitForRAF(page);
 
     // No warnings should be logged.
@@ -1421,18 +1613,24 @@ describe('replayer', function () {
   });
 
   it('should remove outdated hover styles in iframes and shadow doms', async () => {
-    await page.evaluate(`events = ${JSON.stringify(hoverInIframeShadowDom)}`);
+    await evaluateScript(
+      page,
+      `events = ${JSON.stringify(hoverInIframeShadowDom)}`,
+    );
 
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(550);
-    `);
+    `,
+    );
     const replayerIframe = await page.$('iframe');
-    const contentDocument = await replayerIframe!.contentFrame();
+    const contentDocument = (await replayerIframe!.contentFrame())!;
     const iframe = await contentDocument.$('iframe');
     expect(iframe).not.toBeNull();
-    const docInIFrame = await iframe?.contentFrame();
+    const docInIFrame = (await iframe?.contentFrame())!;
     expect(docInIFrame).not.toBeNull();
 
     // hover element in iframe at 500ms
@@ -1450,7 +1648,7 @@ describe('replayer', function () {
     ).toBe('');
 
     // hover element in shadow dom at 1000ms
-    await page.evaluate('replayer.pause(1050);');
+    await evaluateScript(page, 'replayer.pause(1050);');
     // :hover style should be removed from iframe
     expect(
       await docInIFrame?.evaluate(
@@ -1465,7 +1663,7 @@ describe('replayer', function () {
     ).toBe(':hover');
 
     // hover element in iframe at 1500ms again
-    await page.evaluate('replayer.pause(1550);');
+    await evaluateScript(page, 'replayer.pause(1550);');
     // hover style should be removed from shadow dom
     expect(
       await docInIFrame?.evaluate(() => {
@@ -1481,39 +1679,50 @@ describe('replayer', function () {
   });
 
   it('should replay styles with :define pseudo-class', async () => {
-    await page.evaluate(`events = ${JSON.stringify(customElementDefineClass)}`);
+    await evaluateScript(
+      page,
+      `events = ${JSON.stringify(customElementDefineClass)}`,
+    );
 
-    const displayValue = await page.evaluate(`
+    const displayValue = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(200);
       const customElement = replayer.iframe.contentDocument.querySelector('custom-element');
       window.getComputedStyle(customElement).display;
-    `);
+    `,
+    );
     // If the custom element is not defined, the display value will be 'none'.
     // If the custom element is defined, the display value will be 'block'.
     expect(displayValue).toEqual('block');
   });
 
   it('can deal with legacy duplicate/conflicting values on textareas', async () => {
-    await page.evaluate(`events = ${JSON.stringify(badTextareaEvents)}`);
+    await evaluateScript(page, `events = ${JSON.stringify(badTextareaEvents)}`);
 
-    const displayValue = await page.evaluate(`
+    const displayValue = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(100);
       const textarea = replayer.iframe.contentDocument.querySelector('textarea');
       textarea.value;
-    `);
+    `,
+    );
     // If the custom element is not defined, the display value will be 'none'.
     // If the custom element is defined, the display value will be 'block'.
     expect(displayValue).toEqual('this value is used for replay');
   });
 
   it('can deal with duplicate/conflicting values on style elements', async () => {
-    await page.evaluate(`events = ${JSON.stringify(badStyleEvents)}`);
+    await evaluateScript(page, `events = ${JSON.stringify(badStyleEvents)}`);
 
-    const changedColors = await page.evaluate(`
+    const changedColors = await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events);
       replayer.pause(1000);
@@ -1526,7 +1735,8 @@ describe('replayer', function () {
           replayer.iframe.contentDocument.querySelector('#two'),
         ).color,
       ];
-`);
+`,
+    );
     const newColor = 'rgb(255, 255, 0)'; // yellow
     expect(changedColors).toEqual([newColor, newColor]);
   });

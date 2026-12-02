@@ -3,7 +3,7 @@
 import * as path from 'path';
 import { EventEmitter } from 'node:events';
 import inquirer from 'inquirer';
-import puppeteer from 'puppeteer';
+import { chromium } from 'playwright';
 import { fileURLToPath } from 'url';
 
 import { startServer, getServerURL } from './utils.js';
@@ -109,9 +109,26 @@ async function startReplay(page, serverURL, recordedPage) {
   });
 }
 
+async function openPage(contextOptions) {
+  const browser = await chromium.launch({
+    channel: 'chromium',
+    headless: false,
+    args: [
+      '--start-maximized',
+      ...(devtools ? ['--auto-open-devtools-for-tabs'] : []),
+    ],
+  });
+  const context = await browser.newContext({
+    viewport: { width: 1600, height: 900 },
+    ignoreHTTPSErrors: true,
+    ...contextOptions,
+  });
+  return { browser, page: await context.newPage() };
+}
+
 async function resizeWindow(page, top, left, width, height) {
-  const session = await page.createCDPSession();
-  await page.setViewport({ height, width });
+  const session = await page.context().newCDPSession(page);
+  await page.setViewportSize({ height, width });
   const { windowId } = await session.send('Browser.getWindowForTarget');
   await session.send('Browser.setWindowBounds', {
     bounds: { top, left, height, width },
@@ -159,47 +176,17 @@ void (async () => {
   async function record(url) {
     if (url === '') url = defaultURL;
 
-    const replayingBrowser = await puppeteer.launch({
-      headless: false,
-      devtools,
-      defaultViewport: {
-        width: 1600,
-        height: 900,
-      },
-      args: [
-        '--start-maximized',
-        '--ignore-certificate-errors',
-        '--no-sandbox',
-      ],
-    });
-
-    const replayerPage = (await replayingBrowser.pages())[0];
+    const { browser: replayingBrowser, page: replayerPage } = await openPage();
     await replayerPage.goto('about:blank');
 
     await replayerPage.addStyleTag({
       path: path.resolve(__dirname, '../dist/style.css'),
     });
 
-    const recordingBrowser = await puppeteer.launch({
-      headless: false,
-      devtools,
-      defaultViewport: {
-        width: 1600,
-        height: 900,
-      },
-      args: [
-        '--start-maximized',
-        '--ignore-certificate-errors',
-        '--no-sandbox',
-      ],
+    // Bypassing the content security policy lets us insert rrweb as a script tag.
+    const { browser: recordingBrowser, page: recordedPage } = await openPage({
+      bypassCSP: true,
     });
-
-    const recordedPage = (await recordingBrowser.pages())[0];
-    if (!recordedPage) {
-      throw new Error('No recorded page found');
-    }
-    // disables content security policy which enables us to insert rrweb as a script tag
-    await recordedPage.setBypassCSP(true);
 
     replayerPage.on('console', (msg) =>
       console.log('REPLAY PAGE LOG:', msg.text()),
@@ -233,12 +220,7 @@ void (async () => {
     if (!replayerPage) throw new Error('No replayer page found');
 
     emitter.once('done', async () => {
-      const pages = [
-        ...(await recordingBrowser.pages()),
-        ...(await replayingBrowser.pages()),
-      ];
       await server.close();
-      await Promise.all(pages.map((page) => page.close()));
       await recordingBrowser.close();
       await replayingBrowser.close();
     });

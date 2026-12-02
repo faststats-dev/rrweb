@@ -1,13 +1,13 @@
 import * as path from 'path';
 import { vi } from 'vitest';
-import { launchPuppeteer } from '../utils';
+import { evaluateScript, launchBrowser } from '../utils';
 import { toMatchImageSnapshot } from 'jest-image-snapshot';
-import type * as puppeteer from 'puppeteer';
+import type { BrowserContext, Page } from 'playwright';
 import events from '../events/webgl';
 
 interface ISuite {
-  browser: puppeteer.Browser;
-  page: puppeteer.Page;
+  browser: BrowserContext;
+  page: Page;
 }
 
 expect.extend({ toMatchImageSnapshot });
@@ -19,7 +19,7 @@ describe('replayer', function () {
   let page: ISuite['page'];
 
   beforeAll(async () => {
-    browser = await launchPuppeteer();
+    browser = await launchBrowser();
   });
 
   beforeEach(async () => {
@@ -33,7 +33,7 @@ describe('replayer', function () {
     await page.addScriptTag({
       path: path.resolve(__dirname, '../../dist/rrweb.umd.cjs'),
     });
-    await page.evaluate(`let events = ${JSON.stringify(events)}`);
+    await evaluateScript(page, `let events = ${JSON.stringify(events)}`);
 
     page.on('console', (msg) => console.log('PAGE LOG:', msg.text()));
   });
@@ -48,13 +48,16 @@ describe('replayer', function () {
 
   describe('webgl', () => {
     it('should output simple webgl object', async () => {
-      await page.evaluate(`
+      await evaluateScript(
+        page,
+        `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events, {
         UNSAFE_replayCanvas: true,
       });
       replayer.play(2500);
-    `);
+    `,
+      );
 
       const image = Buffer.from(await page.screenshot());
       expect(image).toMatchImageSnapshot();
