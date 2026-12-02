@@ -142,11 +142,6 @@ export abstract class BaseRRNode implements IRRNode {
   public readonly nodeName!: string;
   public readonly RRNodeType!: RRNodeType;
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any
-  constructor(..._args: any[]) {
-    //
-  }
-
   public get childNodes(): IRRNode[] {
     const childNodes: IRRNode[] = [];
     let childIterator: IRRNode | null = this.firstChild;
@@ -202,9 +197,8 @@ export class BaseRRDocument extends BaseRRNode implements IRRDocument {
   public readonly RRNodeType = RRNodeType.Document;
   public textContent: string | null = null;
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  constructor(...args: any[]) {
-    super(args);
+  constructor() {
+    super();
     this.ownerDocument = this;
   }
 
@@ -662,16 +656,14 @@ export class ClassList {
   add = (...classNames: string[]) => {
     for (const item of classNames) {
       const className = String(item);
-      if (this.classes.indexOf(className) >= 0) continue;
+      if (this.classes.includes(className)) continue;
       this.classes.push(className);
     }
     this.onChange && this.onChange(this.classes.join(' '));
   };
 
   remove = (...classNames: string[]) => {
-    this.classes = this.classes.filter(
-      (item) => classNames.indexOf(item) === -1,
-    );
+    this.classes = this.classes.filter((item) => !classNames.includes(item));
     this.onChange && this.onChange(this.classes.join(' '));
   };
 }

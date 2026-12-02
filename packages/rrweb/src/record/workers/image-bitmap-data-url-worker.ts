@@ -29,21 +29,16 @@ async function getTransparentBlobFor(
   dataURLOptions: DataURLOptions,
 ): Promise<string> {
   const id = `${width}-${height}`;
-  if ('OffscreenCanvas' in globalThis) {
-    if (transparentBlobMap.has(id)) return transparentBlobMap.get(id)!;
-    const offscreen = new OffscreenCanvas(width, height);
-    offscreen.getContext('2d'); // creates rendering context for `converToBlob`
-    const blob = await offscreen.convertToBlob(dataURLOptions); // takes a while
-    const arrayBuffer = await blob.arrayBuffer();
-    const base64 = encode(arrayBuffer); // cpu intensive
-    transparentBlobMap.set(id, base64);
-    return base64;
-  } else {
-    return '';
-  }
+  if (transparentBlobMap.has(id)) return transparentBlobMap.get(id)!;
+  const offscreen = new OffscreenCanvas(width, height);
+  offscreen.getContext('2d'); // creates rendering context for `converToBlob`
+  const blob = await offscreen.convertToBlob(dataURLOptions); // takes a while
+  const arrayBuffer = await blob.arrayBuffer();
+  const base64 = encode(arrayBuffer); // cpu intensive
+  transparentBlobMap.set(id, base64);
+  return base64;
 }
 
-// `as any` because: https://github.com/Microsoft/TypeScript/issues/20595
 const worker: ImageBitmapDataURLResponseWorker = self;
 
 // eslint-disable-next-line @typescript-eslint/no-misused-promises

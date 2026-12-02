@@ -55,7 +55,7 @@ export let _mirror: DeprecatedMirror = {
     console.error(DEPARTED_MIRROR_ACCESS_WARNING);
   },
 };
-if (typeof window !== 'undefined' && window.Proxy && window.Reflect) {
+if (typeof window !== 'undefined') {
   _mirror = new Proxy(_mirror, {
     get(target, prop, receiver) {
       if (prop === 'map') {
@@ -131,22 +131,8 @@ export function hookSetter<T>(
 export function getWindowScroll(win: Window) {
   const doc = win.document;
   return {
-    left: doc.scrollingElement
-      ? doc.scrollingElement.scrollLeft
-      : win.pageXOffset !== undefined
-        ? win.pageXOffset
-        : doc.documentElement.scrollLeft ||
-          (doc?.body && dom.parentElement(doc.body)?.scrollLeft) ||
-          doc?.body?.scrollLeft ||
-          0,
-    top: doc.scrollingElement
-      ? doc.scrollingElement.scrollTop
-      : win.pageYOffset !== undefined
-        ? win.pageYOffset
-        : doc?.documentElement.scrollTop ||
-          (doc?.body && dom.parentElement(doc.body)?.scrollTop) ||
-          doc?.body?.scrollTop ||
-          0,
+    left: doc.scrollingElement?.scrollLeft ?? win.scrollX,
+    top: doc.scrollingElement?.scrollTop ?? win.scrollY,
   };
 }
 
@@ -221,10 +207,6 @@ export function isBlocked(
     if (checkAncestors && el.closest(blockSelector) !== null) return true;
   }
   return false;
-}
-
-export function isSerialized(n: Node, mirror: Mirror): boolean {
-  return mirror.getId(n) !== -1;
 }
 
 export function isIgnored(
@@ -343,19 +325,6 @@ export function isSerializedIframe<TNode extends Node | RRNode>(
   mirror: IMirror<TNode>,
 ): boolean {
   return Boolean(n.nodeName === 'IFRAME' && mirror.getMeta(n));
-}
-
-export function isSerializedStylesheet<TNode extends Node | RRNode>(
-  n: TNode,
-  mirror: IMirror<TNode>,
-): boolean {
-  return Boolean(
-    n.nodeName === 'LINK' &&
-    n.nodeType === n.ELEMENT_NODE &&
-    (n as HTMLElement).getAttribute &&
-    (n as HTMLElement).getAttribute('rel') === 'stylesheet' &&
-    mirror.getMeta(n),
-  );
 }
 
 export function getBaseDimension(
@@ -508,14 +477,10 @@ export class StyleSheetMirror {
  * Get the direct shadow host of a node in shadow dom. Returns null if it is not in a shadow dom.
  */
 export function getShadowHost(n: Node): Element | null {
-  let shadowHost: Element | null = null;
-  if (
-    'getRootNode' in n &&
-    dom.getRootNode(n)?.nodeType === Node.DOCUMENT_FRAGMENT_NODE &&
-    dom.host(dom.getRootNode(n) as ShadowRoot)
-  )
-    shadowHost = dom.host(dom.getRootNode(n) as ShadowRoot);
-  return shadowHost;
+  if (!('getRootNode' in n)) return null;
+  const root = dom.getRootNode(n);
+  if (root?.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return null;
+  return dom.host(root as ShadowRoot) || null;
 }
 
 /**

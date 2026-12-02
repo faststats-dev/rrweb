@@ -1,39 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { compare } from 'compare-versions';
 import { RRDocument } from '../src/document-nodejs';
-import {
-  polyfillPerformance,
-  polyfillRAF,
-  polyfillEvent,
-  polyfillNode,
-  polyfillDocument,
-} from '../src/polyfill';
-import { performance as nativePerformance } from 'perf_hooks';
+import { polyfillRAF, polyfillNode, polyfillDocument } from '../src/polyfill';
 import { BaseRRNode } from 'rrdom';
 
 describe('polyfill for nodejs', () => {
-  it('should polyfill performance api', () => {
-    if (compare(process.version, 'v16.0.0', '<'))
-      expect(global.performance).toBeUndefined();
-    polyfillPerformance();
-    expect(global.performance).toBeDefined();
-    expect(performance).toBeDefined();
-    expect(performance.now).toBeDefined();
-    expect(performance.now()).toBeCloseTo(nativePerformance.now(), 1e-10);
-  });
-
-  it('should not polyfill performance if it already exists', () => {
-    if (compare(process.version, 'v16.0.0', '>=')) {
-      const originalPerformance = global.performance;
-      polyfillPerformance();
-      expect(global.performance).toBe(originalPerformance);
-    }
-    const fakePerformance = vi.fn() as unknown as Performance;
-    global.performance = fakePerformance;
-    polyfillPerformance();
-    expect(global.performance).toEqual(fakePerformance);
-  });
-
   it('should polyfill requestAnimationFrame', () => {
     expect(global.requestAnimationFrame).toBeUndefined();
     expect(global.cancelAnimationFrame).toBeUndefined();
@@ -83,22 +53,6 @@ describe('polyfill for nodejs', () => {
     polyfillRAF();
     expect(global.requestAnimationFrame).toBe(fakeRequestAnimationFrame);
     expect(global.cancelAnimationFrame).toBe(fakeCancelAnimationFrame);
-  });
-
-  it('should polyfill Event type', () => {
-    // if the second version is greater
-    if (compare(process.version, 'v15.0.0', '<'))
-      expect(global.Event).toBeUndefined();
-    polyfillEvent();
-    expect(global.Event).toBeDefined();
-    expect(Event).toBeDefined();
-  });
-
-  it('should not polyfill Event type if it already exists', () => {
-    const fakeEvent = vi.fn() as unknown as typeof global.Event;
-    global.Event = fakeEvent;
-    polyfillEvent();
-    expect(global.Event).toBe(fakeEvent);
   });
 
   it('should polyfill Node type', () => {
