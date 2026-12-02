@@ -5,7 +5,6 @@ import {
   getInputType,
   toLowerCase,
 } from 'rrweb-snapshot';
-import type { FontFaceSet } from 'css-font-loading-module';
 import {
   throttle,
   on,
