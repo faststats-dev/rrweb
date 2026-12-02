@@ -3,7 +3,7 @@ import * as path from 'path';
 import type { BrowserContext, Page } from 'playwright';
 import { vi } from 'vitest';
 import 'construct-style-sheets-polyfill';
-import type { annotationData } from '@faststats-internal/types';
+import type { annotationData } from '@faststats-internal/rrweb-types';
 import type { recordOptions } from '../src/types';
 import {
   listenerHandler,
@@ -12,7 +12,7 @@ import {
   IncrementalSource,
   styleSheetRuleData,
   selectionData,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import {
   assertSnapshot,
   getServerURL,

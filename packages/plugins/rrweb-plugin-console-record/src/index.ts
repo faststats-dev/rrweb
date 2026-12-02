@@ -2,8 +2,8 @@ import type {
   listenerHandler,
   RecordPlugin,
   IWindow,
-} from '@faststats-internal/types';
-import { patch } from '@faststats-internal/utils';
+} from '@faststats-internal/rrweb-types';
+import { patch } from '@faststats-internal/rrweb-utils';
 import { ErrorStackParser, StackFrame } from './error-stack-parser';
 import { stringify } from './stringify';
 

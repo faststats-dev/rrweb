@@ -6,7 +6,7 @@ import type {
   adoptedStyleSheetParam,
   attributeMutation,
   mutationCallBack,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import { StyleSheetMirror } from '../utils';
 
 export class StylesheetManager {

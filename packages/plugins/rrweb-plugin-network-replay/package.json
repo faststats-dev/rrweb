@@ -47,16 +47,16 @@
   },
   "homepage": "https://github.com/rrweb-io/rrweb#readme",
   "devDependencies": {
-    "@faststats-internal/utils": "^2.4.0",
+    "@faststats-internal/rrweb-utils": "^2.4.0",
     "@faststats-internal/rrweb-plugin-network-record": "^2.4.0",
-    "@faststats-internal/types": "^2.4.0",
+    "@faststats-internal/rrweb-types": "^2.4.0",
     "@faststats-internal/rrweb": "^2.4.0",
     "typescript": "^6.0.3",
     "vite": "^8.4.6"
   },
   "peerDependencies": {
-    "@faststats-internal/utils": "^2.1.1",
+    "@faststats-internal/rrweb-utils": "^2.1.1",
     "@faststats-internal/rrweb": "^2.1.1",
-    "@faststats-internal/types": "^2.1.1"
+    "@faststats-internal/rrweb-types": "^2.1.1"
   }
 }

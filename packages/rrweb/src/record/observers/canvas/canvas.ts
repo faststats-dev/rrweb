@@ -3,9 +3,9 @@ import type {
   blockClass,
   IWindow,
   listenerHandler,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import { isBlocked } from '../../../utils';
-import { patch } from '@faststats-internal/utils';
+import { patch } from '@faststats-internal/rrweb-utils';
 
 function getNormalizedContextName(contextType: string) {
   return contextType === 'experimental-webgl' ? 'webgl' : contextType;

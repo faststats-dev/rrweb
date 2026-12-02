@@ -1,5 +1,5 @@
-import { EventType } from '@faststats-internal/types';
-import type { annotationData } from '@faststats-internal/types';
+import { EventType } from '@faststats-internal/rrweb-types';
+import type { annotationData } from '@faststats-internal/rrweb-types';
 
 type CaptionSet = { start: number; action: 'set'; text: string };
 export type Caption = CaptionSet | { start: number; action: 'clear' };

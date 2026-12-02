@@ -1,5 +1,5 @@
 import { openDB } from 'idb';
-import type { eventWithTime } from '@faststats-internal/types';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
 import type { Session } from '~/types';
 
 /**

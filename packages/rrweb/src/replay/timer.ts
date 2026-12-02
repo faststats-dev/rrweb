@@ -3,7 +3,7 @@ import {
   type eventWithTime,
   EventType,
   IncrementalSource,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 
 export class Timer {
   public timeOffset = 0;

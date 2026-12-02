@@ -8,7 +8,7 @@ import {
   mouseInteractionData,
   event,
   pluginEvent,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import {
   chromium,
   type Frame,

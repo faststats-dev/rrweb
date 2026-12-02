@@ -9,11 +9,11 @@ import {
   isNodeMetaEqual,
   stringifyStylesheet,
 } from '../src/utils';
-import { NodeType } from '@faststats-internal/types';
+import { NodeType } from '@faststats-internal/rrweb-types';
 import type {
   serializedNode,
   serializedNodeWithId,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 
 describe('utils', () => {
   describe('isNodeMetaEqual()', () => {

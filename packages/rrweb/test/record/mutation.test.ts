@@ -18,7 +18,7 @@ import {
   EventType,
   eventWithTime,
   listenerHandler,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import { recordOptions } from '../../src/types';
 
 interface IWindow extends Window {

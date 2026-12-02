@@ -52,7 +52,7 @@ jobs:
       # See docs/releases/next-channel.md#manual-chrome-extension-recovery.
       - name: Build Chrome Extension
         if: steps.changesets.outputs.published == 'true'
-        run: NODE_OPTIONS='--max-old-space-size=4096' DISABLE_WORKER_INLINING=true bunx turbo run prepublish --filter=@faststats-internal/web-extension
+        run: NODE_OPTIONS='--max-old-space-size=4096' DISABLE_WORKER_INLINING=true bunx turbo run prepublish --filter=@faststats-internal/rrweb-web-extension
 
       - name: Publish Chrome Extension
         if: steps.changesets.outputs.published == 'true' && github.ref == 'refs/heads/main'

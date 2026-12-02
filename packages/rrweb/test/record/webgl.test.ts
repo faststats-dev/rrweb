@@ -8,7 +8,7 @@ import {
   EventType,
   IncrementalSource,
   CanvasContext,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import {
   assertSnapshot,
   launchBrowser,

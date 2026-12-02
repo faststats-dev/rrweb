@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 
-describe('@faststats-internal/all package css', () => {
+describe('@faststats-internal/rrweb-all package css', () => {
   it('exports and builds replay style.css', () => {
     const stylePath = path.resolve(__dirname, '../dist/style.css');
     const packageJson = JSON.parse(

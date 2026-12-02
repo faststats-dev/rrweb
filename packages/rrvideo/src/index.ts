@@ -1,7 +1,7 @@
 import * as fs from 'fs-extra';
 import * as path from 'path';
 import { chromium } from 'playwright';
-import { EventType, eventWithTime } from '@faststats-internal/types';
+import { EventType, eventWithTime } from '@faststats-internal/rrweb-types';
 import type Player from '@faststats-internal/rrweb-player';
 
 const rrwebScriptPath = path.resolve(

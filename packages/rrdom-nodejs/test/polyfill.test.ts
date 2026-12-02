@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { RRDocument } from '../src/document-nodejs';
 import { polyfillRAF, polyfillNode, polyfillDocument } from '../src/polyfill';
-import { BaseRRNode } from '@faststats-internal/rrdom';
+import { BaseRRNode } from '@faststats-internal/rrweb-dom';
 
 describe('polyfill for nodejs', () => {
   it('should polyfill requestAnimationFrame', () => {

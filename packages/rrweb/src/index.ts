@@ -20,7 +20,7 @@ export {
   type eventWithTime,
   type annotationData,
   type annotationEvent,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 
 // exports style.css from replay
 import './replay/styles/style.css';

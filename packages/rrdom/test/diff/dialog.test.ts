@@ -7,7 +7,7 @@ import {
   Mirror as NodeMirror,
   serializedNodeWithId,
 } from '@faststats-internal/rrweb-snapshot';
-import { NodeType as RRNodeType } from '@faststats-internal/types';
+import { NodeType as RRNodeType } from '@faststats-internal/rrweb-types';
 import { RRDocument } from '../../src';
 import { diff, ReplayerHandler } from '../../src/diff';
 

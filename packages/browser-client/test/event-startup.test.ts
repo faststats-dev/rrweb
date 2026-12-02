@@ -1,5 +1,5 @@
 import type { BrowserContext } from 'playwright';
-import { EventType } from '@faststats-internal/types';
+import { EventType } from '@faststats-internal/rrweb-types';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { getServerURL, launchBrowser, startServer } from './utils';
 

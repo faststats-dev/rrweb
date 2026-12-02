@@ -1,4 +1,4 @@
-import type { serializedNodeWithId } from '@faststats-internal/types';
+import type { serializedNodeWithId } from '@faststats-internal/rrweb-types';
 
 export type tagMap = {
   [key: string]: string;

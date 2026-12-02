@@ -1,5 +1,5 @@
 import { encode } from '../../../base64';
-import type { IWindow, CanvasArg } from '@faststats-internal/types';
+import type { IWindow, CanvasArg } from '@faststats-internal/rrweb-types';
 
 // TODO: unify with `replay/webgl.ts`
 type CanvasVarMap = Map<string, unknown[]>;

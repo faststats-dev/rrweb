@@ -8,7 +8,7 @@ import type {
   IWindow,
   textMutation,
   IMirror,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import type {
   Mirror,
   SlimDOMOptions,
@@ -18,9 +18,9 @@ import {
   IGNORED_NODE,
   classMatchesRegex,
 } from '@faststats-internal/rrweb-snapshot';
-import type { RRNode, RRIFrameElement } from '@faststats-internal/rrdom';
-import * as dom from '@faststats-internal/utils';
-export { nowTimestamp } from '@faststats-internal/utils';
+import type { RRNode, RRIFrameElement } from '@faststats-internal/rrweb-dom';
+import * as dom from '@faststats-internal/rrweb-utils';
+export { nowTimestamp } from '@faststats-internal/rrweb-utils';
 
 export function on(
   type: string,

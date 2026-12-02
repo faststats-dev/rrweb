@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
-  import { Replayer } from '@faststats-internal/replay';
-  import { unpack } from '@faststats-internal/packer/unpack';
-  import type { eventWithTime } from '@faststats-internal/types';
+  import { Replayer } from '@faststats-internal/rrweb-replay';
+  import { unpack } from '@faststats-internal/rrweb-packer/unpack';
+  import type { eventWithTime } from '@faststats-internal/rrweb-types';
   import {
     inlineCss,
     openFullscreen,
@@ -231,7 +231,7 @@
 </script>
 
 <style global>
-  @import '@faststats-internal/replay/dist/style.css';
+  @import '@faststats-internal/rrweb-replay/dist/style.css';
 
   .rr-player {
     position: relative;

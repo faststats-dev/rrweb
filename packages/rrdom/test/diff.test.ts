@@ -29,12 +29,12 @@ import type {
   serializedNodeWithId,
   canvasMutationData,
   styleSheetRuleData,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import {
   NodeType as RRNodeType,
   EventType,
   IncrementalSource,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 
 const elementSn = {
   type: RRNodeType.Element,
@@ -1453,7 +1453,7 @@ describe('diff algorithm for rrdom', () => {
 
       try {
         const code = fs.readFileSync(
-          path.resolve(__dirname, '../dist/rrdom.umd.cjs'),
+          path.resolve(__dirname, '../dist/rrweb-dom.umd.cjs'),
           'utf8',
         );
         await page.evaluate(code);

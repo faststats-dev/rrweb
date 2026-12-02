@@ -7,13 +7,16 @@ import {
   afterEach,
   afterAll,
 } from 'vitest';
-import type { eventWithTime, listenerHandler } from '@faststats-internal/types';
-import { unpack } from '@faststats-internal/packer';
+import type {
+  eventWithTime,
+  listenerHandler,
+} from '@faststats-internal/rrweb-types';
+import { unpack } from '@faststats-internal/rrweb-packer';
 import * as path from 'path';
 import type { BrowserContext, Frame, Page } from 'playwright';
 import type { recordOptions } from '@faststats-internal/rrweb';
-import type {} from '@faststats-internal/types';
-import { EventType } from '@faststats-internal/types';
+import type {} from '@faststats-internal/rrweb-types';
+import { EventType } from '@faststats-internal/rrweb-types';
 import {
   assertSnapshot,
   getServerURL,
@@ -49,7 +52,7 @@ type ExtraOptions = {
 
 async function injectRecordScript(frame: Frame, options?: ExtraOptions) {
   await frame.addScriptTag({
-    path: path.resolve(__dirname, '../dist/all.umd.cjs'),
+    path: path.resolve(__dirname, '../dist/rrweb-all.umd.cjs'),
   });
   options = options || {};
   await frame.evaluate((options) => {

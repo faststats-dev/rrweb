@@ -1,5 +1,5 @@
 ---
-"@faststats-internal/rrdom": patch
+"@faststats-internal/rrweb-dom": patch
 "@faststats-internal/rrweb-snapshot": patch
 ---
 

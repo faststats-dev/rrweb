@@ -1,4 +1,4 @@
-import type { RecordPlugin, eventWithTime } from '@faststats-internal/types';
+import type { RecordPlugin, eventWithTime } from '@faststats-internal/rrweb-types';
 
 export type SequentialIdOptions = {
   /** The event property that holds the id. */

@@ -8,9 +8,9 @@ import type {
   IWindow,
   listenerHandler,
   DataURLOptions,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import { isBlocked } from '../../../utils';
-import { CanvasContext } from '@faststats-internal/types';
+import { CanvasContext } from '@faststats-internal/rrweb-types';
 import initCanvas2DMutationObserver from './2d';
 import initCanvasContextObserver from './canvas';
 import initCanvasWebGLMutationObserver from './webgl';

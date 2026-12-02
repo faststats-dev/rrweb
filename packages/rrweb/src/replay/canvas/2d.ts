@@ -1,5 +1,5 @@
 import type { Replayer } from '../';
-import type { canvasMutationCommand } from '@faststats-internal/types';
+import type { canvasMutationCommand } from '@faststats-internal/rrweb-types';
 import { deserializeArg } from './deserialize-args';
 
 export default async function canvasMutation({

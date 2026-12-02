@@ -8,7 +8,7 @@ import {
   Optional,
   mouseInteractionData,
   pluginEvent,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import type { recordOptions } from '../src/types';
 import {
   chromium,

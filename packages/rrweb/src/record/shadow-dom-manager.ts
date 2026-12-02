@@ -4,7 +4,7 @@ import type {
   mutationCallBack,
   scrollCallback,
   SamplingStrategy,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import {
   initMutationObserver,
   initScrollObserver,
@@ -13,7 +13,7 @@ import {
 import { inDom } from '../utils';
 import type { Mirror } from '@faststats-internal/rrweb-snapshot';
 import { isNativeShadowDom } from '@faststats-internal/rrweb-snapshot';
-import * as dom from '@faststats-internal/utils';
+import * as dom from '@faststats-internal/rrweb-utils';
 
 type BypassOptions = Omit<
   MutationBufferParam,

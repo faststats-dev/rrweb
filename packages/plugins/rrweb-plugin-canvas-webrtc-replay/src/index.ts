@@ -1,4 +1,4 @@
-import type { RRNode } from '@faststats-internal/rrdom';
+import type { RRNode } from '@faststats-internal/rrweb-dom';
 import type { Mirror } from '@faststats-internal/rrweb-snapshot';
 import SimplePeer from 'simple-peer-light';
 import type { ReplayPlugin, Replayer } from '@faststats-internal/rrweb';

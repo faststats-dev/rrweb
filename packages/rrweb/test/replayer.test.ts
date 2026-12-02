@@ -38,7 +38,7 @@ import hoverInIframeShadowDom from './events/iframe-shadowdom-hover';
 import customElementDefineClass from './events/custom-element-define-class';
 import removeNodeEvents from './events/remove-node';
 import autocompleteMutationEvents from './events/autocomplete-mutation';
-import { ReplayerEvents } from '@faststats-internal/types';
+import { ReplayerEvents } from '@faststats-internal/rrweb-types';
 
 interface ISuite {
   code: string;

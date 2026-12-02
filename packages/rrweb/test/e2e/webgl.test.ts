@@ -14,7 +14,7 @@ import {
   waitForTimeout,
 } from '../utils';
 import type { recordOptions } from '../../src/types';
-import type { eventWithTime } from '@faststats-internal/types';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
 import { toMatchImageSnapshot } from 'jest-image-snapshot';
 expect.extend({ toMatchImageSnapshot });
 

@@ -1,4 +1,4 @@
-import type { eventWithTime } from '@faststats-internal/types';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
 
 export type eventWithTimeAndPacker = eventWithTime & {
   v: string;
