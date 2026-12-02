@@ -1,5 +1,31 @@
 # rrweb
 
+## 0.0.2
+
+### Patch Changes
+
+- [`8a822d3`](https://github.com/faststats-dev/rrweb/commit/8a822d3399ec43ac25fcde3fe0b6443f65078b68) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - `EventType`, `IncrementalSource`, `MouseInteractions`, `PointerTypes`, `CanvasContext`, `MediaInteractions`, `ReplayerEvents` and `NodeType` are now `as const` objects instead of TypeScript enums. Their values are unchanged, so existing recordings replay as before. The objects no longer map numbers back to names, and in type positions a single member is now written `typeof EventType.FullSnapshot`. This makes the record bundle about 1.1 KB smaller minified.
+
+- [`e5b018d`](https://github.com/faststats-dev/rrweb/commit/e5b018d59d23ac06d27bff0a3cba9f1dba3ff2e4) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Remove the `hooks` record option and the `hooksParam` and `Arguments` types. Plugins and the `emit` callback cover what hooks were used for.
+
+  The record bundle is about 6 KB smaller minified (1.2 KB gzipped):
+
+  - Class fields are assigned in the constructor, so fields declared without a value emit no code and UMD builds need no `defineProperty` helper.
+  - The stylesheet and style declaration observers share one helper for patching CSSOM methods.
+  - Record shares the default input masking options with `snapshot` through the new `maskInputOptionsDefaults` export.
+
+- [`34f15e4`](https://github.com/faststats-dev/rrweb/commit/34f15e423bdeb919c247b9c1e2b5c02971b53337) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - rrweb and the console record plugin now type-check with `strict` on.
+
+  - `RecordPlugin.observer` is declared as a method, so a plugin can type its observer's options without a cast.
+  - `patch` from rrweb-utils infers the type of the original function from the replacement.
+  - The console plugin's stack parser keeps line and column numbers as the text the stack trace contained.
+
+- Updated dependencies [[`8a822d3`](https://github.com/faststats-dev/rrweb/commit/8a822d3399ec43ac25fcde3fe0b6443f65078b68), [`f505117`](https://github.com/faststats-dev/rrweb/commit/f5051172a84235210854e6fe5c652d4c8b076eba), [`aaa03d2`](https://github.com/faststats-dev/rrweb/commit/aaa03d2f1bfeeff73360550b4428ba898876dc1f), [`e5b018d`](https://github.com/faststats-dev/rrweb/commit/e5b018d59d23ac06d27bff0a3cba9f1dba3ff2e4), [`34f15e4`](https://github.com/faststats-dev/rrweb/commit/34f15e423bdeb919c247b9c1e2b5c02971b53337)]:
+  - @faststats-internal/rrweb-types@0.0.2
+  - @faststats-internal/rrweb-snapshot@0.0.2
+  - @faststats-internal/rrweb-utils@0.0.2
+  - @faststats-internal/rrweb-dom@0.0.2
+
 ## 0.0.1
 
 ### Patch Changes
