@@ -71,6 +71,26 @@ function resolveFromPackage(root: string, outDir: string): RolldownPlugin {
   };
 }
 
+// An inlined worker runs from a blob or data URL, so its source map can't load.
+function inlineWorkerNoSourceMap(): Plugin {
+  return {
+    name: 'inline-worker-no-source-map',
+    generateBundle(_, bundle) {
+      for (const [fileName, file] of Object.entries(bundle)) {
+        if (file.type === 'chunk') {
+          file.code = file.code.replace(
+            /\n?\/\/# sourceMappingURL=\S+\s*$/,
+            '',
+          );
+          file.map = null;
+        } else if (fileName.endsWith('.map')) {
+          delete bundle[fileName];
+        }
+      }
+    },
+  };
+}
+
 const DEFAULT_EXPORT_ENTRY = '\0umd-default-export';
 
 /**
@@ -149,7 +169,8 @@ export function minifyAndUMDPlugin({
         const umdBundle = await rolldown({
           input: umdExport === 'default' ? DEFAULT_EXPORT_ENTRY : inputFilePath,
           platform: 'browser',
-          transform: { target: 'es2017' },
+          // Not es2020: QQ Browser 14.9, in `defaults`, lacks `?.`.
+          transform: { target: 'es2019' },
           plugins: [
             inputSourceMaps(),
             defaultExportEntry(inputFilePath),
@@ -166,6 +187,9 @@ export function minifyAndUMDPlugin({
               name,
               exports: umdExport === 'default' ? 'default' : 'named',
               minify,
+              comments: minify
+                ? { legal: true, annotation: false, jsdoc: false }
+                : true,
               sourcemap: true,
             });
             logFile(output);
@@ -242,6 +266,16 @@ export default function (
         external: (id: string) =>
           external.some((name) => id === name || id.startsWith(`${name}/`)),
       },
+    },
+    worker: {
+      // Inlined as a string, so the app's bundler can't minify it.
+      rolldownOptions: {
+        output: {
+          minify: true,
+          comments: { legal: true, annotation: false, jsdoc: false },
+        },
+      },
+      plugins: () => (disableWorkerInlining ? [] : [inlineWorkerNoSourceMap()]),
     },
     plugins: [
       dts({

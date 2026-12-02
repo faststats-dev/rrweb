@@ -26,7 +26,7 @@
     "prepublish": "bun run build"
   },
   "description": "rrweb's replayer UI",
-  "main": "./dist/rrweb-player.umd.cjs",
+  "main": "./dist/rrweb-player.cjs",
   "module": "./dist/rrweb-player.js",
   "unpkg": "./dist/rrweb-player.umd.cjs",
   "jsdelivr": "./umd/rrweb-player.js",

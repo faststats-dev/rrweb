@@ -3,7 +3,8 @@
   "version": "0.0.1",
   "description": "",
   "type": "module",
-  "main": "./dist/rrweb-plugin-console-record.umd.cjs",
+  "sideEffects": false,
+  "main": "./dist/rrweb-plugin-console-record.cjs",
   "module": "./dist/rrweb-plugin-console-record.js",
   "unpkg": "./dist/rrweb-plugin-console-record.umd.cjs",
   "jsdelivr": "./umd/rrweb-plugin-console-record.js",
@@ -16,7 +17,7 @@
       },
       "require": {
         "types": "./dist/index.d.cts",
-        "default": "./dist/rrweb-plugin-console-record.umd.cjs"
+        "default": "./dist/rrweb-plugin-console-record.cjs"
       }
     }
   },

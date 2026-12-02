@@ -8,6 +8,12 @@
   },
   "references": [
     {
+      "path": "../../utils"
+    },
+    {
+      "path": "../../types"
+    },
+    {
       "path": "../rrweb-plugin-console-record"
     },
     {
