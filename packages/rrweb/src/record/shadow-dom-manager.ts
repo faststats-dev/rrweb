@@ -22,131 +22,82 @@ type BypassOptions = Omit<
   sampling: SamplingStrategy;
 };
 
-export class ShadowDomManager {
+export type ShadowDomManager = ReturnType<typeof createShadowDomManager>;
+
+export function createShadowDomManager({
+  mutationCb,
+  scrollCb,
+  bypassOptions,
+  mirror,
+}: {
+  mutationCb: mutationCallBack;
+  scrollCb: scrollCallback;
+  bypassOptions: BypassOptions;
+  mirror: Mirror;
+}) {
   /** Observed shadow roots and the handlers that stop observing them. */
-  private shadowDoms = new Map<ShadowRoot, listenerHandler[]>();
-  private mutationCb: mutationCallBack;
-  private scrollCb: scrollCallback;
-  private bypassOptions: BypassOptions;
-  private mirror: Mirror;
-  private restoreHandlers: (() => void)[] = [];
+  let shadowDoms = new Map<ShadowRoot, listenerHandler[]>();
+  let restoreHandlers: listenerHandler[] = [];
+  const { stylesheetManager } = bypassOptions;
 
-  constructor(options: {
-    mutationCb: mutationCallBack;
-    scrollCb: scrollCallback;
-    bypassOptions: BypassOptions;
-    mirror: Mirror;
-  }) {
-    this.mutationCb = options.mutationCb;
-    this.scrollCb = options.scrollCb;
-    this.bypassOptions = options.bypassOptions;
-    this.mirror = options.mirror;
-
-    this.init();
-  }
-
-  public init() {
-    this.reset();
-    // Patch 'attachShadow' to observe newly added shadow doms.
-    this.patchAttachShadow(Element, document);
-  }
-
-  public addShadowRoot(shadowRoot: ShadowRoot, doc: Document) {
+  const addShadowRoot = (shadowRoot: ShadowRoot, doc: Document) => {
     if (!isNativeShadowDom(shadowRoot)) return;
-    if (this.shadowDoms.has(shadowRoot)) return;
+    if (shadowDoms.has(shadowRoot)) return;
     const handlers: listenerHandler[] = [];
-    this.shadowDoms.set(shadowRoot, handlers);
-    const stopMutationObserver = initMutationObserver(
-      {
-        ...this.bypassOptions,
-        doc,
-        mutationCb: this.mutationCb,
-        mirror: this.mirror,
-        shadowDomManager: this,
-      },
-      shadowRoot,
+    shadowDoms.set(shadowRoot, handlers);
+    handlers.push(
+      initMutationObserver(
+        {
+          ...bypassOptions,
+          doc,
+          mutationCb,
+          mirror,
+          shadowDomManager: manager,
+        },
+        shadowRoot,
+      ),
     );
-    handlers.push(stopMutationObserver);
     handlers.push(
       initScrollObserver({
-        ...this.bypassOptions,
-        scrollCb: this.scrollCb,
+        ...bypassOptions,
+        scrollCb,
         // https://gist.github.com/praveenpuglia/0832da687ed5a5d7a0907046c9ef1813
         // scroll is not allowed to pass the boundary, so we need to listen the shadow document
         doc: shadowRoot as unknown as Document,
-        mirror: this.mirror,
+        mirror,
       }),
     );
     // Defer this to avoid adoptedStyleSheet events being created before the full snapshot is created or attachShadow action is recorded.
     setTimeout(() => {
       // The shadow root was released, or the manager reset, in the meantime.
-      if (this.shadowDoms.get(shadowRoot) !== handlers) return;
+      if (shadowDoms.get(shadowRoot) !== handlers) return;
       if (
         shadowRoot.adoptedStyleSheets &&
         shadowRoot.adoptedStyleSheets.length > 0
       )
-        this.bypassOptions.stylesheetManager.adoptStyleSheets(
+        stylesheetManager.adoptStyleSheets(
           shadowRoot.adoptedStyleSheets,
-          this.mirror.getId(dom.host(shadowRoot)),
+          mirror.getId(dom.host(shadowRoot)),
         );
       handlers.push(
         initAdoptedStyleSheetObserver(
-          {
-            mirror: this.mirror,
-            stylesheetManager: this.bypassOptions.stylesheetManager,
-          },
+          { mirror, stylesheetManager },
           shadowRoot,
         ),
       );
     }, 0);
-  }
-
-  public removeShadowRootsIn(n: Node) {
-    if (this.shadowDoms.size === 0) return;
-    const shadowRoot = dom.shadowRoot(n);
-    if (shadowRoot) {
-      if (this.shadowDoms.has(shadowRoot)) {
-        this.removeShadowRoot(shadowRoot);
-      }
-      this.removeShadowRootsIn(shadowRoot);
-    }
-    dom.childNodes(n).forEach((child) => this.removeShadowRootsIn(child));
-  }
-
-  private removeShadowRoot(shadowRoot: ShadowRoot) {
-    const handlers = this.shadowDoms.get(shadowRoot);
-    this.shadowDoms.delete(shadowRoot);
-    handlers?.forEach(runHandler);
-  }
-
-  /**
-   * Monkey patch 'attachShadow' of an IFrameElement to observe newly added shadow doms.
-   */
-  public observeAttachShadow(iframeElement: HTMLIFrameElement) {
-    if (!iframeElement.contentWindow || !iframeElement.contentDocument) return;
-
-    this.patchAttachShadow(
-      (
-        iframeElement.contentWindow as Window & {
-          Element: { prototype: Element };
-        }
-      ).Element,
-      iframeElement.contentDocument,
-    );
-  }
+  };
 
   /**
    * Patch 'attachShadow' to observe newly added shadow doms.
    */
-  private patchAttachShadow(
+  const patchAttachShadow = (
     element: {
       prototype: Element;
     },
     doc: Document,
-  ) {
-    // eslint-disable-next-line @typescript-eslint/no-this-alias
-    const manager = this;
-    this.restoreHandlers.push(
+  ) => {
+    restoreHandlers.push(
       dom.patch(
         element.prototype,
         'attachShadow',
@@ -157,22 +108,64 @@ export class ShadowDomManager {
             // For shadow dom elements that aren't in the document yet,
             // we start monitoring them once their shadow dom host is appended to the document.
             const shadowRootEl = dom.shadowRoot(this);
-            if (shadowRootEl && inDom(this))
-              manager.addShadowRoot(shadowRootEl, doc);
+            if (shadowRootEl && inDom(this)) addShadowRoot(shadowRootEl, doc);
             return sRoot;
           };
         },
       ),
     );
-  }
+  };
 
-  public reset() {
-    this.restoreHandlers.forEach(runHandler);
-    this.restoreHandlers = [];
-    const shadowDoms = this.shadowDoms;
-    this.shadowDoms = new Map();
-    shadowDoms.forEach((handlers) => handlers.forEach(runHandler));
-  }
+  const removeShadowRootsIn = (n: Node) => {
+    if (shadowDoms.size === 0) return;
+    const shadowRoot = dom.shadowRoot(n);
+    if (shadowRoot) {
+      const handlers = shadowDoms.get(shadowRoot);
+      if (handlers) {
+        shadowDoms.delete(shadowRoot);
+        handlers.forEach(runHandler);
+      }
+      removeShadowRootsIn(shadowRoot);
+    }
+    dom.childNodes(n).forEach(removeShadowRootsIn);
+  };
+
+  const reset = () => {
+    restoreHandlers.forEach(runHandler);
+    restoreHandlers = [];
+    const released = shadowDoms;
+    shadowDoms = new Map();
+    released.forEach((handlers) => handlers.forEach(runHandler));
+  };
+
+  const manager = {
+    init() {
+      reset();
+      // Patch 'attachShadow' to observe newly added shadow doms.
+      patchAttachShadow(Element, document);
+    },
+    addShadowRoot,
+    removeShadowRootsIn,
+    /**
+     * Monkey patch 'attachShadow' of an IFrameElement to observe newly added shadow doms.
+     */
+    observeAttachShadow(iframeElement: HTMLIFrameElement) {
+      if (!iframeElement.contentWindow || !iframeElement.contentDocument)
+        return;
+
+      patchAttachShadow(
+        (
+          iframeElement.contentWindow as Window & {
+            Element: { prototype: Element };
+          }
+        ).Element,
+        iframeElement.contentDocument,
+      );
+    },
+    reset,
+  };
+  manager.init();
+  return manager;
 }
 
 function runHandler(handler: listenerHandler) {
