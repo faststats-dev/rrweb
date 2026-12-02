@@ -694,39 +694,17 @@ export function buildNodeWithSN(
   return node;
 }
 
-function visit(mirror: Mirror, onVisit: (node: Node) => void) {
-  function walk(node: Node) {
-    onVisit(node);
-  }
-
-  for (const id of mirror.getIds()) {
-    if (mirror.has(id)) {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      walk(mirror.getNode(id)!);
-    }
-  }
-}
-
 function handleScroll(node: Node, mirror: Mirror) {
   const n = mirror.getMeta(node);
   if (n?.type !== NodeType.Element) {
     return;
   }
   const el = node as HTMLElement;
-  for (const name in n.attributes) {
-    if (!(
-      Object.prototype.hasOwnProperty.call(n.attributes, name) &&
-      name.startsWith('rr_')
-    )) {
-      continue;
-    }
-    const value = n.attributes[name];
-    if (name === 'rr_scrollLeft') {
-      el.scrollLeft = value as number;
-    }
-    if (name === 'rr_scrollTop') {
-      el.scrollTop = value as number;
-    }
+  if (Object.prototype.hasOwnProperty.call(n.attributes, 'rr_scrollLeft')) {
+    el.scrollLeft = n.attributes.rr_scrollLeft as number;
+  }
+  if (Object.prototype.hasOwnProperty.call(n.attributes, 'rr_scrollTop')) {
+    el.scrollTop = n.attributes.rr_scrollTop as number;
   }
 }
 
@@ -752,12 +730,14 @@ function rebuild(
     afterAppend,
     cache,
   });
-  visit(mirror, (visitedNode) => {
-    if (onVisit) {
-      onVisit(visitedNode);
-    }
+  for (const id of mirror.getIds()) {
+    // onVisit may remove nodes from the mirror while we iterate
+    if (!mirror.has(id)) continue;
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    const visitedNode = mirror.getNode(id)!;
+    onVisit?.(visitedNode);
     handleScroll(visitedNode, mirror);
-  });
+  }
   return node;
 }
 
