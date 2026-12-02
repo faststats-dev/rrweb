@@ -21,12 +21,20 @@ export async function launchPuppeteer(
   options?: Parameters<(typeof puppeteer)['launch']>[0],
 ) {
   return await puppeteer.launch({
-    headless: process.env.PUPPETEER_HEADLESS ? 'new' : false,
+    headless: process.env.PUPPETEER_HEADLESS ? true : false,
     defaultViewport: {
       width: 1920,
       height: 1080,
     },
-    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      // Tests load pages from local servers into about:blank pages, which Chrome's
+      // Local Network Access checks would otherwise block.
+      '--disable-features=LocalNetworkAccessChecks',
+      // Render in light mode whatever the OS theme, so screenshots match.
+      '--blink-settings=preferredColorScheme=1',
+    ],
     ...options,
   });
 }
@@ -219,9 +227,11 @@ export function stringifySnapshots(snapshots: eventWithTime[]): string {
           ).data.payload;
 
           if (pluginPayload?.trace.length) {
+            // puppeteer source URLs look like `pptr:<fnName>;<encoded call site>`,
+            // where fnName is empty for Frame.evaluate
             pluginPayload.trace = pluginPayload.trace.map((trace) => {
               return trace.replace(
-                /^pptr:evaluate;.*?:(\d+:\d+)/,
+                /^pptr:[^;]*;.*?:(\d+:\d+)/,
                 '__puppeteer_evaluation_script__:$1',
               );
             });
@@ -229,7 +239,7 @@ export function stringifySnapshots(snapshots: eventWithTime[]): string {
           if (pluginPayload?.payload.length) {
             pluginPayload.payload = pluginPayload.payload.map((payload) => {
               return payload.replace(
-                /pptr:evaluate;.*?:(\d+:\d+)/g,
+                /pptr:[^;\s]*;.*?:(\d+:\d+)/g,
                 '__puppeteer_evaluation_script__:$1',
               );
             });
@@ -345,7 +355,7 @@ export function replaceLast(str: string, find: string, replace: string) {
 }
 
 export async function assertDomSnapshot(page: puppeteer.Page) {
-  const cdp = await page.target().createCDPSession();
+  const cdp = await page.createCDPSession();
   const { data } = await cdp.send('Page.captureSnapshot', {
     format: 'mhtml',
   });
@@ -743,6 +753,14 @@ export const polyfillWebGLGlobals = () => {
 
 interface PageOrFrameWithEvaluate {
   evaluate<T>(pageFunction: () => T | Promise<T>): Promise<T>;
+}
+
+/**
+ * Waits in Node for the given number of milliseconds.
+ * Replaces `page.waitForTimeout`, which puppeteer removed in v22.
+ */
+export function waitForTimeout(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export async function waitForRAF(pageOrFrame: PageOrFrameWithEvaluate) {

@@ -57,7 +57,7 @@ describe('replayer', function () {
       replayer.play(2500);
     `);
 
-      const image = await page.screenshot();
+      const image = Buffer.from(await page.screenshot());
       expect(image).toMatchImageSnapshot();
     });
   });

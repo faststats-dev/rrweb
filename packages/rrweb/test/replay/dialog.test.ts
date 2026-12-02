@@ -119,9 +119,11 @@ describe('dialog', () => {
           await waitForRAF(page);
         }
 
-        const frameImage = await page!.screenshot({
-          fullPage: false,
-        });
+        const frameImage = Buffer.from(
+          await page!.screenshot({
+            fullPage: false,
+          }),
+        );
         const defaultImageFilePrefix = 'dialog-test-ts-dialog';
         const kebabCaseName = name
           .replace(/ /g, '-')
@@ -146,7 +148,7 @@ describe('dialog', () => {
     `);
     await waitForRAF(page);
 
-    const frameImage = await page!.screenshot();
+    const frameImage = Buffer.from(await page!.screenshot());
     expect(frameImage).toMatchImageSnapshot({
       failureThreshold: 0.05,
       failureThresholdType: 'percent',
