@@ -43,7 +43,7 @@ For API references, there are exceptions to this rule.
 
 ## Markdown rules
 
-This repository uses [`oxfmt`][oxfmt] to format Markdown files. Run `yarn format`
+This repository uses [`oxfmt`][oxfmt] to format Markdown files. Run `bun run format`
 to apply it; see `.oxfmtrc.json` in the root folder for its configuration.
 
 There are a few style guidelines that aren't covered by the formatter:
