@@ -25,7 +25,7 @@ import {
   type listenerHandler,
 } from '@faststats-internal/rrweb-types';
 import type { CrossOriginIframeMessageEventContent } from '../types';
-import { IframeManager } from './iframe-manager';
+import { createIframeManager } from './iframe-manager';
 import { ShadowDomManager } from './shadow-dom-manager';
 import { CanvasManager } from './observers/canvas/canvas-manager';
 import { StylesheetManager } from './stylesheet-manager';
@@ -210,7 +210,7 @@ function recordImpl<T = eventWithTime>(
     adoptedStyleSheetCb: incremental(IncrementalSource.AdoptedStyleSheet),
   });
 
-  const iframeManager = new IframeManager({
+  const iframeManager = createIframeManager({
     mirror,
     mutationCb: wrappedMutationEmit,
     stylesheetManager: stylesheetManager,
