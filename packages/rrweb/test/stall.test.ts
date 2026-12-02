@@ -49,7 +49,7 @@ describe('replayer stall', () => {
       const { Replayer } = win.rrweb;
       const replayer = new Replayer(win.events, {});
       replayer.addStallController({
-        registerEvent() {},
+        registerEvent() { /* empty */ },
         isStallMarker() {
           return false;
         },
@@ -84,7 +84,7 @@ describe('replayer stall', () => {
       const replayer = new Replayer(win.events, {});
       let unheld = true;
       replayer.addStallController({
-        registerEvent() {},
+        registerEvent() { /* empty */ },
         isStallMarker() {
           return false;
         },
@@ -138,7 +138,7 @@ describe('replayer stall', () => {
       const { Replayer } = win.rrweb;
       const replayer = new Replayer(win.events, {});
       replayer.addStallController({
-        registerEvent() {},
+        registerEvent() { /* empty */ },
         isStallMarker() {
           return false;
         },
@@ -177,7 +177,7 @@ describe('replayer stall', () => {
         return true;
       };
       replayer.addStallController({
-        registerEvent() {},
+        registerEvent() { /* empty */ },
         isStallMarker() {
           return false;
         },
@@ -206,7 +206,7 @@ describe('replayer stall', () => {
       const win = window as IWindow;
       const { Replayer } = win.rrweb;
       const staller = (replayer: InstanceType<typeof Replayer>) => ({
-        registerEvent() {},
+        registerEvent() { /* empty */ },
         isStallMarker() {
           return false;
         },
@@ -263,7 +263,7 @@ describe('replayer stall', () => {
       const staller = (replayer: InstanceType<typeof Replayer>) => {
         let held = true;
         return {
-          registerEvent() {},
+          registerEvent() { /* empty */ },
           isStallMarker() {
             return false;
           },
@@ -333,10 +333,10 @@ describe('replayer stall', () => {
           type: 5,
           data: { tag: 'stall-marker', payload: {} },
           timestamp: win.events[0].timestamp + markerOffset,
-        } as (typeof evs)[0]);
+        });
         const replayer = new Replayer(evs, { speed: 4 });
         replayer.addStallController({
-          registerEvent() {},
+          registerEvent() { /* empty */ },
           isStallMarker(e) {
             return e.type === 5 && e.data.tag === 'stall-marker';
           },
@@ -380,12 +380,12 @@ describe('replayer stall', () => {
           type: 5,
           data: { tag: 'stall-marker', payload: {} },
           timestamp: win.events[0].timestamp + markerOffset,
-        } as (typeof evs)[0]);
+        });
         const replayer = new Replayer(evs, { speed: 4 });
         let resolved = false;
         let stallStarted = false;
         replayer.addStallController({
-          registerEvent() {},
+          registerEvent() { /* empty */ },
           isStallMarker(e) {
             return !resolved && e.type === 5 && e.data.tag === 'stall-marker';
           },
@@ -435,7 +435,7 @@ describe('replayer stall', () => {
         evs.push(marker);
         const replayer = new Replayer(evs, { speed: 4 });
         replayer.addStallController({
-          registerEvent() {},
+          registerEvent() { /* empty */ },
           isStallMarker(e) {
             return e.type === 5 && e.data.tag === 'stall-marker';
           },
@@ -487,7 +487,7 @@ describe('replayer stall', () => {
         return true;
       };
       replayer.addStallController({
-        registerEvent() {},
+        registerEvent() { /* empty */ },
         isStallMarker(e) {
           return e.type === 5 && e.data.tag === 'stall-marker';
         },
@@ -504,12 +504,12 @@ describe('replayer stall', () => {
         type: 5,
         data: { tag: 'behind-target', payload: {} },
         timestamp: win.events[0].timestamp + 1500,
-      } as (typeof win.events)[0]);
+      });
       replayer.addEvent({
         type: 5,
         data: { tag: 'stall-marker', payload: {} },
         timestamp: win.events[0].timestamp + 3500,
-      } as (typeof win.events)[0]);
+      });
       const afterBehind = {
         stalled: replayer.isStalled(),
         isPaused: replayer.isPaused(),
@@ -522,7 +522,7 @@ describe('replayer stall', () => {
         type: 5,
         data: { tag: 'past-target', payload: {} },
         timestamp: win.events[0].timestamp + 3200,
-      } as (typeof win.events)[0]);
+      });
       const afterPast = {
         stalled: replayer.isStalled(),
         isPaused: replayer.isPaused(),
@@ -575,7 +575,7 @@ describe('replayer stall', () => {
             type: 5,
             data: { tag: 'late-arrival', payload: {} },
             timestamp: win.events[0].timestamp + 5000,
-          } as (typeof win.events)[0]);
+          });
           const afterAdd = {
             stalled: replayer.isStalled(),
             time: replayer.getCurrentTime(),

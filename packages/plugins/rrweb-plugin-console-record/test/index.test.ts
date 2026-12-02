@@ -1,4 +1,4 @@
-import { describe, it, beforeAll, afterAll, expect, vi } from 'vitest';
+import { describe, it, beforeAll, afterAll, expect } from 'vitest';
 import { stringifySnapshots } from '../../../rrweb/test/utils';
 import { createServer, ViteDevServer } from 'vite';
 import * as puppeteer from 'puppeteer';
@@ -56,7 +56,7 @@ describe('rrweb-plugin-console-record', () => {
     await page.evaluate(() => {
       // Some frameworks like Vue.js use proxies to implement reactivity.
       // This can cause infinite loops when logging objects.
-      let recursiveTarget = { foo: 'bar', proxied: 'i-am', proxy: null };
+      const recursiveTarget = { foo: 'bar', proxied: 'i-am', proxy: null };
       let count = 0;
 
       const handler = {
@@ -87,7 +87,7 @@ describe('rrweb-plugin-console-record', () => {
       'window.snapshots',
     )) as eventWithTime[];
     // The snapshots should containe 1 console log, not multiple.
-    await assertSnapshot(snapshots);
+    assertSnapshot(snapshots);
   });
 
   it('should record console messages', async () => {
@@ -126,6 +126,6 @@ describe('rrweb-plugin-console-record', () => {
     const snapshots = (await page.evaluate(
       'window.snapshots',
     )) as eventWithTime[];
-    await assertSnapshot(snapshots);
+    assertSnapshot(snapshots);
   });
 });

@@ -28,10 +28,10 @@ void (async () => {
         if (win.__IS_RECORDING__) return;
         win.__IS_RECORDING__ = true;
 
-        (async () => {
+        void (() => {
           function loadScript(code) {
             const s = document.createElement('script');
-            let r = false;
+            
             s.type = 'text/javascript';
             s.innerHTML = code;
             if (document.head) {
@@ -136,7 +136,7 @@ void (async () => {
     ]);
 
     if (shouldRecordAnother) {
-      start(url);
+      void start(url);
     } else {
       process.exit();
     }

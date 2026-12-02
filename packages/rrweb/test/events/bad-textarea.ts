@@ -1,4 +1,4 @@
-import { EventType, IncrementalSource } from '@rrweb/types';
+import { EventType } from '@rrweb/types';
 import type { eventWithTime } from '@rrweb/types';
 
 const now = Date.now();

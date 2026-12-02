@@ -49,7 +49,7 @@ export const startServer = (defaultPort = 3030) =>
       const parsedUrl = url.parse(req.url!);
       const sanitizePath = path
         .normalize(parsedUrl.pathname!)
-        .replace(/^(\.\.[\/\\])+/, '');
+        .replace(/^(\.\.[/\\])+/, '');
 
       let pathname = path.join(__dirname, sanitizePath);
       if (/^\/rrweb.*\.c?js.*/.test(sanitizePath)) {
@@ -222,7 +222,7 @@ function stringifySnapshots(snapshots: eventWithTime[]): string {
           }
         }
         delete (s as Optional<eventWithTime, 'timestamp'>).timestamp;
-        return s as event;
+        return s;
       }),
     null,
     2,

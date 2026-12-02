@@ -138,7 +138,7 @@ export class CanvasManager {
                     type,
                   },
                 ],
-              } as CanvasArg,
+              },
               0,
               0,
             ],
@@ -281,7 +281,7 @@ export class CanvasManager {
     if (!valuesWithType || id === -1) return;
 
     const values = valuesWithType.map((value) => {
-      const { type, ...rest } = value;
+      const { ...rest } = value;
       return rest;
     });
     const { type } = valuesWithType[0];

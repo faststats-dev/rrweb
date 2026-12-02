@@ -19,10 +19,6 @@ describe('canvas2DMutation', () => {
   });
 
   it('should execute all mutations after args are parsed', async () => {
-    let resolve: (value: unknown) => void;
-    const promise = new Promise((r) => {
-      resolve = r;
-    });
     const context = {
       clearRect: vi.fn(),
       drawImage: vi.fn(),
@@ -59,12 +55,12 @@ describe('canvas2DMutation', () => {
       ],
       target: canvas,
       imageMap: new Map(),
-      errorHandler: () => {},
+      errorHandler: () => { /* empty */ },
     });
 
     await vi.advanceTimersByTimeAsync(100);
 
-    await expect(createImageBitmapMock).toHaveBeenCalled();
+    expect(createImageBitmapMock).toHaveBeenCalled();
 
     expect(context.clearRect).not.toBeCalled();
     expect(context.drawImage).not.toBeCalled();

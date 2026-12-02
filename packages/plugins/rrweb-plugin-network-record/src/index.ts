@@ -81,7 +81,7 @@ function shouldRecordPerformanceEntry(
   return (
     (isNavigationTiming(entry) || isResourceTiming(entry)) &&
     options.initiatorTypes.includes(
-      getPerformanceEntryInitiatorType(entry as ObservedPerformanceEntry),
+      getPerformanceEntryInitiatorType(entry),
     )
   );
 }
@@ -253,7 +253,7 @@ function readXhrBody(
   }
   if (
     body instanceof ArrayBuffer ||
-    ArrayBuffer.isView(body as ArrayBufferView)
+    ArrayBuffer.isView(body)
   ) {
     return `[rrweb/network] Cannot read binary body`;
   }

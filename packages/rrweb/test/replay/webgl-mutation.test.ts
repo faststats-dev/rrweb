@@ -39,7 +39,7 @@ describe('webglMutation', () => {
       type: CanvasContext.WebGL,
       target: canvas,
       imageMap: new Map(),
-      errorHandler: () => {},
+      errorHandler: () => { /* empty */ },
     });
 
     expect(createShaderMock).toHaveBeenCalledWith(35633);

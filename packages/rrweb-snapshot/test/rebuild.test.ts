@@ -118,7 +118,7 @@ describe('rebuild', function () {
         onIframe?.(iframe);
       }
       return element;
-    }) as typeof document.createElement);
+    }));
 
     return () => spy.mockRestore();
   }
@@ -576,7 +576,7 @@ ul li.specified c.\\:hover img {
     it('should be a lot faster to add a hover class to a previously processed css string', () => {
       const factor = 100;
 
-      let cssText = fs.readFileSync(
+      const cssText = fs.readFileSync(
         path.resolve(__dirname, './css/benchmark.css'),
         'utf8',
       );
@@ -615,7 +615,7 @@ ul li.specified c.\\:hover img {
   it('handles exceptions from postcss when calling adaptCssForReplay', () => {
     const consoleWarnSpy = vi
       .spyOn(console, 'warn')
-      .mockImplementation(() => {});
+      .mockImplementation(() => { /* empty */ });
     // trigger CssSyntaxError by passing invalid css
     const cssText = 'a{';
     adaptCssForReplay(cssText, cache);

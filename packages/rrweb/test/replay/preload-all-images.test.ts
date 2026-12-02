@@ -112,7 +112,7 @@ describe('preloadAllImages', () => {
       (replayer as any).imageMap.get('http://example.com/img1.png'),
     ).toEqual(expectedImage1);
 
-    const expectedImage2 = new Image();
+    
     expectedImage1.src = 'http://example.com/img2.png';
 
     expect(

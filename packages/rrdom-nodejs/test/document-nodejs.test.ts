@@ -113,7 +113,7 @@ describe('RRDocument for nodejs environment', () => {
     });
 
     it('getElementsByTagName', () => {
-      for (let tagname of [
+      for (const tagname of [
         'HTML',
         'BODY',
         'HEAD',
@@ -138,7 +138,7 @@ describe('RRDocument for nodejs environment', () => {
         expect(
           rrdom.getElementsByTagName(tagname.toLowerCase()).length,
         ).toEqual(expectedResult);
-        for (let node of rrdom.getElementsByTagName(tagname)) {
+        for (const node of rrdom.getElementsByTagName(tagname)) {
           expect(node.tagName).toEqual(tagname);
         }
       }
@@ -147,7 +147,7 @@ describe('RRDocument for nodejs environment', () => {
     });
 
     it('getElementsByClassName', () => {
-      for (let className of [
+      for (const className of [
         'blocks',
         'blocks1',
         ':hover',
@@ -171,11 +171,11 @@ describe('RRDocument for nodejs environment', () => {
     });
 
     it('getElementById', () => {
-      for (let elementId of ['block1', 'block2', 'block3']) {
+      for (const elementId of ['block1', 'block2', 'block3']) {
         expect(rrdom.getElementById(elementId)).not.toBeNull();
         expect(rrdom.getElementById(elementId)!.id).toEqual(elementId);
       }
-      for (let elementId of ['block', 'blocks', 'blocks1'])
+      for (const elementId of ['block', 'blocks', 'blocks1'])
         expect(rrdom.getElementById(elementId)).toBeNull();
       const node = new RRDocument();
       expect(node.getElementById('id')).toBeNull();
@@ -194,7 +194,7 @@ describe('RRDocument for nodejs environment', () => {
     });
 
     it('querySelectorAll querying class name', () => {
-      for (let className of [
+      for (const className of [
         '.blocks',
         '.blocks1',
         '.\\:hover',
@@ -213,19 +213,19 @@ describe('RRDocument for nodejs environment', () => {
           result: document.querySelectorAll(className).length,
         });
       }
-      for (let element of rrdom.querySelectorAll('.\\:hover')) {
+      for (const element of rrdom.querySelectorAll('.\\:hover')) {
         expect(element).toBeInstanceOf(RRElement);
         expect((element as RRElement).classList.classes).toContain(':hover');
       }
     });
 
     it('querySelectorAll querying id', () => {
-      for (let query of ['#block1', '#block2', '#block3']) {
+      for (const query of ['#block1', '#block2', '#block3']) {
         expect(rrdom.querySelectorAll(query).length).toEqual(1);
         const targetElement = rrdom.querySelectorAll(query)[0] as RRElement;
         expect(targetElement.id).toEqual(query.substring(1, query.length));
       }
-      for (let query of ['#block', '#blocks', '#block1#block2'])
+      for (const query of ['#block', '#blocks', '#block1#block2'])
         expect(rrdom.querySelectorAll(query).length).toEqual(0);
     });
 
@@ -438,7 +438,7 @@ describe('RRDocument for nodejs environment', () => {
 
       const result = element.querySelectorAll('div');
       expect(result.length).toBe(1);
-      expect((result[0]! as RRElement).tagName).toEqual('DIV');
+      expect((result[0] as RRElement).tagName).toEqual('DIV');
       expect(element.querySelectorAll('.blocks').length).toEqual(0);
 
       const element2 = rrdom.getElementById('block1')!;
@@ -487,9 +487,9 @@ describe('RRDocument for nodejs environment', () => {
         'style',
       )[0] as RRStyleElement;
       expect(styleElement.sheet).toBeDefined();
-      expect(styleElement.sheet!.cssRules).toBeDefined();
-      expect(styleElement.sheet!.cssRules.length).toEqual(5);
-      const rules = styleElement.sheet!.cssRules;
+      expect(styleElement.sheet.cssRules).toBeDefined();
+      expect(styleElement.sheet.cssRules.length).toEqual(5);
+      const rules = styleElement.sheet.cssRules;
       expect(rules[0].cssText).toEqual(`h1 {color: 'black';}`);
       expect(rules[1].cssText).toEqual(`.blocks {padding: 0;}`);
       expect(rules[2].cssText).toEqual(`.blocks1 {margin: 0;}`);
@@ -499,13 +499,13 @@ describe('RRDocument for nodejs environment', () => {
       expect(rules[4].cssText).toEqual(`@import url(main.css);`);
       expect((rules[4] as CSSImportRule).href).toEqual('main.css');
 
-      expect(styleElement.sheet!.insertRule).toBeDefined();
+      expect(styleElement.sheet.insertRule).toBeDefined();
       const newRule = "p {color: 'black';}";
-      styleElement.sheet!.insertRule(newRule, 5);
+      styleElement.sheet.insertRule(newRule, 5);
       expect(rules[5].cssText).toEqual(newRule);
 
-      expect(styleElement.sheet!.deleteRule).toBeDefined();
-      styleElement.sheet!.deleteRule(5);
+      expect(styleElement.sheet.deleteRule).toBeDefined();
+      styleElement.sheet.deleteRule(5);
       expect(rules[5]).toBeUndefined();
       expect(rules[4].cssText).toEqual(`@import url(main.css);`);
     });
@@ -516,23 +516,23 @@ describe('RRDocument for nodejs environment', () => {
       expect(iframe.width).toEqual('');
       expect(iframe.height).toEqual('');
       expect(iframe.contentDocument).toBeDefined();
-      expect(iframe.contentDocument!.childNodes.length).toBe(1);
-      expect(iframe.contentDocument!.documentElement).toBeDefined();
-      expect(iframe.contentDocument!.head).toBeDefined();
-      expect(iframe.contentDocument!.body).toBeDefined();
+      expect(iframe.contentDocument.childNodes.length).toBe(1);
+      expect(iframe.contentDocument.documentElement).toBeDefined();
+      expect(iframe.contentDocument.head).toBeDefined();
+      expect(iframe.contentDocument.body).toBeDefined();
       expect(iframe.contentWindow).toBeDefined();
-      expect(iframe.contentWindow!.scrollTop).toEqual(0);
-      expect(iframe.contentWindow!.scrollLeft).toEqual(0);
-      expect(iframe.contentWindow!.scrollTo).toBeDefined();
+      expect(iframe.contentWindow.scrollTop).toEqual(0);
+      expect(iframe.contentWindow.scrollLeft).toEqual(0);
+      expect(iframe.contentWindow.scrollTo).toBeDefined();
 
       // empty parameter and did nothing
-      iframe.contentWindow!.scrollTo();
-      expect(iframe.contentWindow!.scrollTop).toEqual(0);
-      expect(iframe.contentWindow!.scrollLeft).toEqual(0);
+      iframe.contentWindow.scrollTo();
+      expect(iframe.contentWindow.scrollTop).toEqual(0);
+      expect(iframe.contentWindow.scrollLeft).toEqual(0);
 
-      iframe.contentWindow!.scrollTo({ top: 10, left: 20 });
-      expect(iframe.contentWindow!.scrollTop).toEqual(10);
-      expect(iframe.contentWindow!.scrollLeft).toEqual(20);
+      iframe.contentWindow.scrollTo({ top: 10, left: 20 });
+      expect(iframe.contentWindow.scrollTop).toEqual(10);
+      expect(iframe.contentWindow.scrollLeft).toEqual(20);
     });
 
     it('should have a RRCanvasElement', () => {

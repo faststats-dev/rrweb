@@ -16,7 +16,7 @@ describe('serializeArg', () => {
   beforeEach(() => {
     context = createContext();
   });
-  it('should serialize Float32Array values', async () => {
+  it('should serialize Float32Array values', () => {
     const float32Array = new Float32Array([-1, -1, 3, -1, -1, 3]);
     const expected = {
       rr_type: 'Float32Array',
@@ -25,7 +25,7 @@ describe('serializeArg', () => {
     expect(serializeArg(float32Array, window, context)).toStrictEqual(expected);
   });
 
-  it('should serialize Float64Array values', async () => {
+  it('should serialize Float64Array values', () => {
     const float64Array = new Float64Array([-1, -1, 3, -1, -1, 3]);
     const expected = {
       rr_type: 'Float64Array',
@@ -35,7 +35,7 @@ describe('serializeArg', () => {
     expect(serializeArg(float64Array, window, context)).toStrictEqual(expected);
   });
 
-  it('should serialize ArrayBuffer values', async () => {
+  it('should serialize ArrayBuffer values', () => {
     const arrayBuffer = new Uint8Array([1, 2, 0, 4]).buffer;
     const expected = {
       rr_type: 'ArrayBuffer',
@@ -45,7 +45,7 @@ describe('serializeArg', () => {
     expect(serializeArg(arrayBuffer, window, context)).toStrictEqual(expected);
   });
 
-  it('should serialize Uint8Array values', async () => {
+  it('should serialize Uint8Array values', () => {
     const object = new Uint8Array([1, 2, 0, 4]);
     const expected = {
       rr_type: 'Uint8Array',
@@ -55,7 +55,7 @@ describe('serializeArg', () => {
     expect(serializeArg(object, window, context)).toStrictEqual(expected);
   });
 
-  it('should serialize DataView values', async () => {
+  it('should serialize DataView values', () => {
     const dataView = new DataView(new ArrayBuffer(16), 0, 16);
     const expected = {
       rr_type: 'DataView',
@@ -72,12 +72,12 @@ describe('serializeArg', () => {
     expect(serializeArg(dataView, window, context)).toStrictEqual(expected);
   });
 
-  it('should leave arrays intact', async () => {
+  it('should leave arrays intact', () => {
     const array = [1, 2, 3, 4];
     expect(serializeArg(array, window, context)).toStrictEqual(array);
   });
 
-  it('should serialize complex objects', async () => {
+  it('should serialize complex objects', () => {
     const dataView = [new DataView(new ArrayBuffer(16), 0, 16), 5, 6];
     const expected = [
       {
@@ -98,7 +98,7 @@ describe('serializeArg', () => {
     expect(serializeArg(dataView, window, context)).toStrictEqual(expected);
   });
 
-  it('should serialize arraybuffer contents', async () => {
+  it('should serialize arraybuffer contents', () => {
     const buffer = new Float32Array([1, 2, 3, 4]).buffer;
     const expected = {
       rr_type: 'ArrayBuffer',
@@ -108,11 +108,11 @@ describe('serializeArg', () => {
     expect(serializeArg(buffer, window, context)).toStrictEqual(expected);
   });
 
-  it('should leave null as-is', async () => {
+  it('should leave null as-is', () => {
     expect(serializeArg(null, window, context)).toStrictEqual(null);
   });
 
-  it('should support indexed variables', async () => {
+  it('should support indexed variables', () => {
     const webGLProgram = new WebGLProgram();
     expect(serializeArg(webGLProgram, window, context)).toStrictEqual({
       rr_type: 'WebGLProgram',
@@ -125,7 +125,7 @@ describe('serializeArg', () => {
     });
   });
 
-  it('should support indexed variables grouped by context', async () => {
+  it('should support indexed variables grouped by context', () => {
     const context1 = createContext();
     const webGLProgram1 = new WebGLProgram();
     expect(serializeArg(webGLProgram1, window, context1)).toStrictEqual({
@@ -140,7 +140,7 @@ describe('serializeArg', () => {
     });
   });
 
-  it('should support HTMLImageElements', async () => {
+  it('should support HTMLImageElements', () => {
     const image = new Image();
     image.src = 'http://example.com/image.png';
     expect(serializeArg(image, window, context)).toStrictEqual({
@@ -149,7 +149,7 @@ describe('serializeArg', () => {
     });
   });
 
-  it('should support HTMLCanvasElements saved to image', async () => {
+  it('should support HTMLCanvasElements saved to image', () => {
     const canvas = document.createElement('canvas');
     // polyfill canvas.toDataURL as it doesn't exist in jsdom
     canvas.toDataURL = () => 'data:image/png;base64,...';
@@ -159,7 +159,7 @@ describe('serializeArg', () => {
     });
   });
 
-  it('should serialize ImageData', async () => {
+  it('should serialize ImageData', () => {
     const arr = new Uint8ClampedArray(40000);
 
     // Iterate through every pixel
@@ -171,7 +171,7 @@ describe('serializeArg', () => {
     }
 
     // Initialize a new ImageData object
-    let imageData = new ImageData(arr, 200, 50);
+    const imageData = new ImageData(arr, 200, 50);
 
     const contents = Array.from(arr);
     expect(serializeArg(imageData, window, context)).toStrictEqual({
@@ -196,7 +196,7 @@ describe('serializeArg', () => {
       base64: 'AQIABA==',
     };
 
-    expect(await serializeArg(blob, window, context)).toStrictEqual({
+    expect(serializeArg(blob, window, context)).toStrictEqual({
       rr_type: 'Blob',
       args: [expected, { type: 'image/png' }],
     });

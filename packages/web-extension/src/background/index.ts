@@ -34,7 +34,7 @@ void (async () => {
   }
   await Browser.storage.sync.set({
     settings,
-  } as SyncData);
+  });
 
   const events: eventWithTime[] = [];
   const channel = new Channel();

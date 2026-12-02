@@ -359,7 +359,7 @@ function record<T = eventWithTime>(
         }
         if (hasShadowRoot(n)) {
           // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-          shadowDomManager.addShadowRoot(dom.shadowRoot(n as Node)!, document);
+          shadowDomManager.addShadowRoot(dom.shadowRoot(n)!, document);
         }
       },
       onIframeLoad: (iframe, childSn) => {

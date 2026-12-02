@@ -38,7 +38,7 @@ export default function Player() {
         linkEl.rel = 'stylesheet';
         document.head.appendChild(linkEl);
         playerRef.current = new Replayer({
-          target: playerElRef.current as HTMLElement,
+          target: playerElRef.current,
           props: {
             events,
             autoPlay: true,

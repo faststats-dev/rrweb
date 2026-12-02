@@ -192,7 +192,7 @@ describe('record integration tests', function (this: ISuite) {
     await waitForRAF(page); // ensure mutations aren't included in fullsnapshot
 
     await page.evaluate(() => {
-      let styleEl = document.querySelector('style#dual-textContent');
+      const styleEl = document.querySelector('style#dual-textContent');
       if (styleEl) {
         styleEl.append(
           document.createTextNode('body { background-color: darkgreen; }'),
@@ -206,7 +206,7 @@ describe('record integration tests', function (this: ISuite) {
     });
     await waitForRAF(page);
     await page.evaluate(() => {
-      let styleEl = document.querySelector('style#dual-textContent');
+      const styleEl = document.querySelector('style#dual-textContent');
       if (styleEl) {
         styleEl.childNodes.forEach((cn) => {
           if (cn.textContent) {
@@ -221,7 +221,7 @@ describe('record integration tests', function (this: ISuite) {
     });
     await waitForRAF(page);
     await page.evaluate(() => {
-      let styleEl = document.querySelector('style#dual-textContent');
+      const styleEl = document.querySelector('style#dual-textContent');
       if (styleEl) {
         styleEl.childNodes.forEach((cn) => {
           if (cn.textContent) {
@@ -232,7 +232,7 @@ describe('record integration tests', function (this: ISuite) {
           }
         });
       }
-      let hoverMutationStyleEl = document.querySelector('style#hover-mutation');
+      const hoverMutationStyleEl = document.querySelector('style#hover-mutation');
       if (hoverMutationStyleEl) {
         hoverMutationStyleEl.childNodes.forEach((cn) => {
           if (cn.textContent) {
@@ -240,7 +240,7 @@ describe('record integration tests', function (this: ISuite) {
           }
         });
       }
-      let st = document.createElement('style');
+      const st = document.createElement('style');
       st.id = 'goldilocks';
       st.innerText = 'body { color: brown }';
       document.body.append(st);
@@ -248,7 +248,7 @@ describe('record integration tests', function (this: ISuite) {
 
     await waitForRAF(page);
     await page.evaluate(() => {
-      let styleEl = document.querySelector('style#goldilocks');
+      const styleEl = document.querySelector('style#goldilocks');
       if (styleEl) {
         styleEl.childNodes.forEach((cn) => {
           if (cn.textContent) {
@@ -924,7 +924,7 @@ describe('record integration tests', function (this: ISuite) {
     const page: puppeteer.Page = await browser.newPage();
     page.on('console', (msg) => console.log(msg.text()));
     await page.goto(`${serverURL}/html`);
-    page.setContent(
+    void page.setContent(
       getHtml.call(this, 'image-blob-url.html', { inlineImages: true }),
     );
     await page.waitForResponse(`${serverURL}/html/assets/robot.png`);
@@ -963,7 +963,7 @@ describe('record integration tests', function (this: ISuite) {
     );
     await page.waitForSelector('iframe'); // wait for iframe to get added
     await waitForRAF(page); // wait for iframe to load
-    page.evaluate(() => {
+    void page.evaluate(() => {
       const iframe = document.querySelector('iframe')!;
       iframe.setAttribute('src', '/html/image-blob-url.html');
     });
@@ -990,7 +990,7 @@ describe('record integration tests', function (this: ISuite) {
       const shadowRoot = el.shadowRoot as ShadowRoot;
       shadowRoot.appendChild(document.createElement('span'));
       shadowRoot.appendChild(document.createElement('p'));
-      sleep(1)
+      void sleep(1)
         .then(() => {
           shadowRoot.lastChild!.appendChild(document.createElement('p'));
           return sleep(1);
@@ -1169,7 +1169,7 @@ describe('record integration tests', function (this: ISuite) {
 
     await waitForRAF(page); // wait till browser loaded contents of frame
 
-    page.evaluate(() => {
+    void page.evaluate(() => {
       const iframe: HTMLIFrameElement = document
         .querySelector('iframe')!
         .contentDocument!.body.shadowRoot!.querySelector('iframe')!;
@@ -1198,7 +1198,7 @@ describe('record integration tests', function (this: ISuite) {
     await page.waitForSelector('iframe'); // wait for iframe to get added
     await waitForRAF(page); // wait for iframe to load
 
-    page.evaluate((serverURL) => {
+    void page.evaluate((serverURL) => {
       const iframe = document.querySelector('iframe')!;
       iframe.setAttribute('src', `${serverURL}/html`); // load new page
     }, serverURL);
@@ -1554,7 +1554,7 @@ describe('record integration tests', function (this: ISuite) {
       generateRecordSnippet({}),
     );
 
-    await page.evaluate(async (Color) => {
+    await page.evaluate((Color) => {
       // Create a new style element with the same content as the existing style element and apply it to the #two div element
       const incrementalStyle = document.createElement(
         'style',

@@ -30,7 +30,7 @@ describe('unpack', () => {
   });
 
   it('stop on unknown data format', () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => { /* empty */ });
 
     expect(() => unpack('[""]')).toThrow('Unknown data format.');
 

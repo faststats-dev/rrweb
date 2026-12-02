@@ -296,7 +296,7 @@ describe('cross origin iframes', function (this: ISuite) {
 
     it('should map scroll events correctly', async () => {
       // force scrollbars in iframe
-      ctx.page.evaluate(() => {
+      void ctx.page.evaluate(() => {
         const iframe = document.querySelector('iframe') as HTMLIFrameElement;
         iframe.style.width = '50px';
         iframe.style.height = '50px';
@@ -306,7 +306,7 @@ describe('cross origin iframes', function (this: ISuite) {
       const frame = ctx.page.mainFrame().childFrames()[0];
 
       // scroll a little
-      frame.evaluate(() => {
+      void frame.evaluate(() => {
         window.scrollTo(0, 10);
       });
       await waitForRAF(ctx.page);
@@ -384,9 +384,9 @@ describe('cross origin iframes', function (this: ISuite) {
     it('should record canvas elements', async () => {
       const frame = ctx.page.mainFrame().childFrames()[0];
       await frame.evaluate(() => {
-        var canvas = document.createElement('canvas');
-        var gl = canvas.getContext('webgl')!;
-        var program = gl.createProgram()!;
+        const canvas = document.createElement('canvas');
+        const gl = canvas.getContext('webgl')!;
+        const program = gl.createProgram();
         gl.linkProgram(program);
         gl.clear(gl.COLOR_BUFFER_BIT);
         document.body.appendChild(canvas);
@@ -428,46 +428,46 @@ describe('cross origin iframes', function (this: ISuite) {
       });
       await waitForRAF(ctx.page);
       await ctx.page.evaluate(() => {
-        document.adoptedStyleSheets![0].replace!('div { color: yellow; }');
+        void document.adoptedStyleSheets[0].replace('div { color: yellow; }');
       });
       await frame.evaluate(() => {
-        document.adoptedStyleSheets![0].replace!('h1 { color: blue; }');
+        void document.adoptedStyleSheets[0].replace('h1 { color: blue; }');
       });
       await waitForRAF(ctx.page);
       await ctx.page.evaluate(() => {
-        document.adoptedStyleSheets![0].replaceSync!(
+        document.adoptedStyleSheets[0].replaceSync(
           'div { display: inline ; }',
         );
       });
       await frame.evaluate(() => {
-        document.adoptedStyleSheets![0].replaceSync!(
+        document.adoptedStyleSheets[0].replaceSync(
           'h1 { font-size: large; }',
         );
       });
       await waitForRAF(ctx.page);
       await ctx.page.evaluate(() => {
         (
-          document.adoptedStyleSheets![0].cssRules[0] as CSSStyleRule
+          document.adoptedStyleSheets[0].cssRules[0] as CSSStyleRule
         ).style.setProperty('color', 'green');
         (
-          document.adoptedStyleSheets![0].cssRules[0] as CSSStyleRule
+          document.adoptedStyleSheets[0].cssRules[0] as CSSStyleRule
         ).style.removeProperty('display');
       });
       await frame.evaluate(() => {
         (
-          document.adoptedStyleSheets![0].cssRules[0] as CSSStyleRule
+          document.adoptedStyleSheets[0].cssRules[0] as CSSStyleRule
         ).style.setProperty('font-size', 'medium', 'important');
-        document.adoptedStyleSheets![0].insertRule('h2 { color: red; }');
+        document.adoptedStyleSheets[0].insertRule('h2 { color: red; }');
       });
       await waitForRAF(ctx.page);
       await ctx.page.evaluate(() => {
-        document.adoptedStyleSheets![0].insertRule(
+        document.adoptedStyleSheets[0].insertRule(
           'body { border: 2px solid blue; }',
           1,
         );
       });
       await frame.evaluate(() => {
-        document.adoptedStyleSheets![0].deleteRule(0);
+        document.adoptedStyleSheets[0].deleteRule(0);
       });
       await waitForRAF(ctx.page);
 
@@ -552,7 +552,7 @@ describe('cross origin iframes', function (this: ISuite) {
       const frame = ctx.page.mainFrame().childFrames()[0];
       await frame.evaluate(() => {
         const el = document.querySelector('audio')!;
-        el.play();
+        void el.play();
       });
       await waitForRAF(ctx.page);
       const snapshots = (await ctx.page.evaluate(

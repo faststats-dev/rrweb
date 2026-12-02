@@ -65,7 +65,7 @@ describe('RRDocument for browser environment', () => {
       expect(document.doctype).toBeNull(); // confirm compatMode is 'BackCompat' in JSDOM
 
       const rrdom = new RRDocument();
-      let rrNode = buildFromNode(document, rrdom, mirror)!;
+      const rrNode = buildFromNode(document, rrdom, mirror)!;
 
       expect((rrNode as RRDocument).compatMode).toBe('BackCompat');
     });
@@ -98,7 +98,7 @@ describe('RRDocument for browser environment', () => {
       // build from element
       expect(mirror.getMeta(document.documentElement)).toBeNull();
       rrNode = buildFromNode(
-        document.documentElement as unknown as Node,
+        document.documentElement,
         rrdom,
         mirror,
       )!;
@@ -137,7 +137,7 @@ describe('RRDocument for browser environment', () => {
         'application/xml',
       );
       const cdata = 'Some <CDATA> data & then some';
-      var cdataSection = xmlDoc.createCDATASection(cdata);
+      const cdataSection = xmlDoc.createCDATASection(cdata);
       expect(mirror.getMeta(cdataSection)).toBeNull();
       expect(mirror.getMeta(cdataSection)).toBeNull();
       rrNode = buildFromNode(cdataSection, rrdom, mirror)!;
@@ -410,7 +410,7 @@ describe('RRDocument for browser environment', () => {
         expect(dom.mirror.getId(node1)).toEqual(0);
         const node2 = dom.createTextNode('text');
         expect(dom.mirror.getId(node2)).toEqual(-1);
-        expect(dom.mirror.getId(null as unknown as RRNode)).toEqual(-1);
+        expect(dom.mirror.getId(null)).toEqual(-1);
       });
 
       it('has() should return whether the mirror has an ID', () => {
