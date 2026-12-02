@@ -70,7 +70,6 @@
   },
   "dependencies": {
     "@faststats-internal/types": "^2.3.1",
-    "@faststats-internal/utils": "^2.3.1",
-    "postcss": "^8.5.32"
+    "@faststats-internal/utils": "^2.3.1"
   }
 }
