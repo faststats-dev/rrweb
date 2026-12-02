@@ -19,9 +19,7 @@ import type {
   eventWithTime,
   fontCallback,
   inputCallback,
-  IWindow,
   KeepIframeSrcFn,
-  listenerHandler,
   maskTextClass,
   mediaInteractionCallback,
   mouseInteractionCallBack,
@@ -120,13 +118,9 @@ export type observerParam = {
   processedNodeManager: ProcessedNodeManager;
   ignoreCSSAttributes: Set<string>;
   plugins: Array<{
-    observer: (
-      cb: (...arg: Array<unknown>) => void,
-      win: IWindow,
-      options: unknown,
-    ) => listenerHandler;
-    callback: (...arg: Array<unknown>) => void;
-    options: unknown;
+    plugin: RecordPlugin;
+    // Emits the payload as an event of the plugin.
+    callback: (payload: unknown) => void;
   }>;
 };
 

@@ -63,7 +63,7 @@ export default function initCanvas2DMutationObserver(
         win.CanvasRenderingContext2D.prototype,
         prop,
         {
-          set(v) {
+          set(this: CanvasRenderingContext2D, v: unknown) {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access
             cb(this.canvas, {
               type: CanvasContext['2D'],

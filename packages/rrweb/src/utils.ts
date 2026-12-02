@@ -22,14 +22,20 @@ import type { RRNode, RRIFrameElement } from '@faststats-internal/rrweb-dom';
 import * as dom from '@faststats-internal/rrweb-utils';
 export { nowTimestamp } from '@faststats-internal/rrweb-utils';
 
-export function on(
+/** The message of a caught error, or the error itself as text. */
+export function errorMessage(error: unknown): string {
+  return String((error as Error | null)?.message || error);
+}
+
+export function on<E extends Event>(
   type: string,
-  fn: EventListenerOrEventListenerObject,
+  fn: (event: E) => void,
   target: Document | IWindow = document,
 ): listenerHandler {
   const options = { capture: true, passive: true };
-  target.addEventListener(type, fn, options);
-  return () => target.removeEventListener(type, fn, options);
+  const listener = fn as EventListener;
+  target.addEventListener(type, listener, options);
+  return () => target.removeEventListener(type, listener, options);
 }
 
 // copy from underscore and modified
@@ -37,10 +43,10 @@ export function throttle<T>(
   func: (arg: T) => void,
   wait: number,
   options: throttleOptions = {},
-) {
+): (arg: T) => void {
   let timeout: ReturnType<typeof setTimeout> | null = null;
   let previous = 0;
-  return function (...args: T[]) {
+  return function (this: unknown, arg: T) {
     const now = Date.now();
     if (!previous && options.leading === false) {
       previous = now;
@@ -54,12 +60,12 @@ export function throttle<T>(
         timeout = null;
       }
       previous = now;
-      func.apply(context, args);
+      func.call(context, arg);
     } else if (!timeout && options.trailing !== false) {
       timeout = setTimeout(() => {
         previous = options.leading === false ? 0 : Date.now();
         timeout = null;
-        func.apply(context, args);
+        func.call(context, arg);
       }, remaining);
     }
   };

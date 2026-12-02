@@ -37,13 +37,18 @@ export function deserializeArg(
   preload?: {
     isUnchanged: boolean;
   },
-): (arg: CanvasArg) => Promise<any> {
-  return async (arg: CanvasArg): Promise<any> => {
+): (value: unknown) => Promise<any> {
+  return async (value: unknown): Promise<any> => {
+    // Recorded canvas arguments are CanvasArg values.
+    const arg = value as CanvasArg;
     if (arg && typeof arg === 'object' && 'rr_type' in arg) {
       if (preload) preload.isUnchanged = false;
       if (arg.rr_type === 'ImageBitmap' && 'args' in arg) {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-        const args = await deserializeArg(imageMap, ctx, preload)(arg.args);
+        const args = (await deserializeArg(
+          imageMap,
+          ctx,
+          preload,
+        )(arg.args)) as Parameters<typeof createImageBitmap>;
         // eslint-disable-next-line prefer-spread
         return await createImageBitmap.apply(null, args);
       } else if ('index' in arg) {

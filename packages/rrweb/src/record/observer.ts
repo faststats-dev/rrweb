@@ -924,6 +924,7 @@ function initCustomElementObserver({
       ) => void,
     ) {
       return function (
+        this: CustomElementRegistry,
         name: string,
         constructor: CustomElementConstructor,
         options?: ElementDefinitionOptions,
@@ -968,10 +969,10 @@ export function initObservers(o: observerParam): listenerHandler {
     if (o.collectFonts) handlers.push(initFontObserver(o));
   }
   handlers.push(initSelectionObserver(o), initCustomElementObserver(o));
-  for (const plugin of o.plugins) {
-    handlers.push(
-      plugin.observer(plugin.callback, currentWindow, plugin.options),
-    );
+  for (const { plugin, callback } of o.plugins) {
+    if (plugin.observer) {
+      handlers.push(plugin.observer(callback, currentWindow, plugin.options));
+    }
   }
 
   return callbackWrapper(() => {

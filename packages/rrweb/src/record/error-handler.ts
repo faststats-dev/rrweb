@@ -1,6 +1,7 @@
 import type { ErrorHandler } from '../types';
 
-type Callback = (...args: unknown[]) => unknown;
+// never[] so that a function with any parameter types fits.
+type Callback = (...args: never[]) => unknown;
 
 let errorHandler: ErrorHandler | undefined;
 
@@ -22,7 +23,7 @@ export const callbackWrapper = <T extends Callback>(cb: T): T => {
 
   const rrwebWrapped = ((...rest: unknown[]) => {
     try {
-      return cb(...rest);
+      return (cb as unknown as (...args: unknown[]) => unknown)(...rest);
     } catch (error) {
       if (errorHandler && errorHandler(error) === true) {
         return;
