@@ -1,5 +1,13 @@
 # rrdom-nodejs
 
+## 0.0.3
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @faststats-internal/rrweb-dom@0.0.3
+  - @faststats-internal/rrweb-types@0.0.3
+
 ## 0.0.2
 
 ### Patch Changes
