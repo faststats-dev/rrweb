@@ -1,6 +1,5 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type * as puppeteer from 'puppeteer';
 import {
   startServer,
   launchPuppeteer,
@@ -39,7 +38,7 @@ describe('e2e webgl', () => {
   });
 
   afterAll(async () => {
-    await server.close();
+    server.close();
     await browser.close();
   });
 

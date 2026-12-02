@@ -18,7 +18,7 @@ export const startServer = (defaultPort = 3030) =>
       const parsedUrl = url.parse(req.url);
       const sanitizePath = path
         .normalize(parsedUrl.pathname)
-        .replace(/^(\.\.[\/\\])+/, '');
+        .replace(/^(\.\.[/\\])+/, '');
       let pathname = path.join(__dirname, sanitizePath);
       if (/^\/rrweb.*\.c?js.*/.test(sanitizePath)) {
         pathname = path.join(__dirname, `../dist`, sanitizePath);

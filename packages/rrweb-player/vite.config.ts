@@ -87,7 +87,7 @@ function guardSvelteDomInit(): Plugin {
 }
 
 // Compiler options and preprocessing come from svelte.config.js
-const sveltePlugins = svelte() as Plugin[];
+const sveltePlugins = svelte();
 const baseConfig = config(
   path.resolve(__dirname, 'src/main.ts'),
   'rrwebPlayer',

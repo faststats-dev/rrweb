@@ -1,4 +1,3 @@
-import * as fs from 'fs';
 import * as path from 'path';
 import type * as puppeteer from 'puppeteer';
 import { vi } from 'vitest';
@@ -104,8 +103,8 @@ describe('record webgl', function (this: ISuite) {
 
   it('will record changes to a canvas element', async () => {
     await ctx.page.evaluate(() => {
-      var canvas = document.getElementById('canvas') as HTMLCanvasElement;
-      var gl = canvas.getContext('webgl')!;
+      const canvas = document.getElementById('canvas') as HTMLCanvasElement;
+      const gl = canvas.getContext('webgl')!;
 
       gl.clear(gl.COLOR_BUFFER_BIT);
     });
@@ -130,8 +129,8 @@ describe('record webgl', function (this: ISuite) {
 
   it('will record changes to a webgl2 canvas element', async () => {
     await ctx.page.evaluate(() => {
-      var canvas = document.getElementById('canvas') as HTMLCanvasElement;
-      var gl = canvas.getContext('webgl2')!;
+      const canvas = document.getElementById('canvas') as HTMLCanvasElement;
+      const gl = canvas.getContext('webgl2')!;
 
       gl.clear(gl.COLOR_BUFFER_BIT);
     });
@@ -156,9 +155,9 @@ describe('record webgl', function (this: ISuite) {
 
   it('will record changes to a canvas element before the canvas gets added', async () => {
     await ctx.page.evaluate(() => {
-      var canvas = document.createElement('canvas');
-      var gl = canvas.getContext('webgl')!;
-      var program = gl.createProgram()!;
+      const canvas = document.createElement('canvas');
+      const gl = canvas.getContext('webgl')!;
+      const program = gl.createProgram();
       gl.linkProgram(program);
       gl.clear(gl.COLOR_BUFFER_BIT);
       document.body.appendChild(canvas);
@@ -172,9 +171,9 @@ describe('record webgl', function (this: ISuite) {
   it('will record changes to a canvas element before the canvas gets added (webgl2)', async () => {
     await ctx.page.evaluate(() => {
       return new Promise<void>((resolve) => {
-        var canvas = document.createElement('canvas');
-        var gl = canvas.getContext('webgl2')!;
-        var program = gl.createProgram()!;
+        const canvas = document.createElement('canvas');
+        const gl = canvas.getContext('webgl2')!;
+        const program = gl.createProgram();
         gl.linkProgram(program);
         gl.clear(gl.COLOR_BUFFER_BIT);
         setTimeout(() => {
@@ -194,11 +193,11 @@ describe('record webgl', function (this: ISuite) {
 
   it('will record webgl variables', async () => {
     await ctx.page.evaluate(() => {
-      var canvas = document.getElementById('canvas') as HTMLCanvasElement;
-      var gl = canvas.getContext('webgl')!;
-      var program0 = gl.createProgram()!;
+      const canvas = document.getElementById('canvas') as HTMLCanvasElement;
+      const gl = canvas.getContext('webgl')!;
+      const program0 = gl.createProgram();
       gl.linkProgram(program0);
-      var program1 = gl.createProgram()!;
+      const program1 = gl.createProgram();
       gl.linkProgram(program1);
     });
 
@@ -209,10 +208,10 @@ describe('record webgl', function (this: ISuite) {
 
   it('will record webgl variables in reverse order', async () => {
     await ctx.page.evaluate(() => {
-      var canvas = document.getElementById('canvas') as HTMLCanvasElement;
-      var gl = canvas.getContext('webgl')!;
-      var program0 = gl.createProgram()!;
-      var program1 = gl.createProgram()!;
+      const canvas = document.getElementById('canvas') as HTMLCanvasElement;
+      const gl = canvas.getContext('webgl')!;
+      const program0 = gl.createProgram();
+      const program1 = gl.createProgram();
       // attach them in reverse order
       gl.linkProgram(program1);
       gl.linkProgram(program0);
@@ -225,7 +224,7 @@ describe('record webgl', function (this: ISuite) {
 
   it('sets _context on canvas.getContext()', async () => {
     const context = await ctx.page.evaluate(() => {
-      var canvas = document.getElementById('canvas') as HTMLCanvasElement;
+      const canvas = document.getElementById('canvas') as HTMLCanvasElement;
       canvas.getContext('webgl')!;
       return (canvas as ICanvas).__context;
     });
@@ -235,7 +234,7 @@ describe('record webgl', function (this: ISuite) {
 
   it('only sets _context on first canvas.getContext() call', async () => {
     const context = await ctx.page.evaluate(() => {
-      var canvas = document.getElementById('canvas') as HTMLCanvasElement;
+      const canvas = document.getElementById('canvas') as HTMLCanvasElement;
       canvas.getContext('webgl');
       canvas.getContext('2d'); // returns null
       return (canvas as ICanvas).__context;
@@ -249,10 +248,10 @@ describe('record webgl', function (this: ISuite) {
       return new Promise<void>((resolve) => {
         const canvas = document.getElementById('canvas') as HTMLCanvasElement;
         const gl = canvas.getContext('webgl') as WebGLRenderingContext;
-        const program = gl.createProgram()!;
+        const program = gl.createProgram();
         gl.linkProgram(program);
         requestAnimationFrame(() => {
-          const program2 = gl.createProgram()!;
+          const program2 = gl.createProgram();
           gl.linkProgram(program2);
           gl.clear(gl.COLOR_BUFFER_BIT);
           requestAnimationFrame(() => {

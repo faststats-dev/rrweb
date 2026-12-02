@@ -77,12 +77,9 @@ function angularZoneUnpatchedAlternative(key: keyof BasePrototypeCache) {
 export function getUntaintedPrototype<T extends keyof BasePrototypeCache>(
   key: T,
 ): BasePrototypeCache[T] {
-  if (untaintedBasePrototype[key])
-    return untaintedBasePrototype[key] as BasePrototypeCache[T];
+  if (untaintedBasePrototype[key]) return untaintedBasePrototype[key];
 
-  const defaultObj =
-    angularZoneUnpatchedAlternative(key) ||
-    (globalThis[key] as TypeofPrototypeOwner);
+  const defaultObj = angularZoneUnpatchedAlternative(key) || globalThis[key];
   const defaultPrototype = defaultObj.prototype as BasePrototypeCache[T];
 
   // use list of testable accessors to check if the prototype is tainted

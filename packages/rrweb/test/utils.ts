@@ -64,7 +64,7 @@ export const startServer = (defaultPort = 3030) =>
       const parsedUrl = url.parse(req.url!);
       const sanitizePath = path
         .normalize(parsedUrl.pathname!)
-        .replace(/^(\.\.[\/\\])+/, '');
+        .replace(/^(\.\.[/\\])+/, '');
 
       let pathname = path.join(__dirname, sanitizePath);
       if (/^\/rrweb.*\.c?js.*/.test(sanitizePath)) {
@@ -246,7 +246,7 @@ export function stringifySnapshots(snapshots: eventWithTime[]): string {
           }
         }
         delete (s as Optional<eventWithTime, 'timestamp'>).timestamp;
-        return s as eventWithoutTime;
+        return s;
       }),
     null,
     2,
@@ -683,55 +683,75 @@ export const polyfillWebGLGlobals = () => {
   // polyfill as jsdom does not have support for these classes
   // consider replacing with https://www.npmjs.com/package/canvas
   class WebGLActiveInfo {
-    constructor() {}
+    constructor() {
+      /* empty */
+    }
   }
 
   global.WebGLActiveInfo = WebGLActiveInfo as any;
   class WebGLBuffer {
-    constructor() {}
+    constructor() {
+      /* empty */
+    }
   }
 
-  global.WebGLBuffer = WebGLBuffer as any;
+  global.WebGLBuffer = WebGLBuffer;
   class WebGLFramebuffer {
-    constructor() {}
+    constructor() {
+      /* empty */
+    }
   }
 
-  global.WebGLFramebuffer = WebGLFramebuffer as any;
+  global.WebGLFramebuffer = WebGLFramebuffer;
   class WebGLProgram {
-    constructor() {}
+    constructor() {
+      /* empty */
+    }
   }
 
-  global.WebGLProgram = WebGLProgram as any;
+  global.WebGLProgram = WebGLProgram;
   class WebGLRenderbuffer {
-    constructor() {}
+    constructor() {
+      /* empty */
+    }
   }
 
-  global.WebGLRenderbuffer = WebGLRenderbuffer as any;
+  global.WebGLRenderbuffer = WebGLRenderbuffer;
   class WebGLShader {
-    constructor() {}
+    constructor() {
+      /* empty */
+    }
   }
 
-  global.WebGLShader = WebGLShader as any;
+  global.WebGLShader = WebGLShader;
   class WebGLShaderPrecisionFormat {
-    constructor() {}
+    constructor() {
+      /* empty */
+    }
   }
 
   global.WebGLShaderPrecisionFormat = WebGLShaderPrecisionFormat as any;
   class WebGLTexture {
-    constructor() {}
+    constructor() {
+      /* empty */
+    }
   }
 
-  global.WebGLTexture = WebGLTexture as any;
+  global.WebGLTexture = WebGLTexture;
   class WebGLUniformLocation {
-    constructor() {}
+    constructor() {
+      /* empty */
+    }
   }
 
-  global.WebGLUniformLocation = WebGLUniformLocation as any;
+  global.WebGLUniformLocation = WebGLUniformLocation;
   class WebGLVertexArrayObject {
-    constructor() {}
+    constructor() {
+      /* empty */
+    }
   }
 
-  global.WebGLVertexArrayObject = WebGLVertexArrayObject as any;
+  global.WebGLVertexArrayObject = WebGLVertexArrayObject;
 
   class ImageData {
     public data: Uint8ClampedArray;
@@ -747,7 +767,9 @@ export const polyfillWebGLGlobals = () => {
   global.ImageData = ImageData as any;
 
   class WebGL2RenderingContext {
-    constructor() {}
+    constructor() {
+      /* empty */
+    }
   }
   global.WebGL2RenderingContext = WebGL2RenderingContext as any;
 };
@@ -798,7 +820,7 @@ export async function waitForIFrameLoad(
     (el, timeout) => {
       const p = new Promise((resolve, reject) => {
         (el as HTMLIFrameElement).onload = () => {
-          resolve(el as HTMLIFrameElement);
+          resolve(el);
         };
         setTimeout(() => {
           reject(

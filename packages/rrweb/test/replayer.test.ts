@@ -564,11 +564,11 @@ describe('replayer', function () {
     `);
     // add the "#container" element at 500
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame()!;
-    expect(await contentDocument!.$('#container')).not.toBeNull();
-    expect(await contentDocument!.$('#block')).not.toBeNull();
+    const contentDocument = await iframe!.contentFrame();
+    expect(await contentDocument.$('#container')).not.toBeNull();
+    expect(await contentDocument.$('#block')).not.toBeNull();
     expect(
-      await contentDocument!.$eval(
+      await contentDocument.$eval(
         '#container',
         (element: Element) => element.scrollTop,
       ),
@@ -581,7 +581,7 @@ describe('replayer', function () {
     await page.evaluate('replayer.pause(1050);');
     // scroll the "#container" div' at 1000
     expect(
-      await contentDocument!.$eval(
+      await contentDocument.$eval(
         '#container',
         (element: Element) => element.scrollTop,
       ),
@@ -595,7 +595,7 @@ describe('replayer', function () {
       await page.$eval(
         'iframe',
         (element: Element) =>
-          (element as HTMLIFrameElement)!.contentWindow!.scrollY,
+          (element as HTMLIFrameElement).contentWindow!.scrollY,
       ),
     ).toEqual(250);
 
@@ -603,13 +603,13 @@ describe('replayer', function () {
     await waitForRAF(page);
     await page.evaluate('replayer.pause(2050);');
     // remove the "#container" element at 2000
-    expect(await contentDocument!.$('#container')).toBeNull();
-    expect(await contentDocument!.$('#block')).toBeNull();
+    expect(await contentDocument.$('#container')).toBeNull();
+    expect(await contentDocument.$('#block')).toBeNull();
     expect(
       await page.$eval(
         'iframe',
         (element: Element) =>
-          (element as HTMLIFrameElement)!.contentWindow!.scrollY,
+          (element as HTMLIFrameElement).contentWindow!.scrollY,
       ),
     ).toEqual(0);
   });
@@ -623,10 +623,10 @@ describe('replayer', function () {
     `);
     // add the ".container" element at 500
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame()!;
-    expect(await contentDocument!.$('.container')).not.toBeNull();
+    const contentDocument = await iframe!.contentFrame();
+    expect(await contentDocument.$('.container')).not.toBeNull();
     expect(
-      await contentDocument!.$eval(
+      await contentDocument.$eval(
         '.container',
         (element: Element) => element.scrollTop,
       ),
@@ -639,7 +639,7 @@ describe('replayer', function () {
     await page.evaluate('replayer.pause(1050);');
     // scroll the ".container" div' at 1000
     expect(
-      await contentDocument!.$eval(
+      await contentDocument.$eval(
         '.container',
         (element: Element) => element.scrollTop,
       ),
@@ -649,12 +649,12 @@ describe('replayer', function () {
     await waitForRAF(page);
     await page.evaluate('replayer.pause(2050);');
     // remove the ".container" element at 2000
-    expect(await contentDocument!.$('.container')).toBeNull();
+    expect(await contentDocument.$('.container')).toBeNull();
     expect(
       await page.$eval(
         'iframe',
         (element: Element) =>
-          (element as HTMLIFrameElement)!.contentWindow!.scrollY,
+          (element as HTMLIFrameElement).contentWindow!.scrollY,
       ),
     ).toEqual(0);
   });
@@ -667,10 +667,10 @@ describe('replayer', function () {
       replayer.pause(1050);
     `);
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame()!;
-    expect(await contentDocument!.$('select')).not.toBeNull();
+    const contentDocument = await iframe!.contentFrame();
+    expect(await contentDocument.$('select')).not.toBeNull();
     expect(
-      await contentDocument!.$eval(
+      await contentDocument.$eval(
         'select',
         (element: Element) => (element as HTMLSelectElement).value,
       ),
@@ -683,7 +683,7 @@ describe('replayer', function () {
     await page.evaluate('replayer.pause(1550);');
     // the value get changed to 'valueA' at 1500
     expect(
-      await contentDocument!.$eval(
+      await contentDocument.$eval(
         'select',
         (element: Element) => (element as HTMLSelectElement).value,
       ),
@@ -694,7 +694,7 @@ describe('replayer', function () {
     await page.evaluate('replayer.pause(2050);');
     // the value get changed to 'valueC' at 2000
     expect(
-      await contentDocument!.$eval(
+      await contentDocument.$eval(
         'select',
         (element: Element) => (element as HTMLSelectElement).value,
       ),
@@ -705,7 +705,7 @@ describe('replayer', function () {
     await page.evaluate('replayer.pause(2550);');
     // add a new input element at 2500
     expect(
-      await contentDocument!.$eval(
+      await contentDocument.$eval(
         'input',
         (element: Element) => (element as HTMLSelectElement).value,
       ),
@@ -716,7 +716,7 @@ describe('replayer', function () {
     await page.evaluate('replayer.pause(3050);');
     // set the value 'test input' for the input element at 3000
     expect(
-      await contentDocument!.$eval(
+      await contentDocument.$eval(
         'input',
         (element: Element) => (element as HTMLSelectElement).value,
       ),
@@ -726,13 +726,13 @@ describe('replayer', function () {
     await waitForRAF(page);
     await page.evaluate('replayer.pause(3550);');
     // remove the select element at 3500
-    expect(await contentDocument!.$('select')).toBeNull();
+    expect(await contentDocument.$('select')).toBeNull();
 
     await page.evaluate('replayer.play(0);');
     await waitForRAF(page);
     await page.evaluate('replayer.pause(4050);');
     // remove the input element at 4000
-    expect(await contentDocument!.$('input')).toBeNull();
+    expect(await contentDocument.$('input')).toBeNull();
   });
 
   it('can fast-forward mutation events containing nested iframe elements', async () => {
@@ -743,23 +743,23 @@ describe('replayer', function () {
       replayer.pause(250);
     `);
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame()!;
-    expect(await contentDocument!.$('iframe')).toBeNull();
+    const contentDocument = await iframe!.contentFrame();
+    expect(await contentDocument.$('iframe')).toBeNull();
 
     // restart the replayer
     await page.evaluate('replayer.play(0);');
     await waitForRAF(page);
     await page.evaluate('replayer.pause(550);'); // add 'iframe one' at 500
-    expect(await contentDocument!.$('iframe')).not.toBeNull();
-    let iframeOneDocument = await (await contentDocument!.$(
+    expect(await contentDocument.$('iframe')).not.toBeNull();
+    let iframeOneDocument = await (await contentDocument.$(
       'iframe',
     ))!.contentFrame();
     expect(iframeOneDocument).not.toBeNull();
-    expect(await iframeOneDocument!.$('noscript')).not.toBeNull();
+    expect(await iframeOneDocument.$('noscript')).not.toBeNull();
     // make sure custom style rules are inserted rules
-    expect((await iframeOneDocument!.$$('style')).length).toBe(1);
+    expect((await iframeOneDocument.$$('style')).length).toBe(1);
     expect(
-      await iframeOneDocument!.$eval(
+      await iframeOneDocument.$eval(
         'noscript',
         (element) => window.getComputedStyle(element).display,
       ),
@@ -783,26 +783,26 @@ describe('replayer', function () {
     await waitForRAF(page);
     await page.evaluate('replayer.pause(1050);');
     // check the inserted style of iframe 'one' again
-    iframeOneDocument = await (await contentDocument!.$(
+    iframeOneDocument = await (await contentDocument.$(
       'iframe',
     ))!.contentFrame();
-    expect((await iframeOneDocument!.$$('style')).length).toBe(1);
+    expect((await iframeOneDocument.$$('style')).length).toBe(1);
 
-    expect((await contentDocument!.$$('iframe')).length).toEqual(2);
+    expect((await contentDocument.$$('iframe')).length).toEqual(2);
     let iframeTwoDocument = await (
-      await contentDocument!.$$('iframe')
-    )[1]!.contentFrame();
+      await contentDocument.$$('iframe')
+    )[1].contentFrame();
     expect(iframeTwoDocument).not.toBeNull();
-    expect((await iframeTwoDocument!.$$('iframe')).length).toEqual(2);
-    expect((await iframeTwoDocument!.$$('style')).length).toBe(1);
+    expect((await iframeTwoDocument.$$('iframe')).length).toEqual(2);
+    expect((await iframeTwoDocument.$$('style')).length).toBe(1);
     const iframeThreeDocument = await (
-      await iframeTwoDocument!.$$('iframe')
-    )[0]!.contentFrame();
+      await iframeTwoDocument.$$('iframe')
+    )[0].contentFrame();
     let iframeFourDocument = await (
-      await iframeTwoDocument!.$$('iframe')
-    )[1]!.contentFrame();
+      await iframeTwoDocument.$$('iframe')
+    )[1].contentFrame();
     expect(iframeThreeDocument).not.toBeNull();
-    expect((await iframeThreeDocument!.$$('style')).length).toBe(1);
+    expect((await iframeThreeDocument.$$('style')).length).toBe(1);
     expect(iframeFourDocument).not.toBeNull();
 
     // add 'iframe four' at 1500
@@ -810,36 +810,36 @@ describe('replayer', function () {
     await waitForRAF(page);
     await page.evaluate('replayer.pause(1550);');
     iframeTwoDocument = await (
-      await contentDocument!.$$('iframe')
-    )[1]!.contentFrame();
-    expect((await iframeTwoDocument!.$$('style')).length).toBe(1);
+      await contentDocument.$$('iframe')
+    )[1].contentFrame();
+    expect((await iframeTwoDocument.$$('style')).length).toBe(1);
     iframeFourDocument = await (
-      await iframeTwoDocument!.$$('iframe')
-    )[1]!.contentFrame();
-    expect(await iframeFourDocument!.$('iframe')).toBeNull();
-    expect((await iframeFourDocument!.$$('style')).length).toBe(1);
-    expect(await iframeFourDocument!.title()).toEqual('iframe 4');
+      await iframeTwoDocument.$$('iframe')
+    )[1].contentFrame();
+    expect(await iframeFourDocument.$('iframe')).toBeNull();
+    expect((await iframeFourDocument.$$('style')).length).toBe(1);
+    expect(await iframeFourDocument.title()).toEqual('iframe 4');
 
     // add 'iframe five' at 2000
     await page.evaluate('replayer.play(0);');
     await waitForRAF(page);
     await page.evaluate('replayer.pause(2050);');
     iframeTwoDocument = await (
-      await contentDocument!.$$('iframe')
-    )[1]!.contentFrame();
+      await contentDocument.$$('iframe')
+    )[1].contentFrame();
     iframeFourDocument = await (
-      await iframeTwoDocument!.$$('iframe')
-    )[1]!.contentFrame();
-    expect((await iframeFourDocument!.$$('style')).length).toBe(1);
-    expect(await iframeFourDocument!.$('iframe')).not.toBeNull();
-    const iframeFiveDocument = await (await iframeFourDocument!.$(
+      await iframeTwoDocument.$$('iframe')
+    )[1].contentFrame();
+    expect((await iframeFourDocument.$$('style')).length).toBe(1);
+    expect(await iframeFourDocument.$('iframe')).not.toBeNull();
+    const iframeFiveDocument = await (await iframeFourDocument.$(
       'iframe',
     ))!.contentFrame();
     expect(iframeFiveDocument).not.toBeNull();
-    expect((await iframeFiveDocument!.$$('style')).length).toBe(1);
-    expect(await iframeFiveDocument!.$('noscript')).not.toBeNull();
+    expect((await iframeFiveDocument.$$('style')).length).toBe(1);
+    expect(await iframeFiveDocument.$('noscript')).not.toBeNull();
     expect(
-      await iframeFiveDocument!.$eval(
+      await iframeFiveDocument.$eval(
         'noscript',
         (element) => window.getComputedStyle(element).display,
       ),
@@ -850,18 +850,18 @@ describe('replayer', function () {
     await waitForRAF(page);
     await page.evaluate('replayer.pause(2550);');
     iframeTwoDocument = await (
-      await contentDocument!.$$('iframe')
-    )[1]!.contentFrame();
+      await contentDocument.$$('iframe')
+    )[1].contentFrame();
     iframeFourDocument = await (
-      await iframeTwoDocument!.$$('iframe')
-    )[1]!.contentFrame();
+      await iframeTwoDocument.$$('iframe')
+    )[1].contentFrame();
     // the html element should be removed
-    expect(await iframeFourDocument!.$('html')).toBeNull();
+    expect(await iframeFourDocument.$('html')).toBeNull();
     // the doctype should still exist
     expect(
-      await iframeTwoDocument!.evaluate(
-        (iframe) => (iframe as HTMLIFrameElement)!.contentDocument!.doctype,
-        (await iframeTwoDocument!.$$('iframe'))[1],
+      await iframeTwoDocument.evaluate(
+        (iframe) => iframe.contentDocument!.doctype,
+        (await iframeTwoDocument.$$('iframe'))[1],
       ),
     ).not.toBeNull();
   });
@@ -875,12 +875,12 @@ describe('replayer', function () {
     `);
     // add shadow dom 'one' at 500
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame()!;
+    const contentDocument = await iframe!.contentFrame();
     expect(
-      await contentDocument!.$eval('div', (element) => element.shadowRoot),
+      await contentDocument.$eval('div', (element) => element.shadowRoot),
     ).not.toBeNull();
     expect(
-      await contentDocument!.evaluate(
+      await contentDocument.evaluate(
         () =>
           document
             .querySelector('body > div')!
@@ -893,7 +893,7 @@ describe('replayer', function () {
     await waitForRAF(page);
     await page.evaluate('replayer.pause(1050);');
     expect(
-      await contentDocument!.evaluate(
+      await contentDocument.evaluate(
         () =>
           document
             .querySelector('body > div')!
@@ -901,7 +901,7 @@ describe('replayer', function () {
       ),
     ).not.toBeNull();
     expect(
-      await contentDocument!.evaluate(
+      await contentDocument.evaluate(
         () =>
           document
             .querySelector('body > div')!
@@ -919,8 +919,8 @@ describe('replayer', function () {
       replayer.pause(550);            
     `);
     const replayerIframe = await page.$('iframe');
-    const contentDocument = await replayerIframe!.contentFrame()!;
-    const iframe = await contentDocument!.$('iframe');
+    const contentDocument = await replayerIframe!.contentFrame();
+    const iframe = await contentDocument.$('iframe');
     expect(iframe).not.toBeNull();
     const docInIFrame = await iframe?.contentFrame();
     expect(docInIFrame).not.toBeNull();
@@ -929,7 +929,7 @@ describe('replayer', function () {
     expect(canvasElements.length).toEqual(2);
 
     const dataUrls = await docInIFrame?.$$eval('canvas', (elements) =>
-      elements.map((element) => (element as HTMLCanvasElement).toDataURL()),
+      elements.map((element) => element.toDataURL()),
     );
     expect(dataUrls?.length).toEqual(2);
     // The painted canvas's data should not be empty.
@@ -1032,7 +1032,7 @@ describe('replayer', function () {
     `);
     await waitForTimeout(600);
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame()!;
+    const contentDocument = await iframe!.contentFrame();
     const colorRGBMap = {
       yellow: 'rgb(255, 255, 0)',
       red: 'rgb(255, 0, 0)',
@@ -1042,7 +1042,7 @@ describe('replayer', function () {
     const checkCorrectness = async () => {
       // check the adopted stylesheet is applied on the outermost document
       expect(
-        await contentDocument!.$eval(
+        await contentDocument.$eval(
           'div',
           (element) => window.getComputedStyle(element).color,
         ),
@@ -1050,7 +1050,7 @@ describe('replayer', function () {
 
       // check the adopted stylesheet is applied on the shadow dom #1's root
       expect(
-        await contentDocument!.evaluate(
+        await contentDocument.evaluate(
           () =>
             window.getComputedStyle(
               document
@@ -1062,20 +1062,18 @@ describe('replayer', function () {
 
       // check the adopted stylesheet is applied on document of the IFrame element
       expect(
-        await contentDocument!.$eval(
+        await contentDocument.$eval(
           'iframe',
           (element) =>
             window.getComputedStyle(
-              (element as HTMLIFrameElement).contentDocument!.querySelector(
-                'h1',
-              )!,
+              element.contentDocument!.querySelector('h1')!,
             ).color,
         ),
       ).toEqual(colorRGBMap.blue);
 
       // check the adopted stylesheet is applied on the shadow dom #2's root
       expect(
-        await contentDocument!.evaluate(
+        await contentDocument.evaluate(
           () =>
             window.getComputedStyle(
               document
@@ -1117,19 +1115,19 @@ describe('replayer', function () {
     }`);
 
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame()!;
+    const contentDocument = await iframe!.contentFrame();
 
     // At 250ms, the adopted stylesheet is still empty.
     const check250ms = async () => {
       expect(
-        await contentDocument!.evaluate(
+        await contentDocument.evaluate(
           () =>
             document.adoptedStyleSheets.length === 1 &&
             document.adoptedStyleSheets[0].cssRules.length === 0,
         ),
       ).toBeTruthy();
       expect(
-        await contentDocument!.evaluate(
+        await contentDocument.evaluate(
           () =>
             document.querySelector('iframe')!.contentDocument!
               .adoptedStyleSheets.length === 1 &&
@@ -1142,7 +1140,7 @@ describe('replayer', function () {
     // At 300ms, the adopted stylesheet is replaced with new content.
     const check300ms = async () => {
       expect(
-        await contentDocument!.evaluate(
+        await contentDocument.evaluate(
           () =>
             document.adoptedStyleSheets[0].cssRules.length === 1 &&
             document.adoptedStyleSheets[0].cssRules[0].cssText ===
@@ -1150,7 +1148,7 @@ describe('replayer', function () {
         ),
       ).toBeTruthy();
       expect(
-        await contentDocument!.evaluate(
+        await contentDocument.evaluate(
           () =>
             document.querySelector('iframe')!.contentDocument!
               .adoptedStyleSheets[0].cssRules.length === 1 &&
@@ -1164,7 +1162,7 @@ describe('replayer', function () {
     // At 400ms, check replaceSync API.
     const check400ms = async () => {
       expect(
-        await contentDocument!.evaluate(
+        await contentDocument.evaluate(
           () =>
             document.adoptedStyleSheets[0].cssRules.length === 1 &&
             document.adoptedStyleSheets[0].cssRules[0].cssText ===
@@ -1172,7 +1170,7 @@ describe('replayer', function () {
         ),
       ).toBeTruthy();
       expect(
-        await contentDocument!.evaluate(
+        await contentDocument.evaluate(
           () =>
             document.querySelector('iframe')!.contentDocument!
               .adoptedStyleSheets[0].cssRules.length === 1 &&
@@ -1186,7 +1184,7 @@ describe('replayer', function () {
     // At 500ms, check CSSStyleDeclaration API.
     const check500ms = async () => {
       expect(
-        await contentDocument!.evaluate(
+        await contentDocument.evaluate(
           () =>
             document.adoptedStyleSheets[0].cssRules.length === 1 &&
             document.adoptedStyleSheets[0].cssRules[0].cssText ===
@@ -1194,7 +1192,7 @@ describe('replayer', function () {
         ),
       ).toBeTruthy();
       expect(
-        await contentDocument!.evaluate(
+        await contentDocument.evaluate(
           () =>
             document.querySelector('iframe')!.contentDocument!
               .adoptedStyleSheets[0].cssRules.length === 2 &&
@@ -1211,7 +1209,7 @@ describe('replayer', function () {
     // At 600ms, check insertRule and deleteRule API.
     const check600ms = async () => {
       expect(
-        await contentDocument!.evaluate(
+        await contentDocument.evaluate(
           () =>
             document.adoptedStyleSheets[0].cssRules.length === 2 &&
             document.adoptedStyleSheets[0].cssRules[0].cssText ===
@@ -1221,7 +1219,7 @@ describe('replayer', function () {
         ),
       ).toBeTruthy();
       expect(
-        await contentDocument!.evaluate(
+        await contentDocument.evaluate(
           () =>
             document.querySelector('iframe')!.contentDocument!
               .adoptedStyleSheets[0].cssRules.length === 1 &&
@@ -1276,12 +1274,12 @@ describe('replayer', function () {
     `);
 
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame()!;
+    const contentDocument = await iframe!.contentFrame();
 
     // At 250ms, stylesheet should have rules
     await page.evaluate('replayer.pause(250);');
     expect(
-      await contentDocument!.evaluate(
+      await contentDocument.evaluate(
         () =>
           document.adoptedStyleSheets.length === 1 &&
           document.adoptedStyleSheets[0].cssRules.length === 1,
@@ -1291,7 +1289,7 @@ describe('replayer', function () {
     // At 350ms, stylesheet should be empty after replaceSync('')
     await page.evaluate('replayer.pause(350);');
     expect(
-      await contentDocument!.evaluate(
+      await contentDocument.evaluate(
         () =>
           document.adoptedStyleSheets.length === 1 &&
           document.adoptedStyleSheets[0].cssRules.length === 0,
@@ -1308,12 +1306,12 @@ describe('replayer', function () {
     `);
 
     const iframe = await page.$('iframe');
-    const contentDocument = await iframe!.contentFrame()!;
+    const contentDocument = await iframe!.contentFrame();
 
     // At 250ms, stylesheet should have rules
     await page.evaluate('replayer.pause(250);');
     expect(
-      await contentDocument!.evaluate(
+      await contentDocument.evaluate(
         () =>
           document.adoptedStyleSheets.length === 1 &&
           document.adoptedStyleSheets[0].cssRules.length === 1,
@@ -1322,7 +1320,7 @@ describe('replayer', function () {
 
     // At 350ms, stylesheet should be empty after replace('')
     await page.evaluate('replayer.pause(350);');
-    await contentDocument!.waitForFunction(
+    await contentDocument.waitForFunction(
       () =>
         document.adoptedStyleSheets.length === 1 &&
         document.adoptedStyleSheets[0].cssRules.length === 0,
@@ -1478,8 +1476,8 @@ describe('replayer', function () {
       replayer.pause(550);
     `);
     const replayerIframe = await page.$('iframe');
-    const contentDocument = await replayerIframe!.contentFrame()!;
-    const iframe = await contentDocument!.$('iframe');
+    const contentDocument = await replayerIframe!.contentFrame();
+    const iframe = await contentDocument.$('iframe');
     expect(iframe).not.toBeNull();
     const docInIFrame = await iframe?.contentFrame();
     expect(docInIFrame).not.toBeNull();

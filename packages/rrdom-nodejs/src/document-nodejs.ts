@@ -208,11 +208,11 @@ export class RRElement extends BaseRRElement {
   }
 
   appendChild(newChild: BaseRRNode): BaseRRNode {
-    return super.appendChild(newChild) as BaseRRNode;
+    return super.appendChild(newChild);
   }
 
   insertBefore(newChild: BaseRRNode, refChild: BaseRRNode | null): BaseRRNode {
-    return super.insertBefore(newChild, refChild) as BaseRRNode;
+    return super.insertBefore(newChild, refChild);
   }
 
   getAttribute(name: string) {

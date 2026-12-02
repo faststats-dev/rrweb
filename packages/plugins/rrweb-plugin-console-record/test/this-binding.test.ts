@@ -27,7 +27,7 @@ describe('rrweb-plugin-console-record this-binding', () => {
       () => {
         //
       },
-      window as unknown as IWindow,
+      window,
       plugin.options,
     );
 

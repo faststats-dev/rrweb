@@ -22,11 +22,21 @@ describe('diff algorithm for rrdom', () => {
     mirror = createMirror();
     replayer = {
       mirror,
-      applyCanvas: () => {},
-      applyInput: () => {},
-      applyScroll: () => {},
-      applyStyleSheetMutation: () => {},
-      afterAppend: () => {},
+      applyCanvas: () => {
+        /* empty */
+      },
+      applyInput: () => {
+        /* empty */
+      },
+      applyScroll: () => {
+        /* empty */
+      },
+      applyStyleSheetMutation: () => {
+        /* empty */
+      },
+      afterAppend: () => {
+        /* empty */
+      },
     };
     document.write('<!DOCTYPE html><html><head></head><body></body></html>');
     // Mock the original console.warn function to make the test fail once console.warn is called.

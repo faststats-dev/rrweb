@@ -37,7 +37,7 @@ interface IMimeType {
   [key: string]: string;
 }
 
-const startServer = (defaultPort: number = 3030) =>
+const startServer = (defaultPort = 3030) =>
   new Promise<http.Server>((resolve) => {
     const mimeType: IMimeType = {
       '.html': 'text/html',
@@ -49,8 +49,8 @@ const startServer = (defaultPort: number = 3030) =>
       const parsedUrl = url.parse(req.url!);
       const sanitizePath = path
         .normalize(parsedUrl.pathname!)
-        .replace(/^(\.\.[\/\\])+/, '');
-      let pathname = path.join(__dirname, sanitizePath);
+        .replace(/^(\.\.[/\\])+/, '');
+      const pathname = path.join(__dirname, sanitizePath);
       try {
         const data = fs.readFileSync(pathname);
         const ext = path.parse(pathname).ext;
@@ -122,7 +122,7 @@ describe('integration tests', function (this: ISuite) {
 
   afterAll(async () => {
     await browser.close();
-    await server.close();
+    server.close();
   });
 
   for (const html of htmls) {
@@ -174,18 +174,18 @@ describe('integration tests', function (this: ISuite) {
         let out = x.serializeToString(rrwebSnapshot.rebuild(snap, { doc: document, UNSAFE_allowUnprotectedRebuild: true }));
         if (document.querySelector('html').getAttribute('xmlns') !== 'http://www.w3.org/1999/xhtml') {
           // this is just an artefact of serializeToString
-          out = out.replace(' xmlns=\"http://www.w3.org/1999/xhtml\"', '');
+          out = out.replace(' xmlns="http://www.w3.org/1999/xhtml"', '');
         }
         out;  // return
       `)) as string
       )
         .replace(/\n\n/g, '')
         .replace(
-          /blob:http:\/\/localhost:\d+\/[0-9a-z\-]+/,
+          /blob:http:\/\/localhost:\d+\/[0-9a-z-]+/,
           'blob:http://localhost:xxxx/...',
         );
 
-      await assertSnapshot(rebuildHtml);
+      assertSnapshot(rebuildHtml);
     });
   }
 
@@ -492,7 +492,7 @@ describe('iframe integration tests', function (this: ISuite) {
 
   afterAll(async () => {
     await browser.close();
-    await server.close();
+    server.close();
   });
 
   it('snapshot async iframes', async () => {
@@ -509,7 +509,7 @@ describe('iframe integration tests', function (this: ISuite) {
       null,
       2,
     );
-    await assertSnapshot(snapshotResult);
+    assertSnapshot(snapshotResult);
   });
 });
 
@@ -545,11 +545,11 @@ describe('dialog integration tests', function (this: ISuite) {
 
   afterAll(async () => {
     await browser.close();
-    await server.close();
+    server.close();
   });
 
   it('should capture open attribute for non modal dialogs', async () => {
-    page.evaluate('document.querySelector("dialog").show()');
+    void page.evaluate('document.querySelector("dialog").show()');
     const snapshotResult = await snapshot(page, code);
     assertSnapshot(snapshotResult);
   });
@@ -584,7 +584,7 @@ describe('shadow DOM integration tests', function (this: ISuite) {
 
   afterAll(async () => {
     await browser.close();
-    await server.close();
+    server.close();
   });
 
   it('snapshot shadow DOM', async () => {
@@ -601,6 +601,6 @@ describe('shadow DOM integration tests', function (this: ISuite) {
       null,
       2,
     );
-    await assertSnapshot(snapshotResult);
+    assertSnapshot(snapshotResult);
   });
 });

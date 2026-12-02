@@ -93,9 +93,9 @@ describe('error-handler', function (this: ISuite) {
   describe('CSSStyleSheet.prototype', () => {
     it('triggers for errors from insertRule', async () => {
       await ctx.page.evaluate(() => {
-        // @ts-ignore rewrite this to something buggy
+        // @ts-expect-error rewrite this to something buggy
         window.CSSStyleSheet.prototype.insertRule = function () {
-          // @ts-ignore
+          // @ts-expect-error
           window.doSomethingWrong();
         };
       });
@@ -111,7 +111,7 @@ describe('error-handler', function (this: ISuite) {
 
         // Trigger buggy style sheet insert
         setTimeout(() => {
-          // @ts-ignore
+          // @ts-expect-error
           document.styleSheets[0].insertRule('body { background: blue; }');
         }, 50);
       });
@@ -128,9 +128,9 @@ describe('error-handler', function (this: ISuite) {
 
     it('triggers for errors from deleteRule', async () => {
       await ctx.page.evaluate(() => {
-        // @ts-ignore rewrite this to something buggy
+        // @ts-expect-error rewrite this to something buggy
         window.CSSStyleSheet.prototype.deleteRule = function () {
-          // @ts-ignore
+          // @ts-expect-error
           window.doSomethingWrong();
         };
       });
@@ -162,9 +162,9 @@ describe('error-handler', function (this: ISuite) {
 
     it('triggers for errors from replace', async () => {
       await ctx.page.evaluate(() => {
-        // @ts-ignore rewrite this to something buggy
+        // @ts-expect-error rewrite this to something buggy
         window.CSSStyleSheet.prototype.replace = function () {
-          // @ts-ignore
+          // @ts-expect-error
           window.doSomethingWrong();
         };
       });
@@ -180,8 +180,8 @@ describe('error-handler', function (this: ISuite) {
 
         // Trigger buggy style sheet insert
         setTimeout(() => {
-          // @ts-ignore
-          document.styleSheets[0].replace('body { background: blue; }');
+          // @ts-expect-error
+          void document.styleSheets[0].replace('body { background: blue; }');
         }, 50);
       });
 
@@ -197,9 +197,9 @@ describe('error-handler', function (this: ISuite) {
 
     it('triggers for errors from replaceSync', async () => {
       await ctx.page.evaluate(() => {
-        // @ts-ignore rewrite this to something buggy
+        // @ts-expect-error rewrite this to something buggy
         window.CSSStyleSheet.prototype.replaceSync = function () {
-          // @ts-ignore
+          // @ts-expect-error
           window.doSomethingWrong();
         };
       });
@@ -215,7 +215,7 @@ describe('error-handler', function (this: ISuite) {
 
         // Trigger buggy style sheet insert
         setTimeout(() => {
-          // @ts-ignore
+          // @ts-expect-error
           document.styleSheets[0].replaceSync('body { background: blue; }');
         }, 50);
       });
@@ -232,9 +232,9 @@ describe('error-handler', function (this: ISuite) {
 
     it('triggers for errors from CSSGroupingRule.insertRule', async () => {
       await ctx.page.evaluate(() => {
-        // @ts-ignore rewrite this to something buggy
+        // @ts-expect-error rewrite this to something buggy
         window.CSSGroupingRule.prototype.insertRule = function () {
-          // @ts-ignore
+          // @ts-expect-error
           window.doSomethingWrong();
         };
       });
@@ -253,11 +253,7 @@ describe('error-handler', function (this: ISuite) {
           document.styleSheets[0].insertRule('@media {}');
           const atMediaRule = document.styleSheets[0]
             .cssRules[0] as CSSMediaRule;
-
-          const ruleIdx0 = atMediaRule.insertRule(
-            'body { background: #000; }',
-            0,
-          );
+          atMediaRule.insertRule('body { background: #000; }', 0);
         }, 50);
       });
 
@@ -273,9 +269,9 @@ describe('error-handler', function (this: ISuite) {
 
     it('triggers for errors from CSSGroupingRule.deleteRule', async () => {
       await ctx.page.evaluate(() => {
-        // @ts-ignore rewrite this to something buggy
+        // @ts-expect-error rewrite this to something buggy
         window.CSSGroupingRule.prototype.deleteRule = function () {
-          // @ts-ignore
+          // @ts-expect-error
           window.doSomethingWrong();
         };
       });
@@ -294,8 +290,7 @@ describe('error-handler', function (this: ISuite) {
           document.styleSheets[0].insertRule('@media {}');
           const atMediaRule = document.styleSheets[0]
             .cssRules[0] as CSSMediaRule;
-
-          const ruleIdx0 = atMediaRule.deleteRule(0);
+          atMediaRule.deleteRule(0);
         }, 50);
       });
 
@@ -311,9 +306,9 @@ describe('error-handler', function (this: ISuite) {
 
     it('triggers for errors from CSSStyleDeclaration.setProperty', async () => {
       await ctx.page.evaluate(() => {
-        // @ts-ignore rewrite this to something buggy
+        // @ts-expect-error rewrite this to something buggy
         window.CSSStyleDeclaration.prototype.setProperty = function () {
-          // @ts-ignore
+          // @ts-expect-error
           window.doSomethingWrong();
         };
       });
@@ -349,9 +344,9 @@ describe('error-handler', function (this: ISuite) {
 
     it('triggers for errors from CSSStyleDeclaration.removeProperty', async () => {
       await ctx.page.evaluate(() => {
-        // @ts-ignore rewrite this to something buggy
+        // @ts-expect-error rewrite this to something buggy
         window.CSSStyleDeclaration.prototype.removeProperty = function () {
-          // @ts-ignore
+          // @ts-expect-error
           window.doSomethingWrong();
         };
       });
@@ -400,7 +395,7 @@ describe('error-handler', function (this: ISuite) {
       setTimeout(() => {
         const el = document.getElementById('in')!;
 
-        // @ts-ignore we want to trigger an error in the mutation observer, which uses this
+        // @ts-expect-error we want to trigger an error in the mutation observer, which uses this
         el.getAttribute = undefined;
 
         el.setAttribute('data-attr', 'new');
