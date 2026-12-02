@@ -268,6 +268,92 @@ describe('record', function (this: ISuite) {
     expect(selectionData[0].ranges[0].endOffset).toEqual(2);
   });
 
+  it('records options selected by scripts as select input', async () => {
+    await ctx.page.evaluate(() => {
+      document.body.innerHTML = `
+        <select>
+          <option value="a">A</option>
+          <optgroup><option value="b">B</option></optgroup>
+        </select>`;
+      const { record } = (window as unknown as IWindow).rrweb;
+      record({
+        emit: (window as unknown as IWindow).emit,
+      });
+      (
+        document.querySelector('option[value="b"]') as HTMLOptionElement
+      ).selected = true;
+    });
+    await waitForTimeout(50);
+    const inputs = ctx.events.filter(
+      ({ type, data }) =>
+        type === EventType.IncrementalSnapshot &&
+        data.source === IncrementalSource.Input,
+    );
+
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0].data).toMatchObject({ text: 'b', isChecked: false });
+  });
+
+  it('unchecks the other radios of a group whose name has quotes', async () => {
+    await ctx.page.evaluate(() => {
+      document.body.innerHTML = `
+        <input type="radio" name='say "hi"' value="a" checked />
+        <input type="radio" name='say "hi"' value="b" />`;
+      const { record } = (window as unknown as IWindow).rrweb;
+      record({
+        emit: (window as unknown as IWindow).emit,
+      });
+    });
+    await ctx.page.click('input[value="b"]');
+    await waitForTimeout(50);
+    const inputs = ctx.events
+      .filter(
+        ({ type, data }) =>
+          type === EventType.IncrementalSnapshot &&
+          data.source === IncrementalSource.Input,
+      )
+      .map((e) => e.data);
+
+    expect(inputs).toMatchObject([
+      { text: 'b', isChecked: true },
+      { text: 'a', isChecked: false },
+    ]);
+  });
+
+  it('should record selection events in same-origin iframes', async () => {
+    await ctx.page.evaluate(async () => {
+      const iframe = document.createElement('iframe');
+      iframe.srcdoc = '<p>Lorem ipsum dolor sit amet</p>';
+      document.body.appendChild(iframe);
+      await new Promise((resolve) => iframe.addEventListener('load', resolve));
+      const { record } = (window as unknown as IWindow).rrweb;
+      record({
+        emit: (window as unknown as IWindow).emit,
+      });
+    });
+    await waitForTimeout(50);
+    await ctx.page.evaluate(() => {
+      const iframeDoc = document.querySelector('iframe')!.contentDocument!;
+      const text = iframeDoc.querySelector('p')!.firstChild!;
+      const range = iframeDoc.createRange();
+      range.setStart(text, 6);
+      range.setEnd(text, 11);
+      iframeDoc.getSelection()!.addRange(range);
+    });
+    await waitForTimeout(50);
+    const ranges = ctx.events
+      .filter(
+        ({ type, data }) =>
+          type === EventType.IncrementalSnapshot &&
+          data.source === IncrementalSource.Selection,
+      )
+      .flatMap((ev) => (ev.data as selectionData).ranges);
+
+    expect(ranges).toHaveLength(1);
+    expect(ranges[0].startOffset).toEqual(6);
+    expect(ranges[0].endOffset).toEqual(11);
+  });
+
   it('records annotations separately from custom events and requires an active recording', async () => {
     const result = await ctx.page.evaluate(() => {
       const { record } = (window as unknown as IWindow).rrweb;
