@@ -9,7 +9,6 @@ import type { IframeManager } from './record/iframe-manager';
 import type { ShadowDomManager } from './record/shadow-dom-manager';
 import type { Replayer } from './replay';
 import type { RRNode } from 'rrdom';
-import type { CanvasManager } from './record/observers/canvas/canvas-manager';
 import type { StylesheetManager } from './record/stylesheet-manager';
 import type {
   DataURLOptions,
@@ -122,7 +121,6 @@ export type observerParam = {
   iframeManager: IframeManager;
   stylesheetManager: StylesheetManager;
   shadowDomManager: ShadowDomManager;
-  canvasManager: CanvasManager;
   processedNodeManager: ProcessedNodeManager;
   ignoreCSSAttributes: Set<string>;
   plugins: Array<{
@@ -157,7 +155,6 @@ export type MutationBufferParam = Pick<
   | 'iframeManager'
   | 'stylesheetManager'
   | 'shadowDomManager'
-  | 'canvasManager'
   | 'processedNodeManager'
 >;
 
@@ -213,13 +210,6 @@ export type missingNode = {
 export type missingNodeMap = {
   [id: number]: missingNode;
 };
-
-declare global {
-  interface Window {
-    FontFace: typeof FontFace;
-    Array: typeof Array;
-  }
-}
 
 export type CrossOriginIframeMessageEventContent<T = eventWithTime> = {
   type: 'rrweb';

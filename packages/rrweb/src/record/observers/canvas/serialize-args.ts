@@ -18,14 +18,9 @@ export function variableListFor(ctx: RenderingContext, ctor: string) {
 
 export const saveWebGLVar = (
   value: unknown,
-  win: IWindow,
   ctx: RenderingContext,
 ): number | void => {
-  if (
-    !value ||
-    !(isInstanceOfWebGLObject(value, win) || typeof value === 'object')
-  )
-    return;
+  if (!value || typeof value !== 'object') return;
 
   const name = value.constructor.name;
   const list = variableListFor(ctx, name);
@@ -115,9 +110,9 @@ export function serializeArg(
     //     data: [serializeArg(await value.arrayBuffer(), win, ctx)],
     //     type: value.type,
     //   };
-  } else if (isInstanceOfWebGLObject(value, win) || typeof value === 'object') {
+  } else if (typeof value === 'object') {
     const name = value.constructor.name;
-    const index = saveWebGLVar(value, win, ctx) as number;
+    const index = saveWebGLVar(value, ctx) as number;
 
     return {
       rr_type: name,
@@ -134,42 +129,4 @@ export const serializeArgs = (
   ctx: RenderingContext,
 ) => {
   return args.map((arg) => serializeArg(arg, win, ctx));
-};
-
-export const isInstanceOfWebGLObject = (
-  value: unknown,
-  win: IWindow,
-): value is
-  | WebGLActiveInfo
-  | WebGLBuffer
-  | WebGLFramebuffer
-  | WebGLProgram
-  | WebGLRenderbuffer
-  | WebGLShader
-  | WebGLShaderPrecisionFormat
-  | WebGLTexture
-  | WebGLUniformLocation
-  | WebGLVertexArrayObject => {
-  const webGLConstructorNames: string[] = [
-    'WebGLActiveInfo',
-    'WebGLBuffer',
-    'WebGLFramebuffer',
-    'WebGLProgram',
-    'WebGLRenderbuffer',
-    'WebGLShader',
-    'WebGLShaderPrecisionFormat',
-    'WebGLTexture',
-    'WebGLUniformLocation',
-    'WebGLVertexArrayObject',
-    // In old Chrome versions, value won't be an instanceof WebGLVertexArrayObject.
-    'WebGLVertexArrayObjectOES',
-  ];
-  const supportedWebGLConstructorNames = webGLConstructorNames.filter(
-    (name: string) => typeof win[name as keyof Window] === 'function',
-  );
-  return Boolean(
-    supportedWebGLConstructorNames.find(
-      (name: string) => value instanceof win[name as keyof Window],
-    ),
-  );
 };

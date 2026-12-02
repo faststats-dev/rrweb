@@ -15,7 +15,6 @@ import type { StylesheetManager } from './stylesheet-manager';
 import { on } from '../utils';
 
 export class IframeManager {
-  private iframes: WeakMap<HTMLIFrameElement, true> = new WeakMap();
   private crossOriginIframeMap: WeakMap<MessageEventSource, HTMLIFrameElement> =
     new WeakMap();
   public crossOriginIframeMirror = new CrossOriginIframeMirror(genId);
@@ -58,7 +57,6 @@ export class IframeManager {
   }
 
   public addIframe(iframeEl: HTMLIFrameElement) {
-    this.iframes.set(iframeEl, true);
     if (iframeEl.contentWindow)
       this.crossOriginIframeMap.set(iframeEl.contentWindow, iframeEl);
   }

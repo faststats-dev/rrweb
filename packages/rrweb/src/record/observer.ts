@@ -476,12 +476,8 @@ function initInputObserver({
   const handlers: Array<listenerHandler | hookResetter> = events.map(
     (eventName) => on(eventName, callbackWrapper(eventHandler), doc),
   );
-  const currentWindow = doc.defaultView;
-  if (!currentWindow) {
-    return () => {
-      handlers.forEach((h) => h());
-    };
-  }
+  // initObservers only calls this when doc.defaultView is set
+  const currentWindow = doc.defaultView as IWindow;
   const propertyDescriptor = currentWindow.Object.getOwnPropertyDescriptor(
     currentWindow.HTMLInputElement.prototype,
     'value',
@@ -717,108 +713,90 @@ function initStyleSheetObserver(
     });
   }
 
-  const supportedNestedCSSRuleTypes: {
-    [key: string]: typeof CSSGroupingRule;
-  } = {};
+  let restoreGroupingRule: (() => void) | undefined;
   if (canMonkeyPatchCSSGroupingRule()) {
-    supportedNestedCSSRuleTypes.CSSGroupingRule = win.CSSGroupingRule;
+    const groupingRuleProto = win.CSSGroupingRule.prototype;
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    const groupingInsertRule = groupingRuleProto.insertRule;
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    const groupingDeleteRule = groupingRuleProto.deleteRule;
+
+    groupingRuleProto.insertRule = new Proxy(groupingInsertRule, {
+      apply: callbackWrapper(
+        (
+          target: typeof insertRule,
+          thisArg: CSSRule,
+          argumentsList: [string, number | undefined],
+        ) => {
+          const [rule, index] = argumentsList;
+
+          const { id, styleId } = getIdAndStyleId(
+            thisArg.parentStyleSheet,
+            mirror,
+            stylesheetManager.styleMirror,
+          );
+
+          if ((id && id !== -1) || (styleId && styleId !== -1)) {
+            styleSheetRuleCb({
+              id,
+              styleId,
+              adds: [
+                {
+                  rule,
+                  index: [
+                    ...getNestedCSSRulePositions(thisArg),
+                    index || 0, // defaults to 0
+                  ],
+                },
+              ],
+            });
+          }
+          return target.apply(thisArg, argumentsList);
+        },
+      ),
+    });
+
+    groupingRuleProto.deleteRule = new Proxy(groupingDeleteRule, {
+      apply: callbackWrapper(
+        (
+          target: typeof deleteRule,
+          thisArg: CSSRule,
+          argumentsList: [number],
+        ) => {
+          const [index] = argumentsList;
+
+          const { id, styleId } = getIdAndStyleId(
+            thisArg.parentStyleSheet,
+            mirror,
+            stylesheetManager.styleMirror,
+          );
+
+          if ((id && id !== -1) || (styleId && styleId !== -1)) {
+            styleSheetRuleCb({
+              id,
+              styleId,
+              removes: [
+                { index: [...getNestedCSSRulePositions(thisArg), index] },
+              ],
+            });
+          }
+          return target.apply(thisArg, argumentsList);
+        },
+      ),
+    });
+
+    restoreGroupingRule = () => {
+      groupingRuleProto.insertRule = groupingInsertRule;
+      groupingRuleProto.deleteRule = groupingDeleteRule;
+    };
   }
-
-  const unmodifiedFunctions: {
-    [key: string]: {
-      insertRule: (rule: string, index?: number) => number;
-      deleteRule: (index: number) => void;
-    };
-  } = {};
-
-  Object.entries(supportedNestedCSSRuleTypes).forEach(([typeKey, type]) => {
-    unmodifiedFunctions[typeKey] = {
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      insertRule: type.prototype.insertRule,
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      deleteRule: type.prototype.deleteRule,
-    };
-
-    type.prototype.insertRule = new Proxy(
-      unmodifiedFunctions[typeKey].insertRule,
-      {
-        apply: callbackWrapper(
-          (
-            target: typeof insertRule,
-            thisArg: CSSRule,
-            argumentsList: [string, number | undefined],
-          ) => {
-            const [rule, index] = argumentsList;
-
-            const { id, styleId } = getIdAndStyleId(
-              thisArg.parentStyleSheet,
-              mirror,
-              stylesheetManager.styleMirror,
-            );
-
-            if ((id && id !== -1) || (styleId && styleId !== -1)) {
-              styleSheetRuleCb({
-                id,
-                styleId,
-                adds: [
-                  {
-                    rule,
-                    index: [
-                      ...getNestedCSSRulePositions(thisArg),
-                      index || 0, // defaults to 0
-                    ],
-                  },
-                ],
-              });
-            }
-            return target.apply(thisArg, argumentsList);
-          },
-        ),
-      },
-    );
-
-    type.prototype.deleteRule = new Proxy(
-      unmodifiedFunctions[typeKey].deleteRule,
-      {
-        apply: callbackWrapper(
-          (
-            target: typeof deleteRule,
-            thisArg: CSSRule,
-            argumentsList: [number],
-          ) => {
-            const [index] = argumentsList;
-
-            const { id, styleId } = getIdAndStyleId(
-              thisArg.parentStyleSheet,
-              mirror,
-              stylesheetManager.styleMirror,
-            );
-
-            if ((id && id !== -1) || (styleId && styleId !== -1)) {
-              styleSheetRuleCb({
-                id,
-                styleId,
-                removes: [
-                  { index: [...getNestedCSSRulePositions(thisArg), index] },
-                ],
-              });
-            }
-            return target.apply(thisArg, argumentsList);
-          },
-        ),
-      },
-    );
-  });
 
   return callbackWrapper(() => {
     win.CSSStyleSheet.prototype.insertRule = insertRule;
     win.CSSStyleSheet.prototype.deleteRule = deleteRule;
     replace && (win.CSSStyleSheet.prototype.replace = replace);
     replaceSync && (win.CSSStyleSheet.prototype.replaceSync = replaceSync);
-    Object.entries(supportedNestedCSSRuleTypes).forEach(([typeKey, type]) => {
-      type.prototype.insertRule = unmodifiedFunctions[typeKey].insertRule;
-      type.prototype.deleteRule = unmodifiedFunctions[typeKey].deleteRule;
-    });
+    restoreGroupingRule?.();
   });
 }
 
@@ -829,11 +807,11 @@ export function initAdoptedStyleSheetObserver(
   }: Pick<observerParam, 'mirror' | 'stylesheetManager'>,
   host: Document | ShadowRoot,
 ): listenerHandler {
-  let hostId: number | null = null;
-  // host of adoptedStyleSheets is outermost document or IFrame's document
-  if (host.nodeName === '#document') hostId = mirror.getId(host);
-  // The host is a ShadowRoot.
-  else hostId = mirror.getId(dom.host(host as ShadowRoot));
+  // host of adoptedStyleSheets is outermost document or IFrame's document,
+  // or else a ShadowRoot
+  const hostId = mirror.getId(
+    host.nodeName === '#document' ? host : dom.host(host as ShadowRoot),
+  );
 
   const patchTarget =
     host.nodeName === '#document'
@@ -841,16 +819,11 @@ export function initAdoptedStyleSheetObserver(
       : host.ownerDocument?.defaultView?.ShadowRoot;
   const originalPropertyDescriptor = patchTarget?.prototype
     ? Object.getOwnPropertyDescriptor(
-        patchTarget?.prototype,
+        patchTarget.prototype,
         'adoptedStyleSheets',
       )
     : undefined;
-  if (
-    hostId === null ||
-    hostId === -1 ||
-    !patchTarget ||
-    !originalPropertyDescriptor
-  )
+  if (hostId === -1 || !patchTarget || !originalPropertyDescriptor)
     return () => {
       //
     };
@@ -864,12 +837,10 @@ export function initAdoptedStyleSheetObserver(
     },
     set(sheets: CSSStyleSheet[]) {
       const result = originalPropertyDescriptor.set?.call(this, sheets);
-      if (hostId !== null && hostId !== -1) {
-        try {
-          stylesheetManager.adoptStyleSheets(sheets, hostId);
-        } catch (e) {
-          // for safety
-        }
+      try {
+        stylesheetManager.adoptStyleSheets(sheets, hostId);
+      } catch (e) {
+        // for safety
       }
       return result;
     },
@@ -1023,12 +994,6 @@ function initMediaInteractionObserver({
 
 function initFontObserver({ fontCb, doc }: observerParam): listenerHandler {
   const win = doc.defaultView as IWindow;
-  if (!win) {
-    return () => {
-      //
-    };
-  }
-
   const handlers: listenerHandler[] = [];
 
   const fontMap = new WeakMap<FontFace, fontParam>();
@@ -1129,7 +1094,7 @@ function initCustomElementObserver({
 }: observerParam): listenerHandler {
   const win = doc.defaultView as IWindow;
   // eslint-disable-next-line @typescript-eslint/no-empty-function
-  if (!win || !win.customElements) return () => {};
+  if (!win.customElements) return () => {};
   const restoreHandler = patch(
     win.customElements,
     'define',

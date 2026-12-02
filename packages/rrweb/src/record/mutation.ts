@@ -22,7 +22,6 @@ import {
   isBlocked,
   isAncestorRemoved,
   isIgnored,
-  isSerialized,
   hasShadowRoot,
   isSerializedIframe,
   inDom,
@@ -619,7 +618,7 @@ export default class MutationBuffer {
           if (
             isBlocked(m.target, this.blockClass, this.blockSelector, false) ||
             isIgnored(n, this.mirror, this.slimDOMOptions) ||
-            !isSerialized(n, this.mirror)
+            nodeId === -1
           ) {
             return;
           }
@@ -627,14 +626,6 @@ export default class MutationBuffer {
           if (this.addedSet.has(n)) {
             deepDelete(this.addedSet, n);
             this.droppedSet.add(n);
-          } else if (this.addedSet.has(m.target) && nodeId === -1) {
-            /**
-             * If target was newly added and removed child node was
-             * not serialized, it means the child node has been removed
-             * before callback fired, so we can ignore it because
-             * newly added node will be serialized without child nodes.
-             * TODO: verify this
-             */
           } else if (isAncestorRemoved(m.target, this.mirror)) {
             /**
              * If parent id was not in the mirror map any more, it

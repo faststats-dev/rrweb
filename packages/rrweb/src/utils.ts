@@ -55,7 +55,7 @@ export let _mirror: DeprecatedMirror = {
     console.error(DEPARTED_MIRROR_ACCESS_WARNING);
   },
 };
-if (typeof window !== 'undefined' && window.Proxy && window.Reflect) {
+if (typeof window !== 'undefined') {
   _mirror = new Proxy(_mirror, {
     get(target, prop, receiver) {
       if (prop === 'map') {
@@ -485,14 +485,10 @@ export class StyleSheetMirror {
  * Get the direct shadow host of a node in shadow dom. Returns null if it is not in a shadow dom.
  */
 export function getShadowHost(n: Node): Element | null {
-  let shadowHost: Element | null = null;
-  if (
-    'getRootNode' in n &&
-    dom.getRootNode(n)?.nodeType === Node.DOCUMENT_FRAGMENT_NODE &&
-    dom.host(dom.getRootNode(n) as ShadowRoot)
-  )
-    shadowHost = dom.host(dom.getRootNode(n) as ShadowRoot);
-  return shadowHost;
+  if (!('getRootNode' in n)) return null;
+  const root = dom.getRootNode(n);
+  if (root?.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return null;
+  return dom.host(root as ShadowRoot) || null;
 }
 
 /**

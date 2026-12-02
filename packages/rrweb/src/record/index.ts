@@ -316,7 +316,6 @@ function record<T = eventWithTime>(
       slimDOMOptions,
       iframeManager,
       stylesheetManager,
-      canvasManager,
       keepIframeSrcFn,
       processedNodeManager,
     },
@@ -520,7 +519,6 @@ function record<T = eventWithTime>(
           stylesheetManager,
           shadowDomManager,
           processedNodeManager,
-          canvasManager,
           ignoreCSSAttributes,
           plugins:
             plugins
@@ -617,7 +615,6 @@ function record<T = eventWithTime>(
       });
       iframeObservers.clear();
       iframeManager.destroy();
-      processedNodeManager.destroy();
       shadowDomManager.reset();
       canvasManager.reset();
       recording = false;

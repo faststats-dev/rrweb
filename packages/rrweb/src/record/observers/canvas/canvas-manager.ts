@@ -18,8 +18,6 @@ import initCanvasWebGLMutationObserver from './webgl';
 import ImageBitmapDataURLWorker from '../../workers/image-bitmap-data-url-worker?worker&inline';
 import type { ImageBitmapDataURLRequestWorker } from '../../workers/image-bitmap-data-url-worker';
 
-export type RafStamps = { latestId: number; invokeId: number | null };
-
 type pendingCanvasMutationsMap = Map<
   HTMLCanvasElement,
   canvasMutationWithType[]
@@ -27,7 +25,6 @@ type pendingCanvasMutationsMap = Map<
 
 export class CanvasManager {
   private pendingCanvasMutations: pendingCanvasMutationsMap = new Map();
-  private rafStamps: RafStamps = { latestId: 0, invokeId: null };
   private mirror: Mirror;
 
   private mutationCb: canvasMutationCallback;
@@ -37,7 +34,7 @@ export class CanvasManager {
 
   public reset() {
     this.pendingCanvasMutations.clear();
-    this.resetObservers && this.resetObservers();
+    this.resetObservers?.();
   }
 
   public freeze() {
@@ -89,12 +86,6 @@ export class CanvasManager {
     target,
     mutation,
   ) => {
-    const newFrame =
-      this.rafStamps.invokeId &&
-      this.rafStamps.latestId !== this.rafStamps.invokeId;
-    if (newFrame || !this.rafStamps.invokeId)
-      this.rafStamps.invokeId = this.rafStamps.latestId;
-
     if (!this.pendingCanvasMutations.has(target)) {
       this.pendingCanvasMutations.set(target, []);
     }
@@ -242,8 +233,7 @@ export class CanvasManager {
     blockClass: blockClass,
     blockSelector: string | null,
   ): void {
-    this.startRAFTimestamping();
-    this.startPendingCanvasMutationFlusher();
+    requestAnimationFrame(() => this.flushPendingCanvasMutations());
 
     const canvasContextReset = initCanvasContextObserver(
       win,
@@ -252,14 +242,14 @@ export class CanvasManager {
       false,
     );
     const canvas2DReset = initCanvas2DMutationObserver(
-      this.processMutation.bind(this),
+      this.processMutation,
       win,
       blockClass,
       blockSelector,
     );
 
     const canvasWebGL1and2Reset = initCanvasWebGLMutationObserver(
-      this.processMutation.bind(this),
+      this.processMutation,
       win,
       blockClass,
       blockSelector,
@@ -270,18 +260,6 @@ export class CanvasManager {
       canvas2DReset();
       canvasWebGL1and2Reset();
     };
-  }
-
-  private startPendingCanvasMutationFlusher() {
-    requestAnimationFrame(() => this.flushPendingCanvasMutations());
-  }
-
-  private startRAFTimestamping() {
-    const setLatestRAFTimestamp = (timestamp: DOMHighResTimeStamp) => {
-      this.rafStamps.latestId = timestamp;
-      requestAnimationFrame(setLatestRAFTimestamp);
-    };
-    requestAnimationFrame(setLatestRAFTimestamp);
   }
 
   flushPendingCanvasMutations() {
