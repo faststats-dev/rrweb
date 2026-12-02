@@ -8,7 +8,6 @@ import {
 } from 'vite';
 import config from '../../vite.config.default';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import sveltePreprocess from 'svelte-preprocess';
 import { emitDts, EmitDtsConfig } from 'svelte2tsx';
 import { createRequire } from 'node:module';
 import { copyFileSync } from 'node:fs';
@@ -87,9 +86,8 @@ function guardSvelteDomInit(): Plugin {
   };
 }
 
-const sveltePlugins = svelte({
-  preprocess: [sveltePreprocess({ typescript: true })],
-}) as Plugin[];
+// Compiler options and preprocessing come from svelte.config.js
+const sveltePlugins = svelte() as Plugin[];
 const baseConfig = config(
   path.resolve(__dirname, 'src/main.ts'),
   'rrwebPlayer',
