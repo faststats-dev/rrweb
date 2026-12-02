@@ -263,7 +263,7 @@
   style:--rr-timeline-marker-panel-height={`${Math.max(48, height - 32)}px`}
 >
   <div class="rr-player__viewport" {style}>
-    <div class="rr-player__frame" bind:this={frame} {style} />
+    <div class="rr-player__frame" bind:this={frame} {style}></div>
     <div role="status" aria-live="polite" aria-atomic="true">
       {#if captionText !== undefined}
         <div class="rr-player__caption">{captionText}</div>

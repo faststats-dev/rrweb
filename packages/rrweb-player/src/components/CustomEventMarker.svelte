@@ -39,7 +39,7 @@
     on:mouseenter={() => dismissed = false}
     on:focus={() => dismissed = false}
   >
-    <span class="rr-custom-event__tick" style:background />
+    <span class="rr-custom-event__tick" style:background></span>
   </button>
   {#if !dismissed}
     <!-- The nonmodal timeline marker panel needs focus for native scrolling; its clicks must not seek. -->
