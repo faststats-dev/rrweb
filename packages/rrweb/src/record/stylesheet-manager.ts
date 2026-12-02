@@ -22,10 +22,7 @@ export class StylesheetManager {
     this.adoptedStyleSheetCb = options.adoptedStyleSheetCb;
   }
 
-  public attachLinkElement(
-    _linkEl: HTMLLinkElement,
-    childSn: serializedNodeWithId,
-  ) {
+  public attachLinkElement(childSn: serializedNodeWithId) {
     if ('_cssText' in (childSn as elementNode).attributes)
       this.mutationCb({
         adds: [],

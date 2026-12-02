@@ -390,8 +390,8 @@ function record<T = eventWithTime>(
         iframeManager.attachIframe(iframe, childSn);
         shadowDomManager.observeAttachShadow(iframe);
       },
-      onStylesheetLoad: (linkEl, childSn) => {
-        stylesheetManager.attachLinkElement(linkEl, childSn);
+      onStylesheetLoad: (_linkEl, childSn) => {
+        stylesheetManager.attachLinkElement(childSn);
       },
       keepIframeSrcFn,
     });

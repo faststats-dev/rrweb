@@ -334,8 +334,8 @@ export default class MutationBuffer {
           this.iframeManager.attachIframe(iframe, childSn);
           this.shadowDomManager.observeAttachShadow(iframe);
         },
-        onStylesheetLoad: (link, childSn) => {
-          this.stylesheetManager.attachLinkElement(link, childSn);
+        onStylesheetLoad: (_link, childSn) => {
+          this.stylesheetManager.attachLinkElement(childSn);
         },
         cssCaptured,
       });
