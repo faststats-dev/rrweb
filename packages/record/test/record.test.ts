@@ -36,11 +36,15 @@ describe('record', () => {
     expect(typeof record).toBe('function');
   });
 
-  it('does not bundle replay-only postcss code', () => {
+  it('does not bundle replay-only rebuild code', () => {
     requireBuiltRecordBundle();
 
     for (const file of emittedJavaScriptFiles()) {
-      expect(readFileSync(file, 'utf-8')).not.toContain('postcss');
+      const code = readFileSync(file, 'utf-8');
+      expect(code).not.toContain('postcss');
+      // Literals from rrweb-snapshot's rebuild.ts and css.ts survive minification.
+      expect(code).not.toContain('cannot rebuild into an unprotected');
+      expect(code).not.toContain('.\\\\:hover');
     }
   });
 

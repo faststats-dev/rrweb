@@ -2,8 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, it, beforeEach, expect } from 'vitest';
-import { mediaSelectorPlugin, pseudoClassPlugin } from '../src/css';
-import postcss, { type AcceptedPlugin } from 'postcss';
+import { adaptCss, splitSelectorList } from '../src/css';
 import { JSDOM } from 'jsdom';
 import { splitCssText, stringifyStylesheet } from './../src/utils';
 import {
@@ -21,17 +20,12 @@ import type {
 import { NodeType } from '@faststats-internal/types';
 import { Window } from 'happy-dom';
 
-describe('css parser', () => {
-  function parse(plugin: AcceptedPlugin, input: string): string {
-    const ast = postcss([plugin]).process(input, {});
-    return ast.css;
-  }
-
-  describe('mediaSelectorPlugin', () => {
+describe('adaptCss', () => {
+  describe('media features', () => {
     it('selectors without device remain unchanged', () => {
       const cssText =
         '@media only screen and (min-width: 1200px) { .a { width: 10px; }}';
-      expect(parse(mediaSelectorPlugin, cssText)).toEqual(cssText);
+      expect(adaptCss(cssText)).toEqual(cssText);
     });
 
     it('can adapt media rules to replay context', () => {
@@ -42,8 +36,7 @@ describe('css parser', () => {
         ['max', 'height'],
       ].forEach(([first, second]) => {
         expect(
-          parse(
-            mediaSelectorPlugin,
+          adaptCss(
             `@media only screen and (${first}-device-${second}: 1200px) { .a { width: 10px; }}`,
           ),
         ).toEqual(
@@ -53,17 +46,17 @@ describe('css parser', () => {
     });
   });
 
-  describe('pseudoClassPlugin', () => {
+  describe(':hover selectors', () => {
     it('parses nested commas in selectors correctly', () => {
       const cssText =
         'body > ul :is(li:not(:first-of-type) a.current, li:not(:first-of-type).active a) {background: red;}';
-      expect(parse(pseudoClassPlugin, cssText)).toEqual(cssText);
+      expect(adaptCss(cssText)).toEqual(cssText);
     });
 
     it("doesn't ignore :hover within :is brackets", () => {
       const cssText =
         'body > ul :is(li:not(:first-of-type) a:hover, li:not(:first-of-type).active a) {background: red;}';
-      expect(parse(pseudoClassPlugin, cssText))
+      expect(adaptCss(cssText))
         .toEqual(`body > ul :is(li:not(:first-of-type) a:hover, li:not(:first-of-type).active a),
 body > ul :is(li:not(:first-of-type) a.\\:hover, li:not(:first-of-type).active a) {background: red;}`);
     });
@@ -71,7 +64,7 @@ body > ul :is(li:not(:first-of-type) a.\\:hover, li:not(:first-of-type).active a
     it('should parse selector with comma nested inside ()', () => {
       const cssText =
         '[_nghost-ng-c4172599085]:not(.fit-content).aim-select:hover:not(:disabled, [_nghost-ng-c4172599085]:not(.fit-content).aim-select--disabled, [_nghost-ng-c4172599085]:not(.fit-content).aim-select--invalid, [_nghost-ng-c4172599085]:not(.fit-content).aim-select--active) { border-color: rgb(84, 84, 84); }';
-      expect(parse(pseudoClassPlugin, cssText))
+      expect(adaptCss(cssText))
         .toEqual(`[_nghost-ng-c4172599085]:not(.fit-content).aim-select:hover:not(:disabled, [_nghost-ng-c4172599085]:not(.fit-content).aim-select--disabled, [_nghost-ng-c4172599085]:not(.fit-content).aim-select--invalid, [_nghost-ng-c4172599085]:not(.fit-content).aim-select--active),
 [_nghost-ng-c4172599085]:not(.fit-content).aim-select.\\:hover:not(:disabled, [_nghost-ng-c4172599085]:not(.fit-content).aim-select--disabled, [_nghost-ng-c4172599085]:not(.fit-content).aim-select--invalid, [_nghost-ng-c4172599085]:not(.fit-content).aim-select--active) { border-color: rgb(84, 84, 84); }`);
     });
@@ -79,24 +72,88 @@ body > ul :is(li:not(:first-of-type) a.\\:hover, li:not(:first-of-type).active a
     it('ignores ( in strings', () => {
       const cssText =
         'li[attr="weirdly("] a:hover, li[attr="weirdly)"] a {background-color: red;}';
-      expect(parse(pseudoClassPlugin, cssText))
+      expect(adaptCss(cssText))
         .toEqual(`li[attr="weirdly("] a:hover, li[attr="weirdly)"] a,
 li[attr="weirdly("] a.\\:hover {background-color: red;}`);
     });
 
     it('ignores escaping in strings', () => {
       const cssText = `li[attr="weirder\\"("] a:hover, li[attr="weirder\\")"] a {background-color: red;}`;
-      expect(parse(pseudoClassPlugin, cssText))
+      expect(adaptCss(cssText))
         .toEqual(`li[attr="weirder\\"("] a:hover, li[attr="weirder\\")"] a,
 li[attr="weirder\\"("] a.\\:hover {background-color: red;}`);
     });
 
     it('ignores comma in string', () => {
       const cssText = 'li[attr="has,comma"] a:hover {background: red;}';
-      expect(parse(pseudoClassPlugin, cssText)).toEqual(
+      expect(adaptCss(cssText)).toEqual(
         `li[attr="has,comma"] a:hover,
 li[attr="has,comma"] a.\\:hover {background: red;}`,
       );
+    });
+
+    it('drops comments from a rewritten selector', () => {
+      expect(adaptCss('a:hover /* x:hover, y */ , b { }')).toEqual(
+        'a:hover  , b,\na.\\:hover { }',
+      );
+    });
+
+    it('keeps a comment before a rule out of the selector', () => {
+      expect(adaptCss('/* a, b */\na:hover { }')).toEqual(
+        '/* a, b */\na:hover,\na.\\:hover { }',
+      );
+    });
+
+    it('rewrites nested rules but not declarations', () => {
+      expect(adaptCss('.a { content: ":hover"; b:hover { c: d } }')).toEqual(
+        '.a { content: ":hover"; b:hover,\nb.\\:hover { c: d } }',
+      );
+    });
+
+    it('rewrites rules inside nested at-rules', () => {
+      expect(
+        adaptCss(
+          '@supports (display: grid) { @media (max-device-width: 1px) { p:hover > q { } } }',
+        ),
+      ).toEqual(
+        '@supports (display: grid) { @media (max-width: 1px) { p:hover > q,\np.\\:hover > q { } } }',
+      );
+    });
+
+    it('does not end a declaration at a ; or { inside url()', () => {
+      const cssText =
+        '.a { background: url(data:image/png;base64,A{A) } .b:hover {}';
+      expect(adaptCss(cssText)).toEqual(
+        '.a { background: url(data:image/png;base64,A{A) } .b:hover,\n.b.\\:hover {}',
+      );
+    });
+
+    it('skips custom property values that are blocks', () => {
+      expect(adaptCss('.x { --v: { a:hover { } }; } .y:hover {}')).toEqual(
+        '.x { --v: { a:hover { } }; } .y:hover,\n.y.\\:hover {}',
+      );
+    });
+
+    it('adapts media features of @import statements', () => {
+      expect(
+        adaptCss('@import url(x.css) screen and (min-device-height: 5px);'),
+      ).toEqual('@import url(x.css) screen and (min-height: 5px);');
+    });
+
+    it('returns css without :hover or device features unchanged', () => {
+      const cssText = '.a { color: red } @media (min-width: 1px) { .b {} }';
+      expect(adaptCss(cssText)).toBe(cssText);
+    });
+  });
+
+  describe('splitSelectorList', () => {
+    it('splits on top-level commas only', () => {
+      expect(splitSelectorList(' a , :is(b, c) , [d=","] , e\\,f ')).toEqual([
+        'a',
+        ':is(b, c)',
+        '[d=","]',
+        'e\\,f',
+      ]);
     });
   });
 });

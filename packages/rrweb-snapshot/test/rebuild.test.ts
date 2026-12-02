@@ -613,16 +613,10 @@ ul li.specified c.\\:hover img {
     );
   });
 
-  it('handles exceptions from postcss when calling adaptCssForReplay', () => {
-    const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
-      /* empty */
-    });
-    // trigger CssSyntaxError by passing invalid css
-    const cssText = 'a{';
-    adaptCssForReplay(cssText, cache);
-    expect(consoleWarnSpy).toHaveBeenLastCalledWith(
-      'Failed to adapt css for replay',
-      expect.any(Error),
-    );
+  it('leaves an unclosed block unchanged without warning', () => {
+    const consoleWarnSpy = vi.spyOn(console, 'warn');
+    expect(adaptCssForReplay('a{', cache)).toBe('a{');
+    expect(consoleWarnSpy).not.toHaveBeenCalled();
+    consoleWarnSpy.mockRestore();
   });
 });
