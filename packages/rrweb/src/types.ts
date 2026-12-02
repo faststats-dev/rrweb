@@ -18,7 +18,6 @@ import type {
   customElementCallback,
   eventWithTime,
   fontCallback,
-  hooksParam,
   inputCallback,
   IWindow,
   KeepIframeSrcFn,
@@ -61,7 +60,6 @@ export type recordOptions<T> = {
    * be superseded by future captureAssets asset recording APIs.
    */
   inlineStylesheet?: boolean;
-  hooks?: hooksParam;
   packFn?: PackFn;
   sampling?: SamplingStrategy;
   dataURLOptions?: DataURLOptions;

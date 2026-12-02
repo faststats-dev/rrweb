@@ -333,22 +333,6 @@ export type RecordPlugin<TOptions = unknown> = {
   options: TOptions;
 };
 
-export type hooksParam = {
-  mutation?: mutationCallBack;
-  mousemove?: mousemoveCallBack;
-  mouseInteraction?: mouseInteractionCallBack;
-  scroll?: scrollCallback;
-  viewportResize?: viewportResizeCallback;
-  input?: inputCallback;
-  mediaInteaction?: mediaInteractionCallback;
-  styleSheetRule?: styleSheetRuleCallback;
-  styleDeclaration?: styleDeclarationCallback;
-  canvasMutation?: canvasMutationCallback;
-  font?: fontCallback;
-  selection?: selectionCallback;
-  customElement?: customElementCallback;
-};
-
 // https://dom.spec.whatwg.org/#interface-mutationrecord
 export type mutationRecord = Readonly<{
   type: string;
@@ -736,10 +720,6 @@ export type Emitter = {
   emit(type: string, event?: unknown): void;
   off(type: string, handler: Handler): void;
 };
-
-export type Arguments<T> = T extends (...payload: infer U) => unknown
-  ? U
-  : unknown;
 
 export enum ReplayerEvents {
   Start = 'start',
