@@ -1,4 +1,4 @@
-import { encode } from 'base64-arraybuffer';
+import { encode } from '../../base64';
 import type {
   DataURLOptions,
   ImageBitmapDataURLWorkerParams,
