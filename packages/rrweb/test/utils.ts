@@ -11,7 +11,7 @@ import {
 } from '@rrweb/types';
 import type { recordOptions } from '../src/types';
 import * as puppeteer from 'puppeteer';
-import { format } from 'prettier';
+import { format } from 'oxfmt';
 import * as path from 'path';
 import * as http from 'http';
 import * as url from 'url';
@@ -275,7 +275,7 @@ function stripBlobURLsFromAttributes(node: {
   }
 }
 
-function stringifyDomSnapshot(mhtml: string): string {
+async function stringifyDomSnapshot(mhtml: string): Promise<string> {
   const { Parser } = require('fast-mhtml');
   const resources: string[] = [];
   const p = new Parser({
@@ -294,17 +294,18 @@ function stringifyDomSnapshot(mhtml: string): string {
     .rewrite() // rewrite all links
     .spit(); // return all contents
 
-  const newResult: { filename: string; content: string }[] = result.map(
-    (asset: { filename: string; content: string }) => {
+  const newResult: { filename: string; content: string }[] = await Promise.all(
+    result.map(async (asset: { filename: string; content: string }) => {
       const { filename, content } = asset;
-      let res: string | undefined;
-      if (filename.includes('frame')) {
-        res = format(content, {
-          parser: 'html',
-        });
+      if (!filename.includes('frame')) return { filename, content };
+      const { code, errors } = await format('snapshot.html', content);
+      if (errors.length) {
+        throw new Error(
+          `oxfmt failed to format ${filename}: ${errors[0].message}`,
+        );
       }
-      return { filename, content: res || content };
-    },
+      return { filename, content: code };
+    }),
   );
   return newResult.map((asset) => Object.values(asset).join('\n')).join('\n\n');
 }
@@ -360,7 +361,7 @@ export async function assertDomSnapshot(page: puppeteer.Page) {
     format: 'mhtml',
   });
 
-  expect(stringifyDomSnapshot(data)).toMatchSnapshot();
+  expect(await stringifyDomSnapshot(data)).toMatchSnapshot();
 }
 
 export function stripBase64(events: eventWithTime[]) {
