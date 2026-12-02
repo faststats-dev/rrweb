@@ -81,7 +81,7 @@ export const ErrorStackParser = {
   // Separate line and column numbers from a string of the form: (URI:Line:Column)
   extractLocation: function (urlLike: string) {
     // Fail-fast but return locations like "(native)"
-    if (urlLike.indexOf(':') === -1) {
+    if (!urlLike.includes(':')) {
       return [urlLike];
     }
 
@@ -96,7 +96,7 @@ export const ErrorStackParser = {
     }, this);
 
     return filtered.map(function (line) {
-      if (line.indexOf('(eval ') > -1) {
+      if (line.includes('(eval ')) {
         // Throw away eval information until we implement stacktrace.js/stackframe#8
         line = line
           .replace(/eval code/g, 'eval')
@@ -119,10 +119,9 @@ export const ErrorStackParser = {
         location ? location[1] : tokens.pop(),
       );
       const functionName = tokens.join(' ') || undefined;
-      const fileName =
-        ['eval', '<anonymous>'].indexOf(locationParts[0]) > -1
-          ? undefined
-          : locationParts[0];
+      const fileName = ['eval', '<anonymous>'].includes(locationParts[0])
+        ? undefined
+        : locationParts[0];
 
       return new StackFrame({
         functionName,
@@ -139,14 +138,14 @@ export const ErrorStackParser = {
 
     return filtered.map(function (line) {
       // Throw away eval information until we implement stacktrace.js/stackframe#8
-      if (line.indexOf(' > eval') > -1) {
+      if (line.includes(' > eval')) {
         line = line.replace(
           / line (\d+)(?: > eval line \d+)* > eval:\d+:\d+/g,
           ':$1',
         );
       }
 
-      if (line.indexOf('@') === -1 && line.indexOf(':') === -1) {
+      if (!line.includes('@') && !line.includes(':')) {
         // Safari eval frames only have function names and nothing else
         return new StackFrame({
           functionName: line,
@@ -175,7 +174,7 @@ export const ErrorStackParser = {
   }): StackFrame[] {
     if (
       !e.stacktrace ||
-      (e.message.indexOf('\n') > -1 &&
+      (e.message.includes('\n') &&
         e.message.split('\n').length > e.stacktrace.split('\n').length)
     ) {
       return this.parseOpera9(e as { message: string });

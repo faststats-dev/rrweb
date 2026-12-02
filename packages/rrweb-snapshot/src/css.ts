@@ -24,7 +24,7 @@ const pseudoClassPlugin: AcceptedPlugin = {
     const fixed: Rule[] = [];
     return {
       Rule: function (rule) {
-        if (fixed.indexOf(rule) !== -1) {
+        if (fixed.includes(rule)) {
           return;
         }
         fixed.push(rule);
