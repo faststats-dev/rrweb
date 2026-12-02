@@ -362,15 +362,15 @@ function initInputObserver({
   function eventHandler(event: Event) {
     let target = getEventTarget(event) as HTMLElement | null;
     const userTriggered = event.isTrusted;
-    const tagName = target && target.tagName;
 
     /**
-     * If a site changes the value 'selected' of an option element, the value of its parent element, usually a select element, will be changed as well.
-     * We can treat this change as a value change of the select element the current target belongs to.
+     * If a site changes the value 'selected' of an option element, the value of its select element changes as well.
+     * We can treat this change as a value change of the select element the option belongs to.
      */
-    if (target && tagName === 'OPTION') {
-      target = dom.parentElement(target);
+    if (target && target.tagName === 'OPTION') {
+      target = target.closest('select');
     }
+    const tagName = target && target.tagName;
     if (
       !target ||
       !tagName ||
@@ -415,19 +415,17 @@ function initInputObserver({
     // the other radios with the same name attribute will be unchecked.
     const name: string | undefined = (target as HTMLInputElement).name;
     if (type === 'radio' && name && isChecked) {
-      doc
-        .querySelectorAll(`input[type="radio"][name="${name}"]`)
-        .forEach((el) => {
-          if (el !== target) {
-            const text = (el as HTMLInputElement).value;
-            cbWithDedup(
-              el,
-              userTriggeredOnInput
-                ? { text, isChecked: !isChecked, userTriggered: false }
-                : { text, isChecked: !isChecked },
-            );
-          }
-        });
+      doc.getElementsByName(name).forEach((el) => {
+        if (el !== target && (el as HTMLInputElement).type === 'radio') {
+          const text = (el as HTMLInputElement).value;
+          cbWithDedup(
+            el,
+            userTriggeredOnInput
+              ? { text, isChecked: !isChecked, userTriggered: false }
+              : { text, isChecked: !isChecked },
+          );
+        }
+      });
     }
   }
   function cbWithDedup(target: EventTarget, v: inputValue) {

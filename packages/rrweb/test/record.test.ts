@@ -268,6 +268,58 @@ describe('record', function (this: ISuite) {
     expect(selectionData[0].ranges[0].endOffset).toEqual(2);
   });
 
+  it('records options selected by scripts as select input', async () => {
+    await ctx.page.evaluate(() => {
+      document.body.innerHTML = `
+        <select>
+          <option value="a">A</option>
+          <optgroup><option value="b">B</option></optgroup>
+        </select>`;
+      const { record } = (window as unknown as IWindow).rrweb;
+      record({
+        emit: (window as unknown as IWindow).emit,
+      });
+      (
+        document.querySelector('option[value="b"]') as HTMLOptionElement
+      ).selected = true;
+    });
+    await waitForTimeout(50);
+    const inputs = ctx.events.filter(
+      ({ type, data }) =>
+        type === EventType.IncrementalSnapshot &&
+        data.source === IncrementalSource.Input,
+    );
+
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0].data).toMatchObject({ text: 'b', isChecked: false });
+  });
+
+  it('unchecks the other radios of a group whose name has quotes', async () => {
+    await ctx.page.evaluate(() => {
+      document.body.innerHTML = `
+        <input type="radio" name='say "hi"' value="a" checked />
+        <input type="radio" name='say "hi"' value="b" />`;
+      const { record } = (window as unknown as IWindow).rrweb;
+      record({
+        emit: (window as unknown as IWindow).emit,
+      });
+    });
+    await ctx.page.click('input[value="b"]');
+    await waitForTimeout(50);
+    const inputs = ctx.events
+      .filter(
+        ({ type, data }) =>
+          type === EventType.IncrementalSnapshot &&
+          data.source === IncrementalSource.Input,
+      )
+      .map((e) => e.data);
+
+    expect(inputs).toMatchObject([
+      { text: 'b', isChecked: true },
+      { text: 'a', isChecked: false },
+    ]);
+  });
+
   it('should record selection events in same-origin iframes', async () => {
     await ctx.page.evaluate(async () => {
       const iframe = document.createElement('iframe');
