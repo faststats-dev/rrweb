@@ -55,7 +55,6 @@
     "rrweb": "^2.4.2",
     "typescript": "^6.0.3",
     "vite": "^8.4.6",
-    "vite-plugin-dts": "^3.9.1",
     "vitest": "^5.1.2",
     "puppeteer": "^26.0.0"
   },

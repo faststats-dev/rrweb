@@ -27,8 +27,6 @@
     "@changesets/cli": "^2.31.1",
     "@changesets/parse": "^0.4.3",
     "@monorepo-utils/workspaces-to-typescript-project-references": "^2.11.0",
-    "browserslist": "^4.29.6",
-    "cross-env": "^7.0.3",
     "esbuild": "^0.28.2",
     "eslint-plugin-compat": "^7.0.2",
     "eslint-plugin-tsdoc": "^0.2.17",
@@ -44,6 +42,7 @@
     "turbo": "^2.11.13",
     "typescript": "^6.0.3",
     "vite": "^8.4.6",
+    "vite-plugin-dts": "^3.9.1",
     "vitest": "^5.1.2"
   },
   "scripts": {
