@@ -296,7 +296,6 @@ ${JSON.stringify(defaultOptions(options))}
           sessionId: randomUUID(),
         },
       };
-      
 
       const page = await browser.newPage();
 

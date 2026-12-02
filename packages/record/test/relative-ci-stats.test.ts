@@ -65,12 +65,18 @@ async function runHook(
   const handler = typeof hook === 'function' ? hook : hook.handler;
   await handler.apply(
     {
-      debug() { /* empty */ },
+      debug() {
+        /* empty */
+      },
       error(error: unknown): never {
         throw error;
       },
-      info() { /* empty */ },
-      warn() { /* empty */ },
+      info() {
+        /* empty */
+      },
+      warn() {
+        /* empty */
+      },
     },
     args,
   );

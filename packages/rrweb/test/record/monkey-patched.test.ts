@@ -100,7 +100,7 @@ describe('WebKit: monkey-patched MutationObserver', () => {
     const mutationEvents = events.filter(
       (e) =>
         e.type === EventType.IncrementalSnapshot &&
-        (e.data).source === IncrementalSource.Mutation,
+        e.data.source === IncrementalSource.Mutation,
     );
 
     expect(mutationEvents.length).toBeGreaterThan(0);

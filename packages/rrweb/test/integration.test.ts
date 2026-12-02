@@ -232,7 +232,9 @@ describe('record integration tests', function (this: ISuite) {
           }
         });
       }
-      const hoverMutationStyleEl = document.querySelector('style#hover-mutation');
+      const hoverMutationStyleEl = document.querySelector(
+        'style#hover-mutation',
+      );
       if (hoverMutationStyleEl) {
         hoverMutationStyleEl.childNodes.forEach((cn) => {
           if (cn.textContent) {

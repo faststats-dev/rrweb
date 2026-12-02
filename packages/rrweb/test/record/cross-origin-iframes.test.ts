@@ -435,14 +435,10 @@ describe('cross origin iframes', function (this: ISuite) {
       });
       await waitForRAF(ctx.page);
       await ctx.page.evaluate(() => {
-        document.adoptedStyleSheets[0].replaceSync(
-          'div { display: inline ; }',
-        );
+        document.adoptedStyleSheets[0].replaceSync('div { display: inline ; }');
       });
       await frame.evaluate(() => {
-        document.adoptedStyleSheets[0].replaceSync(
-          'h1 { font-size: large; }',
-        );
+        document.adoptedStyleSheets[0].replaceSync('h1 { font-size: large; }');
       });
       await waitForRAF(ctx.page);
       await ctx.page.evaluate(() => {

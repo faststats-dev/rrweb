@@ -80,9 +80,7 @@ function shouldRecordPerformanceEntry(
 ): entry is ObservedPerformanceEntry {
   return (
     (isNavigationTiming(entry) || isResourceTiming(entry)) &&
-    options.initiatorTypes.includes(
-      getPerformanceEntryInitiatorType(entry),
-    )
+    options.initiatorTypes.includes(getPerformanceEntryInitiatorType(entry))
   );
 }
 
@@ -251,10 +249,7 @@ function readXhrBody(
   if (typeof Blob !== 'undefined' && body instanceof Blob) {
     return `[rrweb/network] Cannot synchronously read body of type ${body.constructor.name}`;
   }
-  if (
-    body instanceof ArrayBuffer ||
-    ArrayBuffer.isView(body)
-  ) {
+  if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) {
     return `[rrweb/network] Cannot read binary body`;
   }
   try {

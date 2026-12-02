@@ -96,29 +96,30 @@ describe('rebuild', function () {
         .trim()
         .split(/\s+/)
         .filter(Boolean);
-    const spy = vi.spyOn(document, 'createElement').mockImplementation(((
-      tagName: string,
-      options?: ElementCreationOptions,
-    ) => {
-      const element = createElement(tagName, options);
-      if (tagName.toLowerCase() === 'iframe') {
-        const iframe = element as HTMLIFrameElement;
-        Object.defineProperty(iframe, 'sandbox', {
-          configurable: true,
-          value: {
-            get length() {
-              return getTokens(iframe).length;
-            },
-            contains: (token: string) => getTokens(iframe).includes(token),
-            item: (index: number) => getTokens(iframe)[index] ?? null,
-            toString: () => iframe.getAttribute('sandbox') || '',
-            [Symbol.iterator]: () => getTokens(iframe)[Symbol.iterator](),
-          },
-        });
-        onIframe?.(iframe);
-      }
-      return element;
-    }));
+    const spy = vi
+      .spyOn(document, 'createElement')
+      .mockImplementation(
+        (tagName: string, options?: ElementCreationOptions) => {
+          const element = createElement(tagName, options);
+          if (tagName.toLowerCase() === 'iframe') {
+            const iframe = element as HTMLIFrameElement;
+            Object.defineProperty(iframe, 'sandbox', {
+              configurable: true,
+              value: {
+                get length() {
+                  return getTokens(iframe).length;
+                },
+                contains: (token: string) => getTokens(iframe).includes(token),
+                item: (index: number) => getTokens(iframe)[index] ?? null,
+                toString: () => iframe.getAttribute('sandbox') || '',
+                [Symbol.iterator]: () => getTokens(iframe)[Symbol.iterator](),
+              },
+            });
+            onIframe?.(iframe);
+          }
+          return element;
+        },
+      );
 
     return () => spy.mockRestore();
   }
@@ -613,9 +614,9 @@ ul li.specified c.\\:hover img {
   });
 
   it('handles exceptions from postcss when calling adaptCssForReplay', () => {
-    const consoleWarnSpy = vi
-      .spyOn(console, 'warn')
-      .mockImplementation(() => { /* empty */ });
+    const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
+      /* empty */
+    });
     // trigger CssSyntaxError by passing invalid css
     const cssText = 'a{';
     adaptCssForReplay(cssText, cache);

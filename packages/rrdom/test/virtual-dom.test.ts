@@ -97,11 +97,7 @@ describe('RRDocument for browser environment', () => {
 
       // build from element
       expect(mirror.getMeta(document.documentElement)).toBeNull();
-      rrNode = buildFromNode(
-        document.documentElement,
-        rrdom,
-        mirror,
-      )!;
+      rrNode = buildFromNode(document.documentElement, rrdom, mirror)!;
       expect(mirror.getMeta(document.documentElement)).toBeDefined();
       expect(mirror.getId(document.documentElement)).toEqual(-4);
       expect(rrNode).not.toBeNull();

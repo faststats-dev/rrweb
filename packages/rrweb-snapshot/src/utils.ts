@@ -221,9 +221,7 @@ export class Mirror implements IMirror<Node> {
     this.idNodeMap.delete(id);
 
     if (n.childNodes) {
-      n.childNodes.forEach((childNode) =>
-        this.removeNodeFromMap(childNode),
-      );
+      n.childNodes.forEach((childNode) => this.removeNodeFromMap(childNode));
     }
 
     const shadowRoot = dom.shadowRoot(n);

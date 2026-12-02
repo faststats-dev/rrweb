@@ -218,7 +218,9 @@ describe('@rrweb/browser-client reconnect behaviour', () => {
   it('keeps POSTing after the server rejects the socket, even if it reopens', async () => {
     const fetchMock = vi.fn(() => new Response(null, { status: 202 }));
     vi.stubGlobal('fetch', fetchMock);
-    vi.spyOn(console, 'warn').mockImplementation(() => { /* empty */ });
+    vi.spyOn(console, 'warn').mockImplementation(() => {
+      /* empty */
+    });
     const { emit, socket } = await startClient();
     socket.reopen();
 
@@ -242,7 +244,9 @@ describe('@rrweb/browser-client reconnect behaviour', () => {
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
       .mockResolvedValue(new Response(null, { status: 202 }));
     vi.stubGlobal('fetch', fetchMock);
-    vi.spyOn(console, 'error').mockImplementation(() => { /* empty */ });
+    vi.spyOn(console, 'error').mockImplementation(() => {
+      /* empty */
+    });
     const { emit, socket } = await startClient();
     socket.reopen();
     socket.drop();
@@ -267,7 +271,9 @@ describe('@rrweb/browser-client reconnect behaviour', () => {
       'fetch',
       vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
     );
-    vi.spyOn(console, 'error').mockImplementation(() => { /* empty */ });
+    vi.spyOn(console, 'error').mockImplementation(() => {
+      /* empty */
+    });
     const { emit, socket } = await startClient();
     socket.reopen();
     socket.drop();
@@ -281,7 +287,9 @@ describe('@rrweb/browser-client reconnect behaviour', () => {
 
   it('sends requeued events over the socket without waiting for another reconnect', async () => {
     const post = deferredFetch();
-    vi.spyOn(console, 'error').mockImplementation(() => { /* empty */ });
+    vi.spyOn(console, 'error').mockImplementation(() => {
+      /* empty */
+    });
     const { emit, socket } = await startClient();
     socket.reopen();
     socket.drop();
@@ -303,7 +311,9 @@ describe('@rrweb/browser-client reconnect behaviour', () => {
 
   it('does not move events between recordings when a POST settles after stop()', async () => {
     const post = deferredFetch();
-    vi.spyOn(console, 'error').mockImplementation(() => { /* empty */ });
+    vi.spyOn(console, 'error').mockImplementation(() => {
+      /* empty */
+    });
     const { client, emit, socket } = await startClient();
     socket.reopen();
     socket.drop();
@@ -332,7 +342,9 @@ describe('@rrweb/browser-client reconnect behaviour', () => {
 
   it('does not requeue a failed POST into the next recording', async () => {
     const post = deferredFetch();
-    vi.spyOn(console, 'error').mockImplementation(() => { /* empty */ });
+    vi.spyOn(console, 'error').mockImplementation(() => {
+      /* empty */
+    });
     const { client, emit, socket } = await startClient();
     socket.reopen();
     socket.drop();
@@ -355,7 +367,9 @@ describe('@rrweb/browser-client reconnect behaviour', () => {
 
   it('does not move events between recordings when stop() follows a freeze', async () => {
     const post = deferredFetch();
-    vi.spyOn(console, 'error').mockImplementation(() => { /* empty */ });
+    vi.spyOn(console, 'error').mockImplementation(() => {
+      /* empty */
+    });
     const { client, emit, socket } = await startClient();
     socket.reopen();
     socket.drop();
@@ -382,7 +396,11 @@ describe('@rrweb/browser-client reconnect behaviour', () => {
 
   it('recovers when an error response body is not JSON or never finishes', async () => {
     const stuckBody = new Response(null, { status: 503 });
-    vi.spyOn(stuckBody, 'text').mockReturnValue(new Promise(() => { /* empty */ }));
+    vi.spyOn(stuckBody, 'text').mockReturnValue(
+      new Promise(() => {
+        /* empty */
+      }),
+    );
     vi.stubGlobal(
       'fetch',
       vi
@@ -390,7 +408,9 @@ describe('@rrweb/browser-client reconnect behaviour', () => {
         .mockResolvedValueOnce(stuckBody)
         .mockResolvedValue(new Response(null, { status: 202 })),
     );
-    vi.spyOn(console, 'error').mockImplementation(() => { /* empty */ });
+    vi.spyOn(console, 'error').mockImplementation(() => {
+      /* empty */
+    });
     const { emit, socket } = await startClient();
     socket.reopen();
     socket.drop();
@@ -474,7 +494,9 @@ describe('@rrweb/browser-client reconnect behaviour', () => {
 
   it('keeps POSTing later events while an earlier POST never answers', async () => {
     const post = deferredFetch();
-    vi.spyOn(console, 'error').mockImplementation(() => { /* empty */ });
+    vi.spyOn(console, 'error').mockImplementation(() => {
+      /* empty */
+    });
     const { emit, socket } = await startClient();
     socket.reopen();
     socket.drop();
@@ -511,7 +533,9 @@ describe('@rrweb/browser-client reconnect behaviour', () => {
 
   it('requeues a stalled POST that later fails without losing newer events', async () => {
     const post = deferredFetch();
-    vi.spyOn(console, 'error').mockImplementation(() => { /* empty */ });
+    vi.spyOn(console, 'error').mockImplementation(() => {
+      /* empty */
+    });
     const { emit, socket } = await startClient();
     socket.reopen();
     socket.drop();
@@ -544,7 +568,9 @@ describe('@rrweb/browser-client reconnect behaviour', () => {
       )
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
       .mockImplementation(() => new Response(null, { status: 202 }));
-    vi.spyOn(console, 'error').mockImplementation(() => { /* empty */ });
+    vi.spyOn(console, 'error').mockImplementation(() => {
+      /* empty */
+    });
     const { emit, socket } = await startClient();
     socket.reopen();
     socket.drop();

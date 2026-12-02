@@ -813,7 +813,7 @@ describe('replayer', function () {
     // the doctype should still exist
     expect(
       await iframeTwoDocument.evaluate(
-        (iframe) => (iframe).contentDocument!.doctype,
+        (iframe) => iframe.contentDocument!.doctype,
         (await iframeTwoDocument.$$('iframe'))[1],
       ),
     ).not.toBeNull();
@@ -882,7 +882,7 @@ describe('replayer', function () {
     expect(canvasElements.length).toEqual(2);
 
     const dataUrls = await docInIFrame?.$$eval('canvas', (elements) =>
-      elements.map((element) => (element).toDataURL()),
+      elements.map((element) => element.toDataURL()),
     );
     expect(dataUrls?.length).toEqual(2);
     // The painted canvas's data should not be empty.
@@ -1019,9 +1019,7 @@ describe('replayer', function () {
           'iframe',
           (element) =>
             window.getComputedStyle(
-              (element).contentDocument!.querySelector(
-                'h1',
-              )!,
+              element.contentDocument!.querySelector('h1')!,
             ).color,
         ),
       ).toEqual(colorRGBMap.blue);

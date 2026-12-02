@@ -55,7 +55,9 @@ describe('canvas2DMutation', () => {
       ],
       target: canvas,
       imageMap: new Map(),
-      errorHandler: () => { /* empty */ },
+      errorHandler: () => {
+        /* empty */
+      },
     });
 
     await vi.advanceTimersByTimeAsync(100);

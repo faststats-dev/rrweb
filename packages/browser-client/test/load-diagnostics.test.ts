@@ -484,7 +484,9 @@ describe('@rrweb/browser-client HTTP fallback batching', () => {
       .mockResolvedValueOnce(new Response(null, { status: 202 }))
       .mockResolvedValueOnce(new Response('{}', { status: 502 }));
     vi.stubGlobal('fetch', fetchMock);
-    vi.spyOn(console, 'error').mockImplementation(() => { /* empty */ });
+    vi.spyOn(console, 'error').mockImplementation(() => {
+      /* empty */
+    });
     const { buffer } = await queueEvents();
 
     await vi.advanceTimersByTimeAsync(5000);
@@ -502,7 +504,9 @@ describe('@rrweb/browser-client HTTP fallback batching', () => {
       return new Response('{}', { status: 502 });
     });
     vi.stubGlobal('fetch', fetchMock);
-    vi.spyOn(console, 'error').mockImplementation(() => { /* empty */ });
+    vi.spyOn(console, 'error').mockImplementation(() => {
+      /* empty */
+    });
     const { buffer } = await queueEvents();
 
     await vi.advanceTimersByTimeAsync(5000);

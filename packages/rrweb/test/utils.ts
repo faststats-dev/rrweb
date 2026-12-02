@@ -683,52 +683,72 @@ export const polyfillWebGLGlobals = () => {
   // polyfill as jsdom does not have support for these classes
   // consider replacing with https://www.npmjs.com/package/canvas
   class WebGLActiveInfo {
-    constructor() { /* empty */ }
+    constructor() {
+      /* empty */
+    }
   }
 
   global.WebGLActiveInfo = WebGLActiveInfo as any;
   class WebGLBuffer {
-    constructor() { /* empty */ }
+    constructor() {
+      /* empty */
+    }
   }
 
   global.WebGLBuffer = WebGLBuffer;
   class WebGLFramebuffer {
-    constructor() { /* empty */ }
+    constructor() {
+      /* empty */
+    }
   }
 
   global.WebGLFramebuffer = WebGLFramebuffer;
   class WebGLProgram {
-    constructor() { /* empty */ }
+    constructor() {
+      /* empty */
+    }
   }
 
   global.WebGLProgram = WebGLProgram;
   class WebGLRenderbuffer {
-    constructor() { /* empty */ }
+    constructor() {
+      /* empty */
+    }
   }
 
   global.WebGLRenderbuffer = WebGLRenderbuffer;
   class WebGLShader {
-    constructor() { /* empty */ }
+    constructor() {
+      /* empty */
+    }
   }
 
   global.WebGLShader = WebGLShader;
   class WebGLShaderPrecisionFormat {
-    constructor() { /* empty */ }
+    constructor() {
+      /* empty */
+    }
   }
 
   global.WebGLShaderPrecisionFormat = WebGLShaderPrecisionFormat as any;
   class WebGLTexture {
-    constructor() { /* empty */ }
+    constructor() {
+      /* empty */
+    }
   }
 
   global.WebGLTexture = WebGLTexture;
   class WebGLUniformLocation {
-    constructor() { /* empty */ }
+    constructor() {
+      /* empty */
+    }
   }
 
   global.WebGLUniformLocation = WebGLUniformLocation;
   class WebGLVertexArrayObject {
-    constructor() { /* empty */ }
+    constructor() {
+      /* empty */
+    }
   }
 
   global.WebGLVertexArrayObject = WebGLVertexArrayObject;
@@ -747,7 +767,9 @@ export const polyfillWebGLGlobals = () => {
   global.ImageData = ImageData as any;
 
   class WebGL2RenderingContext {
-    constructor() { /* empty */ }
+    constructor() {
+      /* empty */
+    }
   }
   global.WebGL2RenderingContext = WebGL2RenderingContext as any;
 };

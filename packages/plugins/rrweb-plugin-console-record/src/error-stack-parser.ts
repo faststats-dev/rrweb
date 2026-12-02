@@ -59,9 +59,7 @@ export const ErrorStackParser = {
       // @ts-ignore
       typeof error['opera#sourceloc'] !== 'undefined'
     ) {
-      return this.parseOpera(
-        error,
-      );
+      return this.parseOpera(error);
     } else if (error.stack && error.stack.match(CHROME_IE_STACK_REGEXP)) {
       return this.parseV8OrIE(error);
     } else if (error.stack) {
