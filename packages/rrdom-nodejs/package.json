@@ -1,6 +1,6 @@
 {
   "name": "@faststats-internal/rrweb-dom-nodejs",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "scripts": {
     "dev": "vite build --watch",
     "build": "turbo run prepublish",
@@ -59,7 +59,7 @@
     "cssom": "^0.5.0",
     "cssstyle": "^2.3.0",
     "nwsapi": "2.2.0",
-    "@faststats-internal/rrweb-dom": "^0.0.1",
-    "@faststats-internal/rrweb-types": "^0.0.1"
+    "@faststats-internal/rrweb-dom": "^0.0.2",
+    "@faststats-internal/rrweb-types": "^0.0.2"
   }
 }

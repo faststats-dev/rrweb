@@ -1,5 +1,15 @@
 # @rrweb/utils
 
+## 0.0.2
+
+### Patch Changes
+
+- [`34f15e4`](https://github.com/faststats-dev/rrweb/commit/34f15e423bdeb919c247b9c1e2b5c02971b53337) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - rrweb and the console record plugin now type-check with `strict` on.
+
+  - `RecordPlugin.observer` is declared as a method, so a plugin can type its observer's options without a cast.
+  - `patch` from rrweb-utils infers the type of the original function from the replacement.
+  - The console plugin's stack parser keeps line and column numbers as the text the stack trace contained.
+
 ## 0.0.1
 
 ### Patch Changes

@@ -1,5 +1,25 @@
 # rrweb-snapshot
 
+## 0.0.2
+
+### Patch Changes
+
+- [`f505117`](https://github.com/faststats-dev/rrweb/commit/f5051172a84235210854e6fe5c652d4c8b076eba) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Export only the utilities other rrweb packages use: `Mirror`, `createMirror`, `isShadowRoot`, `isNativeShadowDom`, `maskInputValue`, `getInputType`, `toLowerCase` and `stringifyRule`. The other helpers in `utils.ts`, such as `absolutifyURLs` and `splitCssText`, are no longer part of the package's API.
+
+- [`aaa03d2`](https://github.com/faststats-dev/rrweb/commit/aaa03d2f1bfeeff73360550b4428ba898876dc1f) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Remove the unused `assetEvent`, `assetEventWithTime`, `assetParam`, `assetCallback`, `SerializedCssTextArg` and `NetworkEvent` types. Nothing records or replays asset events. rrweb-snapshot now re-exports `KeepIframeSrcFn` from rrweb-types instead of defining its own copy.
+
+- [`e5b018d`](https://github.com/faststats-dev/rrweb/commit/e5b018d59d23ac06d27bff0a3cba9f1dba3ff2e4) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Remove the `hooks` record option and the `hooksParam` and `Arguments` types. Plugins and the `emit` callback cover what hooks were used for.
+
+  The record bundle is about 6 KB smaller minified (1.2 KB gzipped):
+
+  - Class fields are assigned in the constructor, so fields declared without a value emit no code and UMD builds need no `defineProperty` helper.
+  - The stylesheet and style declaration observers share one helper for patching CSSOM methods.
+  - Record shares the default input masking options with `snapshot` through the new `maskInputOptionsDefaults` export.
+
+- Updated dependencies [[`8a822d3`](https://github.com/faststats-dev/rrweb/commit/8a822d3399ec43ac25fcde3fe0b6443f65078b68), [`aaa03d2`](https://github.com/faststats-dev/rrweb/commit/aaa03d2f1bfeeff73360550b4428ba898876dc1f), [`e5b018d`](https://github.com/faststats-dev/rrweb/commit/e5b018d59d23ac06d27bff0a3cba9f1dba3ff2e4), [`34f15e4`](https://github.com/faststats-dev/rrweb/commit/34f15e423bdeb919c247b9c1e2b5c02971b53337)]:
+  - @faststats-internal/rrweb-types@0.0.2
+  - @faststats-internal/rrweb-utils@0.0.2
+
 ## 0.0.1
 
 ### Patch Changes
