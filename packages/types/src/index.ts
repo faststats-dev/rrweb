@@ -1,28 +1,29 @@
-export enum EventType {
-  DomContentLoaded,
-  Load,
-  FullSnapshot,
-  IncrementalSnapshot,
-  Meta,
-  Custom,
-  Plugin,
+export const EventType = {
+  DomContentLoaded: 0,
+  Load: 1,
+  FullSnapshot: 2,
+  IncrementalSnapshot: 3,
+  Meta: 4,
+  Custom: 5,
+  Plugin: 6,
   // Never emitted. Kept so that Annotation keeps its value in recordings.
-  Asset,
-  Annotation,
-}
+  Asset: 7,
+  Annotation: 8,
+} as const;
+export type EventType = (typeof EventType)[keyof typeof EventType];
 
 export type domContentLoadedEvent = {
-  type: EventType.DomContentLoaded;
+  type: typeof EventType.DomContentLoaded;
   data: unknown;
 };
 
 export type loadedEvent = {
-  type: EventType.Load;
+  type: typeof EventType.Load;
   data: unknown;
 };
 
 export type fullSnapshotEvent = {
-  type: EventType.FullSnapshot;
+  type: typeof EventType.FullSnapshot;
   data: {
     node: serializedNodeWithId;
     initialOffset: {
@@ -33,12 +34,12 @@ export type fullSnapshotEvent = {
 };
 
 export type incrementalSnapshotEvent = {
-  type: EventType.IncrementalSnapshot;
+  type: typeof EventType.IncrementalSnapshot;
   data: incrementalData;
 };
 
 export type metaEvent = {
-  type: EventType.Meta;
+  type: typeof EventType.Meta;
   data: {
     href: string;
     width: number;
@@ -52,12 +53,12 @@ export type annotationData =
   | { type: 'timelineMarker'; text: string };
 
 export type annotationEvent = {
-  type: EventType.Annotation;
+  type: typeof EventType.Annotation;
   data: annotationData;
 };
 
 export type customEvent<T = unknown> = {
-  type: EventType.Custom;
+  type: typeof EventType.Custom;
   data: {
     tag: string;
     payload: T;
@@ -65,7 +66,7 @@ export type customEvent<T = unknown> = {
 };
 
 export type pluginEvent<T = unknown> = {
-  type: EventType.Plugin;
+  type: typeof EventType.Plugin;
   data: {
     plugin: string;
     payload: T;
@@ -132,85 +133,87 @@ export type NetworkRecordOptions = {
   recordInitialRequests?: boolean;
 };
 
-export enum IncrementalSource {
-  Mutation,
-  MouseMove,
-  MouseInteraction,
-  Scroll,
-  ViewportResize,
-  Input,
-  TouchMove,
-  MediaInteraction,
-  StyleSheetRule,
-  CanvasMutation,
-  Font,
-  Log,
-  Drag,
-  StyleDeclaration,
-  Selection,
-  AdoptedStyleSheet,
-  CustomElement,
-}
+export const IncrementalSource = {
+  Mutation: 0,
+  MouseMove: 1,
+  MouseInteraction: 2,
+  Scroll: 3,
+  ViewportResize: 4,
+  Input: 5,
+  TouchMove: 6,
+  MediaInteraction: 7,
+  StyleSheetRule: 8,
+  CanvasMutation: 9,
+  Font: 10,
+  Log: 11,
+  Drag: 12,
+  StyleDeclaration: 13,
+  Selection: 14,
+  AdoptedStyleSheet: 15,
+  CustomElement: 16,
+} as const;
+export type IncrementalSource =
+  (typeof IncrementalSource)[keyof typeof IncrementalSource];
 
 export type mutationData = {
-  source: IncrementalSource.Mutation;
+  source: typeof IncrementalSource.Mutation;
 } & mutationCallbackParam;
 
 export type mousemoveData = {
   source:
-    | IncrementalSource.MouseMove
-    | IncrementalSource.TouchMove
-    | IncrementalSource.Drag;
+    | typeof IncrementalSource.MouseMove
+    | typeof IncrementalSource.TouchMove
+    | typeof IncrementalSource.Drag;
   positions: mousePosition[];
 };
 
 export type mouseInteractionData = {
-  source: IncrementalSource.MouseInteraction;
+  source: typeof IncrementalSource.MouseInteraction;
 } & mouseInteractionParam;
 
 export type scrollData = {
-  source: IncrementalSource.Scroll;
+  source: typeof IncrementalSource.Scroll;
 } & scrollPosition;
 
 export type viewportResizeData = {
-  source: IncrementalSource.ViewportResize;
+  source: typeof IncrementalSource.ViewportResize;
 } & viewportResizeDimension;
 
 export type inputData = {
-  source: IncrementalSource.Input;
+  source: typeof IncrementalSource.Input;
   id: number;
 } & inputValue;
 
 export type mediaInteractionData = {
-  source: IncrementalSource.MediaInteraction;
+  source: typeof IncrementalSource.MediaInteraction;
 } & mediaInteractionParam;
 
 export type styleSheetRuleData = {
-  source: IncrementalSource.StyleSheetRule;
+  source: typeof IncrementalSource.StyleSheetRule;
 } & styleSheetRuleParam;
 
 export type styleDeclarationData = {
-  source: IncrementalSource.StyleDeclaration;
+  source: typeof IncrementalSource.StyleDeclaration;
 } & styleDeclarationParam;
 
 export type canvasMutationData = {
-  source: IncrementalSource.CanvasMutation;
+  source: typeof IncrementalSource.CanvasMutation;
 } & canvasMutationParam;
 
 export type fontData = {
-  source: IncrementalSource.Font;
+  source: typeof IncrementalSource.Font;
 } & fontParam;
 
 export type selectionData = {
-  source: IncrementalSource.Selection;
+  source: typeof IncrementalSource.Selection;
 } & selectionParam;
 
 export type adoptedStyleSheetData = {
-  source: IncrementalSource.AdoptedStyleSheet;
+  source: typeof IncrementalSource.AdoptedStyleSheet;
 } & adoptedStyleSheetParam;
 
 export type customElementData = {
-  source: IncrementalSource.CustomElement;
+  source: typeof IncrementalSource.CustomElement;
 } & customElementParam;
 
 export type incrementalData =
@@ -245,7 +248,7 @@ export type eventWithTime = eventWithoutTime & {
 };
 
 export type canvasEventWithTime = eventWithTime & {
-  type: EventType.IncrementalSnapshot;
+  type: typeof EventType.IncrementalSnapshot;
   data: canvasMutationData;
 };
 
@@ -389,9 +392,9 @@ export type mutationCallBack = (m: mutationCallbackParam) => void;
 export type mousemoveCallBack = (
   p: mousePosition[],
   source:
-    | IncrementalSource.MouseMove
-    | IncrementalSource.TouchMove
-    | IncrementalSource.Drag,
+    | typeof IncrementalSource.MouseMove
+    | typeof IncrementalSource.TouchMove
+    | typeof IncrementalSource.Drag,
 ) => void;
 
 export type mousePosition = {
@@ -408,31 +411,35 @@ export type mouseMovePos = {
   debugData: incrementalData;
 };
 
-export enum MouseInteractions {
-  MouseUp,
-  MouseDown,
-  Click,
-  ContextMenu,
-  DblClick,
-  Focus,
-  Blur,
-  TouchStart,
-  TouchMove_Departed, // we will start a separate observer for touch move event
-  TouchEnd,
-  TouchCancel,
-}
+export const MouseInteractions = {
+  MouseUp: 0,
+  MouseDown: 1,
+  Click: 2,
+  ContextMenu: 3,
+  DblClick: 4,
+  Focus: 5,
+  Blur: 6,
+  TouchStart: 7,
+  TouchMove_Departed: 8, // we will start a separate observer for touch move event
+  TouchEnd: 9,
+  TouchCancel: 10,
+} as const;
+export type MouseInteractions =
+  (typeof MouseInteractions)[keyof typeof MouseInteractions];
 
-export enum PointerTypes {
-  Mouse,
-  Pen,
-  Touch,
-}
+export const PointerTypes = {
+  Mouse: 0,
+  Pen: 1,
+  Touch: 2,
+} as const;
+export type PointerTypes = (typeof PointerTypes)[keyof typeof PointerTypes];
 
-export enum CanvasContext {
-  '2D',
-  WebGL,
-  WebGL2,
-}
+export const CanvasContext = {
+  '2D': 0,
+  WebGL: 1,
+  WebGL2: 2,
+} as const;
+export type CanvasContext = (typeof CanvasContext)[keyof typeof CanvasContext];
 
 export type SerializedBlobArg = {
   rr_type: 'Blob';
@@ -612,13 +619,15 @@ export type inputValue = {
 
 export type inputCallback = (v: inputValue & { id: number }) => void;
 
-export enum MediaInteractions {
-  Play,
-  Pause,
-  Seeked,
-  VolumeChange,
-  RateChange,
-}
+export const MediaInteractions = {
+  Play: 0,
+  Pause: 1,
+  Seeked: 2,
+  VolumeChange: 3,
+  RateChange: 4,
+} as const;
+export type MediaInteractions =
+  (typeof MediaInteractions)[keyof typeof MediaInteractions];
 
 export type mediaInteractionParam = {
   type: MediaInteractions;
@@ -689,28 +698,30 @@ export type Emitter = {
   off(type: string, handler: Handler): void;
 };
 
-export enum ReplayerEvents {
-  Start = 'start',
-  Pause = 'pause',
-  Resize = 'resize',
-  Finish = 'finish',
-  FullsnapshotRebuilded = 'fullsnapshot-rebuilded',
-  LoadStylesheetStart = 'load-stylesheet-start',
-  LoadStylesheetEnd = 'load-stylesheet-end',
-  SkipStart = 'skip-start',
-  SkipEnd = 'skip-end',
-  MouseInteraction = 'mouse-interaction',
-  EventCast = 'event-cast',
-  CustomEvent = 'custom-event',
-  Annotation = 'annotation',
-  Flush = 'flush',
-  StateChange = 'state-change',
-  PlayBack = 'play-back',
-  Destroy = 'destroy',
-  StallStart = 'stall-start',
-  StallEnd = 'stall-end',
-  EventsUpdated = 'events-updated',
-}
+export const ReplayerEvents = {
+  Start: 'start',
+  Pause: 'pause',
+  Resize: 'resize',
+  Finish: 'finish',
+  FullsnapshotRebuilded: 'fullsnapshot-rebuilded',
+  LoadStylesheetStart: 'load-stylesheet-start',
+  LoadStylesheetEnd: 'load-stylesheet-end',
+  SkipStart: 'skip-start',
+  SkipEnd: 'skip-end',
+  MouseInteraction: 'mouse-interaction',
+  EventCast: 'event-cast',
+  CustomEvent: 'custom-event',
+  Annotation: 'annotation',
+  Flush: 'flush',
+  StateChange: 'state-change',
+  PlayBack: 'play-back',
+  Destroy: 'destroy',
+  StallStart: 'stall-start',
+  StallEnd: 'stall-end',
+  EventsUpdated: 'events-updated',
+} as const;
+export type ReplayerEvents =
+  (typeof ReplayerEvents)[keyof typeof ReplayerEvents];
 
 // can be used for deliberate Replayer interruption or to implement buffering
 export interface StallController {
@@ -732,23 +743,24 @@ export type IWindow = Window & typeof globalThis;
 
 export type Optional<T, K extends keyof T> = Pick<Partial<T>, K> & Omit<T, K>;
 
-export enum NodeType {
-  Document,
-  DocumentType,
-  Element,
-  Text,
-  CDATA,
-  Comment,
-}
+export const NodeType = {
+  Document: 0,
+  DocumentType: 1,
+  Element: 2,
+  Text: 3,
+  CDATA: 4,
+  Comment: 5,
+} as const;
+export type NodeType = (typeof NodeType)[keyof typeof NodeType];
 
 export type documentNode = {
-  type: NodeType.Document;
+  type: typeof NodeType.Document;
   childNodes: serializedNodeWithId[];
   compatMode?: string;
 };
 
 export type documentTypeNode = {
-  type: NodeType.DocumentType;
+  type: typeof NodeType.DocumentType;
   name: string;
   publicId: string;
   systemId: string;
@@ -796,7 +808,7 @@ export type mediaAttributes = {
 };
 
 export type elementNode = {
-  type: NodeType.Element;
+  type: typeof NodeType.Element;
   tagName: string;
   attributes: attributes;
   childNodes: serializedNodeWithId[];
@@ -807,7 +819,7 @@ export type elementNode = {
 };
 
 export type textNode = {
-  type: NodeType.Text;
+  type: typeof NodeType.Text;
   textContent: string;
   /**
    * @deprecated styles are now always snapshotted against parent <style> element
@@ -817,12 +829,12 @@ export type textNode = {
 };
 
 export type cdataNode = {
-  type: NodeType.CDATA;
+  type: typeof NodeType.CDATA;
   textContent: '';
 };
 
 export type commentNode = {
-  type: NodeType.Comment;
+  type: typeof NodeType.Comment;
   textContent: string;
 };
 
@@ -843,7 +855,7 @@ export type serializedNodeWithId = serializedNode & { id: number };
 
 export type serializedElementNodeWithId = Extract<
   serializedNodeWithId,
-  Record<'type', NodeType.Element>
+  Record<'type', typeof NodeType.Element>
 >;
 
 export interface IMirror<TNode> {
