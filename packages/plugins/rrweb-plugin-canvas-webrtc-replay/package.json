@@ -1,6 +1,6 @@
 {
   "name": "@faststats-internal/rrweb-plugin-canvas-webrtc-replay",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "",
   "type": "module",
   "sideEffects": false,
@@ -50,12 +50,12 @@
   },
   "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/plugins/rrweb-plugin-canvas-webrtc-replay#readme",
   "devDependencies": {
-    "@faststats-internal/rrweb": "^0.0.1",
+    "@faststats-internal/rrweb": "^0.0.2",
     "simple-peer-light": "^9.10.0",
     "typescript": "^6.0.3",
     "vite": "^8.4.1"
   },
   "peerDependencies": {
-    "@faststats-internal/rrweb": "^0.0.1"
+    "@faststats-internal/rrweb": "^0.0.2"
   }
 }
