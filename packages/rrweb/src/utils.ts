@@ -209,10 +209,6 @@ export function isBlocked(
   return false;
 }
 
-export function isSerialized(n: Node, mirror: Mirror): boolean {
-  return mirror.getId(n) !== -1;
-}
-
 export function isIgnored(
   n: Node,
   mirror: Mirror,
@@ -329,19 +325,6 @@ export function isSerializedIframe<TNode extends Node | RRNode>(
   mirror: IMirror<TNode>,
 ): boolean {
   return Boolean(n.nodeName === 'IFRAME' && mirror.getMeta(n));
-}
-
-export function isSerializedStylesheet<TNode extends Node | RRNode>(
-  n: TNode,
-  mirror: IMirror<TNode>,
-): boolean {
-  return Boolean(
-    n.nodeName === 'LINK' &&
-    n.nodeType === n.ELEMENT_NODE &&
-    (n as HTMLElement).getAttribute &&
-    (n as HTMLElement).getAttribute('rel') === 'stylesheet' &&
-    mirror.getMeta(n),
-  );
 }
 
 export function getBaseDimension(
