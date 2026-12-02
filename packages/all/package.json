@@ -66,8 +66,5 @@
     "@rrweb/types": "^2.4.2",
     "@rrweb/packer": "^2.4.2",
     "rrweb": "^2.4.2"
-  },
-  "browserslist": [
-    "supports es6-class"
-  ]
+  }
 }

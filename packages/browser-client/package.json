@@ -74,8 +74,5 @@
     "@rrweb/utils": "^2.4.2",
     "rrweb": "^2.4.2",
     "websocket-ts": "^2.2.1"
-  },
-  "browserslist": [
-    "supports es6-class"
-  ]
+  }
 }
