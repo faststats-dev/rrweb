@@ -2,22 +2,22 @@
 
 These have been adapted from the style guidelines for coding in Electron.
 
-You can run `yarn lint` to show any style issues detected by [oxlint](https://oxc.rs/docs/guide/usage/linter).
+You can run `bun run lint` to show any style issues detected by [oxlint](https://oxc.rs/docs/guide/usage/linter).
 
 ## General Code
 
 - End files with a newline.
 - Using a plain `return` when returning explicitly at the end of a function.
   - Not `return null`, `return undefined`, `null` or `undefined`
-- run `yarn format` to rewrite all files in the standard format (using [oxfmt](https://oxc.rs/docs/guide/usage/formatter))
-- run `yarn format:check` to check formatting without writing changes
-- run `yarn format:head` to rewrite files from your last commit
+- run `bun run format` to rewrite all files in the standard format (using [oxfmt](https://oxc.rs/docs/guide/usage/formatter))
+- run `bun run format:check` to check formatting without writing changes
+- run `bun run format:head` to rewrite files from your last commit
 
 ## Documentation
 
 - Write [remark](https://github.com/remarkjs/remark) markdown style.
 
-<!-- You can run `yarn lint-docs` to ensure that your documentation changes are
+<!-- You can run `bun run lint-docs` to ensure that your documentation changes are
 formatted correctly. -->
 
 ## TypeScript

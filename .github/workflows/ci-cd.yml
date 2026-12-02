@@ -29,18 +29,22 @@ jobs:
         uses: actions/setup-node@v3
         with:
           node-version: lts/*
-          cache: 'yarn'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
       - name: Install Dependencies
-        run: yarn install --frozen-lockfile
+        run: bun install --frozen-lockfile
         env:
           PUPPETEER_SKIP_DOWNLOAD: true
 
       - name: Build Project
-        run: NODE_OPTIONS='--max-old-space-size=4096' yarn build:all
+        run: NODE_OPTIONS='--max-old-space-size=4096' bun run build:all
 
       - name: Install Playwright browsers
-        run: cd packages/rrvideo && yarn playwright install chromium
+        run: cd packages/rrvideo && bunx playwright install chromium
 
       - name: Read Puppeteer browser revision
         id: puppeteer-browser
@@ -55,10 +59,10 @@ jobs:
           chrome-version: ${{ steps.puppeteer-browser.outputs.revision }}
 
       - name: Check types
-        run: yarn check-types
+        run: bun run check-types
 
       - name: Run tests
-        run: PUPPETEER_EXECUTABLE_PATH=${{ steps.setup-chrome.outputs.chrome-path }} PUPPETEER_HEADLESS=true xvfb-run --server-args="-screen 0 1920x1080x24" yarn test
+        run: PUPPETEER_EXECUTABLE_PATH=${{ steps.setup-chrome.outputs.chrome-path }} PUPPETEER_HEADLESS=true xvfb-run --server-args="-screen 0 1920x1080x24" bun run test
 
       - name: Upload diff images to GitHub
         uses: actions/upload-artifact@v4
@@ -83,15 +87,19 @@ jobs:
         uses: actions/setup-node@v3
         with:
           node-version: lts/*
-          cache: 'yarn'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
       - name: Install Dependencies
-        run: yarn install --frozen-lockfile
+        run: bun install --frozen-lockfile
         env:
           PUPPETEER_SKIP_DOWNLOAD: true
 
       - name: Build rrweb-snapshot
-        run: yarn build
+        run: bun run build
         working-directory: packages/rrweb-snapshot
 
       - name: Verify container has the WebKit build this Playwright expects
@@ -112,11 +120,13 @@ jobs:
           '
 
       - name: Run rrweb-snapshot WebKit tests
-        run: BROWSER=webkit yarn workspace rrweb-snapshot vitest run --config vitest.config.webkit.ts
+        run: BROWSER=webkit bunx vitest run --config vitest.config.webkit.ts
+        working-directory: packages/rrweb-snapshot
 
       - name: Build rrweb
-        run: yarn build
+        run: bun run build
         working-directory: packages/rrweb
 
       - name: Run rrweb WebKit tests
-        run: BROWSER=webkit yarn workspace rrweb vitest run --config vitest.config.webkit.ts
+        run: BROWSER=webkit bunx vitest run --config vitest.config.webkit.ts
+        working-directory: packages/rrweb

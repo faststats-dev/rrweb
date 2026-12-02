@@ -21,7 +21,7 @@
     "build": "tsc",
     "test": "vitest run",
     "check-types": "tsc -noEmit",
-    "prepublish": "yarn build"
+    "prepublish": "bun run build"
   },
   "author": "rrweb Core Team <maintainers@rrweb.com>",
   "license": "MIT",

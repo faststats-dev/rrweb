@@ -45,29 +45,29 @@
     "vitest": "^5.1.2"
   },
   "scripts": {
-    "build:all": "NODE_OPTIONS='--max-old-space-size=4096' yarn turbo run prepublish",
-    "references:update": "yarn workspaces-to-typescript-project-references",
-    "test": "yarn turbo run test --concurrency=1 --continue",
-    "test:watch": "yarn turbo run test:watch",
-    "test:update": "yarn turbo run test:update",
-    "check-types": "yarn turbo run check-types --continue",
+    "build:all": "NODE_OPTIONS='--max-old-space-size=4096' turbo run prepublish",
+    "references:update": "workspaces-to-typescript-project-references",
+    "test": "turbo run test --concurrency=1 --continue",
+    "test:watch": "turbo run test:watch",
+    "test:update": "turbo run test:update",
+    "check-types": "turbo run check-types --continue",
     "format": "oxfmt '**/*.{ts,md}'",
     "format:check": "oxfmt --check '**/*.{ts,md}'",
-    "format:head": "git diff --name-only HEAD^ |grep '\\.ts$\\|\\.md$' |xargs yarn oxfmt",
-    "dev": "yarn turbo run dev --concurrency=18",
-    "repl": "cd packages/rrweb && npm run repl",
-    "live-stream": "cd packages/rrweb && yarn live-stream",
-    "lint": "yarn lint:code",
+    "format:head": "git diff --name-only HEAD^ |grep '\\.ts$\\|\\.md$' |xargs oxfmt",
+    "dev": "turbo run dev --concurrency=18",
+    "repl": "cd packages/rrweb && bun run repl",
+    "live-stream": "cd packages/rrweb && bun run live-stream",
+    "lint": "bun run lint:code",
     "lint:code": "oxlint packages/*/src packages/plugins/*/src",
-    "release": "yarn build:all && changeset publish"
+    "release": "bun run build:all && changeset publish"
   },
-  "resolutions": {
-    "**/cssom": "https://registry.npmjs.org/rrweb-cssom/-/rrweb-cssom-0.6.0.tgz",
-    "**/@types/dom-webcodecs": "0.1.5"
+  "overrides": {
+    "cssom": "https://registry.npmjs.org/rrweb-cssom/-/rrweb-cssom-0.6.0.tgz",
+    "@types/dom-webcodecs": "0.1.5"
   },
   "browserslist": [
     "defaults",
     "not op_mini all"
   ],
-  "packageManager": "yarn@1.22.19"
+  "packageManager": "bun@1.4.5"
 }
