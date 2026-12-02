@@ -11,9 +11,7 @@ import { defineConfig, LibraryOptions, LibraryFormats, Plugin } from 'vite';
 import { build } from 'esbuild';
 import { rolldown, type Plugin as RolldownPlugin } from 'rolldown';
 import { resolve, dirname, isAbsolute, sep } from 'path';
-import * as fs from 'node:fs';
 import { visualizer } from 'rollup-plugin-visualizer';
-import { bundleToWebpackStats } from 'rollup-plugin-webpack-stats/transform';
 
 // don't empty out dir if --watch flag is passed
 const emptyOutDir = !process.argv.includes('--watch');
@@ -22,50 +20,6 @@ const emptyOutDir = !process.argv.includes('--watch');
  * For chrome extension, we need to disable worker inlining to pass the review.
  */
 const disableWorkerInlining = process.env.DISABLE_WORKER_INLINING === 'true';
-
-function relativeCIStatsPlugin(outDir: string): Plugin {
-  type Stats = ReturnType<typeof bundleToWebpackStats>;
-  let canonicalStats: Stats | undefined;
-  let outputDirectory = resolve(outDir);
-
-  return {
-    name: 'relative-ci-stats',
-    buildStart() {
-      canonicalStats = undefined;
-    },
-    generateBundle(outputOptions, bundle) {
-      outputDirectory = resolve(outputOptions.dir || outDir);
-      // Use one module graph: combining equivalent output formats would make
-      // RelativeCI report every source module as duplicated.
-      if (outputOptions.format === 'es' || !canonicalStats) {
-        canonicalStats = bundleToWebpackStats(bundle);
-      }
-    },
-    closeBundle() {
-      if (!canonicalStats) return;
-      // writeBundle also creates UMD and minified files outside Rollup's bundle.
-      const assets = fs
-        .readdirSync(outputDirectory, { withFileTypes: true })
-        .filter(
-          (entry) => entry.isFile() && /\.(js|cjs|mjs|css)$/.test(entry.name),
-        )
-        .map(({ name }) => ({
-          name,
-          size: fs.statSync(resolve(outputDirectory, name)).size,
-        }));
-      const stats: Stats = {
-        builtAt: Date.now(),
-        assets,
-        chunks: canonicalStats.chunks,
-        modules: canonicalStats.modules,
-      };
-      fs.writeFileSync(
-        resolve(outputDirectory, 'webpack-stats.json'),
-        JSON.stringify(stats),
-      );
-    },
-  };
-}
 
 /** Names of the dependencies of the package being built, from its package.json. */
 function packageDependencies(): string[] {
@@ -237,7 +191,6 @@ export default function (
     outputDir?: string;
     fileName?: string;
     plugins?: Plugin[];
-    bundleStats?: boolean;
     umdExport?: 'default';
     /**
      * ES and CJS builds import the package's dependencies and
@@ -253,7 +206,6 @@ export default function (
     fileName,
     outputDir: outDir = 'dist',
     plugins = [],
-    bundleStats = true,
     umdExport,
     bundleDependencies = false,
   } = options || {};
@@ -326,9 +278,6 @@ export default function (
         },
       },
       ...plugins,
-      ...(process.env.RELATIVE_CI_STATS === 'true' && bundleStats
-        ? [relativeCIStatsPlugin(outDir)]
-        : []),
     ],
   }));
 }
