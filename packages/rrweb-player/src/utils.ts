@@ -26,15 +26,8 @@ export function inlineCss(cssObj: Record<string, string>): string {
   return style;
 }
 
-function padZero(num: number, len = 2): string {
-  let str = String(num);
-  const threshold = Math.pow(10, len - 1);
-  if (num < threshold) {
-    while (String(threshold).length > str.length) {
-      str = `0${num}`;
-    }
-  }
-  return str;
+function padZero(num: number): string {
+  return String(num).padStart(2, '0');
 }
 
 const SECOND = 1000;
@@ -116,37 +109,6 @@ export function onFullscreenChange(handler: () => unknown): () => void {
     document.removeEventListener('mozfullscreenchange', handler);
     document.removeEventListener('MSFullscreenChange', handler);
   };
-}
-
-export function typeOf(
-  obj: unknown,
-):
-  | 'boolean'
-  | 'number'
-  | 'string'
-  | 'function'
-  | 'array'
-  | 'date'
-  | 'regExp'
-  | 'undefined'
-  | 'null'
-  | 'object' {
-  // eslint-disable-next-line @typescript-eslint/unbound-method
-  const toString = Object.prototype.toString;
-  const map = {
-    '[object Boolean]': 'boolean',
-    '[object Number]': 'number',
-    '[object String]': 'string',
-    '[object Function]': 'function',
-    '[object Array]': 'array',
-    '[object Date]': 'date',
-    '[object RegExp]': 'regExp',
-    '[object Undefined]': 'undefined',
-    '[object Null]': 'null',
-    '[object Object]': 'object',
-  } as const;
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access
-  return map[toString.call(obj) as keyof typeof map];
 }
 
 /**

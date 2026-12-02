@@ -25,14 +25,10 @@ function pathToSelector(node: HTMLElement): string | '' {
 
     const domSiblings = [];
 
-    if (parent.children && parent.children.length > 0) {
-      for (let i = 0; i < parent.children.length; i++) {
-        const sibling = parent.children[i];
-        if (sibling.localName && sibling.localName.toLowerCase) {
-          if (sibling.localName.toLowerCase() === name) {
-            domSiblings.push(sibling);
-          }
-        }
+    for (let i = 0; i < parent.children.length; i++) {
+      const sibling = parent.children[i];
+      if (sibling.localName.toLowerCase() === name) {
+        domSiblings.push(sibling);
       }
     }
 
@@ -140,7 +136,7 @@ export function stringify(
         return eventResult;
       } else if (value instanceof Node) {
         if (value instanceof HTMLElement) {
-          return value ? value.outerHTML : '';
+          return value.outerHTML;
         }
         return value.nodeName;
       } else if (value instanceof Error) {

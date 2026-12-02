@@ -36,7 +36,7 @@ class Channel {
      * Register message listener.
      */
     Browser.runtime.onMessage.addListener(
-      ((message: string, sender: Runtime.MessageSender) => {
+      (message: string, sender: Runtime.MessageSender) => {
         const parsed = JSON.parse(message) as Message | null | undefined;
         if (!parsed || !parsed.type) {
           console.error(`Bad message: ${message}`);
@@ -58,7 +58,7 @@ class Channel {
             break;
         }
         return;
-      }).bind(this),
+      },
     );
   }
 
@@ -155,26 +155,6 @@ class Channel {
   public emit(event: string, detail: unknown) {
     const message = JSON.stringify({ type: 'event', event, detail });
     void Browser.runtime.sendMessage(message);
-  }
-
-  /**
-   * Emit an event to specified tabs.
-   *
-   * @param tabIds - tab ids
-   * @param event - event name
-   * @param detail - event detail
-   */
-  public emitToTabs(tabIds: number | number[], event: string, detail: unknown) {
-    if (!Browser.tabs || !Browser.tabs.sendMessage)
-      return Promise.reject('Can not send message to tabs in current context!');
-
-    // If tabIds is a number, wrap it up with an array.
-    if (typeof tabIds === 'number') {
-      tabIds = [tabIds];
-    }
-
-    const message = JSON.stringify({ type: 'event', event, detail });
-    tabIds.forEach((tabId) => void Browser.tabs.sendMessage(tabId, message));
   }
 
   public async getCurrentTabId() {

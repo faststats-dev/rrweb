@@ -61,35 +61,19 @@ class LogReplayPlugin {
   public getConsoleLogger(): ReplayLogger {
     const replayLogger: ReplayLogger = {};
     for (const level of this.config.level!) {
-      if (level === 'trace') {
-        replayLogger[level] = (data: LogData) => {
-          const logger = (console.log as unknown as PatchedConsoleLog)[
+      // traces are replayed with console.log
+      const method = level === 'trace' ? 'log' : level;
+      replayLogger[level] = (data: LogData) => {
+        const consoleFn = console[method];
+        const logger =
+          (consoleFn as unknown as PatchedConsoleLog)[
             ORIGINAL_ATTRIBUTE_NAME
-          ]
-            ? (console.log as unknown as PatchedConsoleLog)[
-                ORIGINAL_ATTRIBUTE_NAME
-              ]
-            : console.log;
-          logger(
-            ...data.payload.map((s) => JSON.parse(s) as object),
-            this.formatMessage(data),
-          );
-        };
-      } else {
-        replayLogger[level] = (data: LogData) => {
-          const logger = (console[level] as unknown as PatchedConsoleLog)[
-            ORIGINAL_ATTRIBUTE_NAME
-          ]
-            ? (console[level] as unknown as PatchedConsoleLog)[
-                ORIGINAL_ATTRIBUTE_NAME
-              ]
-            : console[level];
-          logger(
-            ...data.payload.map((s) => JSON.parse(s) as object),
-            this.formatMessage(data),
-          );
-        };
-      }
+          ] || consoleFn;
+        logger(
+          ...data.payload.map((s) => JSON.parse(s) as object),
+          this.formatMessage(data),
+        );
+      };
     }
     return replayLogger;
   }

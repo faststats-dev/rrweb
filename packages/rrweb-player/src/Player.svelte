@@ -9,7 +9,6 @@
     exitFullscreen,
     isFullscreen,
     onFullscreenChange,
-    typeOf,
   } from './utils';
   import Controller from './Controller.svelte';
   import type { RRwebPlayerOptions, RRwebPlayerExpose } from './types';
@@ -139,11 +138,11 @@
 
   onMount(() => {
     // runtime type check
-    if (speedOption !== undefined && typeOf(speedOption) !== 'array') {
+    if (speedOption !== undefined && !Array.isArray(speedOption)) {
       throw new Error('speedOption must be array');
     }
     speedOption.forEach((item) => {
-      if (typeOf(item) !== 'number') {
+      if (typeof item !== 'number') {
         throw new Error('item of speedOption must be number');
       }
     });

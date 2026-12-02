@@ -36,13 +36,6 @@ export function formatTime(ms: number): string {
   return `${padZero(minute)}:${padZero(second)}`;
 }
 
-function padZero(num: number, len = 2): string {
-  let str = String(num);
-  const threshold = Math.pow(10, len - 1);
-  if (num < threshold) {
-    while (String(threshold).length > str.length) {
-      str = `0${num}`;
-    }
-  }
-  return str;
+function padZero(num: number): string {
+  return String(num).padStart(2, '0');
 }

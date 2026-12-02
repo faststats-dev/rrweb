@@ -103,12 +103,6 @@ function sanitizeScriptSource(value: string | undefined): string | undefined {
   }
 }
 
-function scriptSourceFromElement(
-  script: HTMLScriptElement,
-): string | undefined {
-  return sanitizeScriptSource(script.src);
-}
-
 export function stop(resetRecordingId: boolean) {
   // reset all state so that start() can start afresh
   resetRecordingState();
@@ -166,11 +160,7 @@ function getSetRecordingId(): string | null {
     if (!value) {
       // eslint-disable-next-line compat/compat -- @rrweb/browser-client targets modern browsers with crypto UUID support for recording/session identity.
       value = self.crypto.randomUUID();
-      try {
-        sessionStorage.setItem(sessionStorageName, value);
-      } catch (e) {
-        value = null;
-      }
+      sessionStorage.setItem(sessionStorageName, value);
     }
   } catch (e) {
     value = null;
@@ -759,7 +749,7 @@ if (hasDocument() && document.currentScript) {
       );
     }
   }
-  config.jsSource ??= scriptSourceFromElement(self);
+  config.jsSource ??= sanitizeScriptSource(self.src);
   config.jsEntrypoint ??= self.dataset.rrwebEntrypoint || 'script-tag';
   if (truthyAttr.includes(self.getAttribute('includepii'))) {
     config.includePii = true;
