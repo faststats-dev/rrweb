@@ -30,7 +30,7 @@ import {
   extractFileExtension,
   absolutifyURLs,
   markCssSplits,
-} from './snapshot-utils';
+} from './utils';
 import * as dom from '@faststats-internal/rrweb-utils';
 
 let _id = 1;

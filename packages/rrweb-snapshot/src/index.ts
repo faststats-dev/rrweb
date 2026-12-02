@@ -19,9 +19,17 @@ import rebuild, {
   rebuildIntoSandboxedIframe,
 } from './rebuild';
 export * from './types';
-// Legacy broad export kept for compatibility. New internal imports should
-// prefer snapshot-utils.ts / rebuild-utils.ts domain entrypoints.
-export * from './utils';
+// Only the helpers that other rrweb packages use.
+export {
+  Mirror,
+  createMirror,
+  isShadowRoot,
+  isNativeShadowDom,
+  maskInputValue,
+  getInputType,
+  toLowerCase,
+  stringifyRule,
+} from './utils';
 
 export {
   snapshot,
