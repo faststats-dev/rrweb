@@ -6,7 +6,7 @@
  * This test verifies that DOM mutations are still captured as IncrementalSnapshot
  * events (source: MutationData) in WebKit under these conditions.
  *
- * Run with:  yarn test:webkit  (in packages/rrweb)
+ * Run with:  bun run test:webkit  (in packages/rrweb)
  *
  * Requires the playwright WebKit browser to be installed:
  *   npx playwright install webkit

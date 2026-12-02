@@ -29,7 +29,7 @@
     "dev": "vite build --watch",
     "test": "vitest run",
     "test:watch": "vitest watch",
-    "build": "yarn turbo run prepublish",
+    "build": "turbo run prepublish",
     "check-types": "tsc -noEmit",
     "prepublish": "tsc -noEmit && vite build"
   },
@@ -55,8 +55,7 @@
     "rrweb": "^2.4.2",
     "typescript": "^6.0.3",
     "vite": "^8.4.6",
-    "vite-plugin-dts": "^3.9.1",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "rrweb": "^2.1.1"

@@ -13,7 +13,7 @@
   ],
   "scripts": {
     "dev": "vite build --watch",
-    "build": "yarn turbo run prepublish",
+    "build": "turbo run prepublish",
     "check-types": "tsc -noEmit",
     "prepublish": "tsc -noEmit && vite build"
   },
@@ -51,7 +51,6 @@
     "package.json"
   ],
   "devDependencies": {
-    "vite": "^8.4.6",
-    "vite-plugin-dts": "^3.9.1"
+    "vite": "^8.4.6"
   }
 }
