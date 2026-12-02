@@ -6,7 +6,7 @@ import {
   EventType,
   NodeType,
   IncrementalSource,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import type {
   eventWithTime,
   eventWithoutTime,
@@ -14,7 +14,7 @@ import type {
   mutationCallBack,
   listenerHandler,
   IWindow,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import type { StylesheetManager } from './stylesheet-manager';
 import { on } from '../utils';
 

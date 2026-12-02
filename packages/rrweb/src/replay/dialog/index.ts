@@ -1,5 +1,5 @@
-import type { attributeMutation } from '@faststats-internal/types';
-import { RRNode } from '@faststats-internal/rrdom';
+import type { attributeMutation } from '@faststats-internal/rrweb-types';
+import { RRNode } from '@faststats-internal/rrweb-dom';
 
 /**
  * Checks if the dialog is a top level dialog and applies the dialog to the top level

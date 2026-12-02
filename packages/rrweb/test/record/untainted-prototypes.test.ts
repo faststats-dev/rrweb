@@ -12,7 +12,7 @@ import * as path from 'path';
 import * as url from 'url';
 import { chromium, webkit, Browser, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import type * as rrwebUtils from '@faststats-internal/utils';
+import type * as rrwebUtils from '@faststats-internal/rrweb-utils';
 
 type UtilsWindow = Window & { rrwebUtils: typeof rrwebUtils };
 
@@ -29,7 +29,7 @@ describe('untainted prototypes', () => {
   beforeAll(async () => {
     browser = await browserType.launch();
     utilsCode = fs.readFileSync(
-      path.resolve(__dirname, '../../../utils/dist/utils.umd.cjs'),
+      path.resolve(__dirname, '../../../utils/dist/rrweb-utils.umd.cjs'),
       'utf-8',
     );
     rrwebCode = fs.readFileSync(

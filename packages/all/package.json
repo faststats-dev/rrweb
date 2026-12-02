@@ -1,5 +1,5 @@
 {
-  "name": "@faststats-internal/all",
+  "name": "@faststats-internal/rrweb-all",
   "version": "2.3.1",
   "publishConfig": {
     "access": "public"
@@ -33,21 +33,21 @@
   "sideEffects": [
     "*.css"
   ],
-  "main": "./dist/all.cjs",
-  "module": "./dist/all.js",
-  "unpkg": "./dist/all.umd.cjs",
-  "jsdelivr": "./umd/all.js",
+  "main": "./dist/rrweb-all.cjs",
+  "module": "./dist/rrweb-all.js",
+  "unpkg": "./dist/rrweb-all.umd.cjs",
+  "jsdelivr": "./umd/rrweb-all.js",
   "style": "./dist/style.css",
   "typings": "dist/index.d.ts",
   "exports": {
     ".": {
       "import": {
         "types": "./dist/index.d.ts",
-        "default": "./dist/all.js"
+        "default": "./dist/rrweb-all.js"
       },
       "require": {
         "types": "./dist/index.d.cts",
-        "default": "./dist/all.cjs"
+        "default": "./dist/rrweb-all.cjs"
       }
     },
     "./dist/style.css": "./dist/style.css"
@@ -65,8 +65,8 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "@faststats-internal/types": "^2.3.1",
-    "@faststats-internal/packer": "^2.3.1",
+    "@faststats-internal/rrweb-types": "^2.3.1",
+    "@faststats-internal/rrweb-packer": "^2.3.1",
     "@faststats-internal/rrweb": "^2.3.1"
   }
 }

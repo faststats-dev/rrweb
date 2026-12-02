@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { playerMetaData } from '@faststats-internal/types';
-  import type { Replayer, SpeedMachineState } from '@faststats-internal/replay';
+  import type { playerMetaData } from '@faststats-internal/rrweb-types';
+  import type { Replayer, SpeedMachineState } from '@faststats-internal/rrweb-replay';
   import { onMount, onDestroy, untrack } from 'svelte';
   import { formatTime } from './utils';
   import Switch from './components/Switch.svelte';

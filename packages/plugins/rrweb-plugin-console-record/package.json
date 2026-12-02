@@ -61,6 +61,6 @@
   },
   "peerDependencies": {
     "@faststats-internal/rrweb": "^2.1.1",
-    "@faststats-internal/utils": "^2.1.1"
+    "@faststats-internal/rrweb-utils": "^2.1.1"
   }
 }

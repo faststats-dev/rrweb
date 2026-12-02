@@ -22,7 +22,7 @@ import {
   EventType,
   IncrementalSource,
   eventWithTime,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import { getServerURL, startServer, waitForRAF } from '../utils';
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));

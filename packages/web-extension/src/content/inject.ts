@@ -1,6 +1,6 @@
 import { record } from '@faststats-internal/rrweb';
 import type { recordOptions } from '@faststats-internal/rrweb';
-import type { eventWithTime } from '@faststats-internal/types';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
 import { MessageName, type RecordStartedMessage } from '~/types';
 import { isInCrossOriginIFrame } from '~/utils';
 

@@ -1,6 +1,6 @@
 import type { SequentialIdOptions } from '@faststats-internal/rrweb-plugin-sequential-id-record';
 import type { ReplayPlugin } from '@faststats-internal/rrweb';
-import type { eventWithTime } from '@faststats-internal/types';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
 
 type Options = SequentialIdOptions & {
   warnOnMissingId: boolean;

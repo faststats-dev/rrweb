@@ -25,27 +25,27 @@
       "path": "../packages/rrweb-snapshot",
     },
     {
-      "name": "@faststats-internal/all",
+      "name": "@faststats-internal/rrweb-all",
       "path": "../packages/all",
     },
     {
-      "name": "@faststats-internal/record",
+      "name": "@faststats-internal/rrweb-record",
       "path": "../packages/record",
     },
     {
-      "name": "@faststats-internal/replay",
+      "name": "@faststats-internal/rrweb-replay",
       "path": "../packages/replay",
     },
     {
-      "name": "@faststats-internal/types",
+      "name": "@faststats-internal/rrweb-types",
       "path": "../packages/types",
     },
     {
-      "name": "@faststats-internal/utils",
+      "name": "@faststats-internal/rrweb-utils",
       "path": "../packages/utils",
     },
     {
-      "name": "@faststats-internal/packer",
+      "name": "@faststats-internal/rrweb-packer",
       "path": "../packages/packer",
     },
     {

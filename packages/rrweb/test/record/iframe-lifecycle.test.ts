@@ -8,7 +8,7 @@ import {
   IncrementalSource,
   type eventWithTime,
   type listenerHandler,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import { launchBrowser, waitForRAF } from '../utils';
 
 interface ISuite {

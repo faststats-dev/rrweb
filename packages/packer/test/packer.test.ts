@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { pack, unpack } from '../src';
-import { type eventWithTime, EventType } from '@faststats-internal/types';
+import { type eventWithTime, EventType } from '@faststats-internal/rrweb-types';
 import { MARK } from '../src/base';
 import { makeFixtureEvents } from './fixtures/events';
 import packedWithFflate049 from './fixtures/packed-fflate-0.4.9.json';

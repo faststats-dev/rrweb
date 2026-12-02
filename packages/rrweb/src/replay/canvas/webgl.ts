@@ -2,7 +2,7 @@ import type { Replayer } from '../';
 import {
   CanvasContext,
   type canvasMutationCommand,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import { deserializeArg, variableListFor } from './deserialize-args';
 
 function getContext(

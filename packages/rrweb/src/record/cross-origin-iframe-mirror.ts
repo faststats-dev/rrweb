@@ -1,4 +1,4 @@
-import type { ICrossOriginIframeMirror } from '@faststats-internal/types';
+import type { ICrossOriginIframeMirror } from '@faststats-internal/rrweb-types';
 export default class CrossOriginIframeMirror implements ICrossOriginIframeMirror {
   private iframeIdToRemoteIdMap: WeakMap<
     HTMLIFrameElement,

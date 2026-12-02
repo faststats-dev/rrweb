@@ -12,7 +12,7 @@ import {
   it,
   expect,
 } from 'vitest';
-import type { eventWithTime } from '@faststats-internal/types';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
 import { launchBrowser, waitForFrame, waitForRAF } from '../utils';
 
 type TestWindow = Window & {

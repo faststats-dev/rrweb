@@ -17,7 +17,7 @@ import type {
   attributeCursor,
   removedNodeMutation,
   addedNodeMutation,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import {
   isBlocked,
   isAncestorRemoved,
@@ -28,7 +28,7 @@ import {
   getShadowHost,
   closestElementOfNode,
 } from '../utils';
-import * as dom from '@faststats-internal/utils';
+import * as dom from '@faststats-internal/rrweb-utils';
 
 const moveKey = (id: number, parentId: number) => `${id}@${parentId}`;
 

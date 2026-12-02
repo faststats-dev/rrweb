@@ -1,11 +1,11 @@
 ---
-"@faststats-internal/types": patch
-"@faststats-internal/utils": patch
+"@faststats-internal/rrweb-types": patch
+"@faststats-internal/rrweb-utils": patch
 "@faststats-internal/rrweb-snapshot": patch
-"@faststats-internal/rrdom-nodejs": patch
+"@faststats-internal/rrweb-dom-nodejs": patch
 "@faststats-internal/rrweb": patch
 "@faststats-internal/rrweb-player": patch
-"@faststats-internal/packer": patch
+"@faststats-internal/rrweb-packer": patch
 "@faststats-internal/rrweb-plugin-canvas-webrtc-record": patch
 "@faststats-internal/rrweb-plugin-canvas-webrtc-replay": patch
 "@faststats-internal/rrweb-plugin-console-record": patch

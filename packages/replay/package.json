@@ -1,5 +1,5 @@
 {
-  "name": "@faststats-internal/replay",
+  "name": "@faststats-internal/rrweb-replay",
   "version": "2.3.1",
   "publishConfig": {
     "access": "public"
@@ -33,21 +33,21 @@
   "sideEffects": [
     "*.css"
   ],
-  "main": "./dist/replay.cjs",
-  "module": "./dist/replay.js",
-  "unpkg": "./dist/replay.umd.cjs",
-  "jsdelivr": "./umd/replay.js",
+  "main": "./dist/rrweb-replay.cjs",
+  "module": "./dist/rrweb-replay.js",
+  "unpkg": "./dist/rrweb-replay.umd.cjs",
+  "jsdelivr": "./umd/rrweb-replay.js",
   "style": "./dist/style.css",
   "typings": "dist/index.d.ts",
   "exports": {
     ".": {
       "import": {
         "types": "./dist/index.d.ts",
-        "default": "./dist/replay.js"
+        "default": "./dist/rrweb-replay.js"
       },
       "require": {
         "types": "./dist/index.d.cts",
-        "default": "./dist/replay.cjs"
+        "default": "./dist/rrweb-replay.cjs"
       }
     },
     "./dist/style.css": "./dist/style.css"
@@ -63,7 +63,7 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "@faststats-internal/types": "^2.3.1",
+    "@faststats-internal/rrweb-types": "^2.3.1",
     "@faststats-internal/rrweb": "^2.3.1"
   }
 }

@@ -7,7 +7,7 @@ import {
   listenerHandler,
   eventWithTime,
   EventType,
-} from '@faststats-internal/types';
+} from '@faststats-internal/rrweb-types';
 import { launchBrowser, waitForTimeout } from '../utils';
 import {
   callbackWrapper,

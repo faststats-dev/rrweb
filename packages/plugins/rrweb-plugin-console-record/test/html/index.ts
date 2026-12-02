@@ -1,4 +1,4 @@
-import type { eventWithTime } from '@faststats-internal/types';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
 import { record } from '@faststats-internal/rrweb';
 import { getRecordConsolePlugin } from '../../src/index';
 
