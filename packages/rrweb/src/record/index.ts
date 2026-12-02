@@ -42,12 +42,12 @@ import * as dom from '@faststats-internal/utils';
 
 let wrappedEmit!: (e: eventWithoutTime, isCheckout?: boolean) => void;
 
-let takeFullSnapshot!: (isCheckout?: boolean) => void;
+let takeFullSnapshotImpl!: (isCheckout?: boolean) => void;
 let canvasManager!: CanvasManager;
 let recording = false;
 
-const mirror = createMirror();
-function record<T = eventWithTime>(
+const mirror = /* @__PURE__ */ createMirror();
+function recordImpl<T = eventWithTime>(
   options: recordOptions<T> = {},
 ): listenerHandler | undefined {
   const {
@@ -212,7 +212,7 @@ function record<T = eventWithTime>(
         checkoutEveryNms &&
         e.timestamp - lastFullSnapshotEvent.timestamp > checkoutEveryNms;
       if (exceedCount || exceedTime) {
-        takeFullSnapshot(true);
+        takeFullSnapshotImpl(true);
       }
     }
   };
@@ -316,7 +316,7 @@ function record<T = eventWithTime>(
     mirror,
   });
 
-  takeFullSnapshot = (isCheckout = false) => {
+  takeFullSnapshotImpl = (isCheckout = false) => {
     if (!recordDOM) {
       return;
     }
@@ -557,7 +557,7 @@ function record<T = eventWithTime>(
     });
 
     const init = () => {
-      takeFullSnapshot();
+      takeFullSnapshotImpl();
       handlers.push(observe(document));
       recording = true;
     };
@@ -620,7 +620,7 @@ function record<T = eventWithTime>(
   }
 }
 
-record.addCustomEvent = <T>(tag: string, payload: T) => {
+export function addCustomEvent<T>(tag: string, payload: T) {
   if (!recording) {
     throw new Error('please add custom event after start recording');
   }
@@ -631,27 +631,37 @@ record.addCustomEvent = <T>(tag: string, payload: T) => {
       payload,
     },
   });
-};
+}
 
-record.addAnnotation = (annotation: annotationData) => {
+export function addAnnotation(annotation: annotationData) {
   if (!recording) {
     throw new Error('please add annotation after recording started');
   }
   wrappedEmit({ type: EventType.Annotation, data: annotation });
-};
+}
 
-record.freezePage = () => {
+export function freezePage() {
   canvasManager.freeze();
   mutationBuffers.forEach((buf) => buf.freeze());
-};
+}
 
-record.takeFullSnapshot = (isCheckout?: boolean) => {
+export function takeFullSnapshot(isCheckout?: boolean) {
   if (!recording) {
     throw new Error('please take full snapshot after start recording');
   }
-  takeFullSnapshot(isCheckout);
-};
+  takeFullSnapshotImpl(isCheckout);
+}
 
-record.mirror = mirror;
+/**
+ * The helpers are attached with a pure call instead of property assignments,
+ * so bundlers can drop all of the record code when only replay is imported.
+ */
+const record = /* @__PURE__ */ Object.assign(recordImpl, {
+  addCustomEvent,
+  addAnnotation,
+  freezePage,
+  takeFullSnapshot,
+  mirror,
+});
 
 export default record;
