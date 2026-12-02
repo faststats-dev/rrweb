@@ -17,13 +17,13 @@
     "check-types": "tsc -noEmit",
     "prepublish": "npm run build"
   },
-  "homepage": "https://github.com/rrweb-io/rrweb/tree/main/packages/@rrweb/utils#readme",
+  "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/utils#readme",
   "bugs": {
-    "url": "https://github.com/rrweb-io/rrweb/issues"
+    "url": "https://github.com/faststats-dev/rrweb/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rrweb-io/rrweb.git",
+    "url": "git+https://github.com/faststats-dev/rrweb.git",
     "directory": "packages/utils"
   },
   "license": "MIT",

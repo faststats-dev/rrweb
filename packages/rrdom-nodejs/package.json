@@ -18,7 +18,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rrweb-io/rrweb.git",
+    "url": "git+https://github.com/faststats-dev/rrweb.git",
     "directory": "packages/rrdom-nodejs"
   },
   "license": "MIT",
