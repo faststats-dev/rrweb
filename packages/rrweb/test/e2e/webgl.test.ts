@@ -1,15 +1,16 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import {
-  startServer,
-  launchPuppeteer,
-  getServerURL,
-  replaceLast,
-  waitForRAF,
-  generateRecordSnippet,
-  ISuite,
-  hideMouseAnimation,
+  evaluateScript,
   fakeGoto,
+  generateRecordSnippet,
+  getServerURL,
+  hideMouseAnimation,
+  ISuite,
+  launchBrowser,
+  replaceLast,
+  startServer,
+  waitForRAF,
   waitForTimeout,
 } from '../utils';
 import type { recordOptions } from '../../src/types';
@@ -27,7 +28,7 @@ describe('e2e webgl', () => {
   beforeAll(async () => {
     server = await startServer();
     serverURL = getServerURL(server);
-    browser = await launchPuppeteer();
+    browser = await launchBrowser();
 
     const bundlePath = path.resolve(__dirname, '../../dist/rrweb.umd.cjs');
     code = fs.readFileSync(bundlePath, 'utf8');
@@ -71,7 +72,8 @@ describe('e2e webgl', () => {
 
     await waitForRAF(page);
 
-    const snapshots: eventWithTime[] = (await page.evaluate(
+    const snapshots: eventWithTime[] = (await evaluateScript(
+      page,
       'window.snapshots',
     )) as eventWithTime[];
 
@@ -81,14 +83,17 @@ describe('e2e webgl', () => {
     await page.evaluate(code);
 
     await hideMouseAnimation(page);
-    await page.evaluate(`let events = ${JSON.stringify(snapshots)}`);
-    await page.evaluate(`
+    await evaluateScript(page, `let events = ${JSON.stringify(snapshots)}`);
+    await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events, {
         UNSAFE_replayCanvas: true,
       });
       replayer.play(500);
-    `);
+    `,
+    );
     await waitForRAF(page);
 
     const frameImage = Buffer.from(await page!.screenshot());
@@ -106,7 +111,8 @@ describe('e2e webgl', () => {
 
     await waitForRAF(page);
     await waitForTimeout(100);
-    const snapshots: eventWithTime[] = (await page.evaluate(
+    const snapshots: eventWithTime[] = (await evaluateScript(
+      page,
       'window.snapshots',
     )) as eventWithTime[];
 
@@ -116,16 +122,19 @@ describe('e2e webgl', () => {
     await page.evaluate(code);
 
     await hideMouseAnimation(page);
-    await page.evaluate(`let events = ${JSON.stringify(snapshots)}`);
-    await page.evaluate(`
+    await evaluateScript(page, `let events = ${JSON.stringify(snapshots)}`);
+    await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       const replayer = new Replayer(events, {
         UNSAFE_replayCanvas: true,
       });
-    `);
+    `,
+    );
     // wait for iframe to get added and `preloadAllImages` to ge called
-    await page.waitForSelector('iframe');
-    await page.evaluate(`replayer.play(500);`);
+    await page.waitForSelector('iframe', { state: 'attached' });
+    await evaluateScript(page, `replayer.play(500);`);
     await waitForRAF(page);
 
     const frameImage = Buffer.from(await page!.screenshot());

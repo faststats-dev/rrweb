@@ -1,28 +1,37 @@
 import * as fs from 'fs';
 import * as http from 'http';
 import * as path from 'path';
-import * as puppeteer from 'puppeteer';
+import { chromium, type BrowserContext, type LaunchOptions } from 'playwright';
 import * as url from 'url';
 
-export async function launchPuppeteer(
-  options?: Parameters<(typeof puppeteer)['launch']>[0],
-) {
-  const args = [
-    '--no-sandbox',
-    '--disable-setuid-sandbox',
-    '--disable-features=LocalNetworkAccessChecks',
-    ...(options?.args ?? []),
-  ];
-
-  return await puppeteer.launch({
-    headless: process.env.PUPPETEER_HEADLESS ? true : false,
-    defaultViewport: {
-      width: 1920,
-      height: 1080,
-    },
+/**
+ * Launches Chromium and returns a browser context with a 1920x1080 viewport.
+ * Its pages share one session, and closing it closes the browser. Set
+ * `HEADED=1` to watch the tests run.
+ */
+export async function launchBrowser(options: LaunchOptions = {}) {
+  const browser = await chromium.launch({
+    // Chromium's new headless mode, the same browser as headed runs, rather
+    // than the separate headless shell.
+    channel: 'chromium',
+    headless: !process.env.HEADED,
     ...options,
-    args,
+    args: [
+      // Tests load pages from local servers into about:blank pages, which Chrome's
+      // Local Network Access checks would otherwise block.
+      '--disable-features=LocalNetworkAccessChecks',
+      ...(options.args ?? []),
+    ],
   });
+  const context = await browser.newContext({
+    viewport: { width: 1920, height: 1080 },
+  });
+  const closeContext = context.close.bind(context);
+  context.close = async (closeOptions) => {
+    await closeContext(closeOptions);
+    await browser.close();
+  };
+  return context;
 }
 
 interface IMimeType {
@@ -31,7 +40,7 @@ interface IMimeType {
 
 export interface ISuite {
   server: http.Server;
-  browser: puppeteer.Browser;
+  browser: BrowserContext;
 }
 
 export const startServer = (defaultPort = 3031) =>

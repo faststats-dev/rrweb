@@ -1,12 +1,12 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type * as puppeteer from 'puppeteer';
+import type { ElementHandle, Page } from 'playwright';
 import { vi } from 'vitest';
 import {
   assertSnapshot,
   startServer,
   getServerURL,
-  launchPuppeteer,
+  launchBrowser,
   waitForRAF,
   waitForIFrameLoad,
   replaceLast,
@@ -49,7 +49,7 @@ describe('record integration tests', function (this: ISuite) {
   beforeAll(async () => {
     server = await startServer();
     serverURL = getServerURL(server);
-    browser = await launchPuppeteer();
+    browser = await launchBrowser();
 
     const bundlePath = path.resolve(__dirname, '../dist/rrweb.umd.cjs');
     code = fs.readFileSync(bundlePath, 'utf8');
@@ -61,13 +61,13 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('can record clicks', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'link.html'));
     await page.click('span');
 
     // also tap on the span
-    const span = await page.waitForSelector('span');
+    const span = await page.waitForSelector('span', { state: 'attached' });
     const center = await page.evaluate((el) => {
       const { x, y, width, height } = el!.getBoundingClientRect();
       return {
@@ -75,7 +75,17 @@ describe('record integration tests', function (this: ISuite) {
         y: Math.round(y + height / 2),
       };
     }, span);
-    await page.touchscreen.tap(center.x, center.y);
+    // Tap the way a touch screen does, without emulating a touch device for
+    // the whole page (which Playwright's touchscreen needs).
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [center],
+    });
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
 
     await page.click('a');
 
@@ -86,7 +96,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('can record form interactions', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'form.html'));
 
@@ -94,7 +104,7 @@ describe('record integration tests', function (this: ISuite) {
     await page.click('input[type="radio"]');
     await page.click('input[type="checkbox"]');
     await page.type('textarea', 'textarea test');
-    await page.select('select', '1');
+    await page.selectOption('select', '1');
 
     const snapshots = (await page.evaluate(
       'window.snapshots',
@@ -103,7 +113,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('can record and replay textarea mutations correctly', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'empty.html'));
 
@@ -185,7 +195,7 @@ describe('record integration tests', function (this: ISuite) {
   it('can record and replay style mutations', async () => {
     // This test shows that the `isStyle` attribute on textContent is not needed in a mutation
     // TODO: we could get a lot more elaborate here with mixed textContent and insertRule mutations
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto(`${serverURL}/html`);
     await page.setContent(getHtml.call(this, 'style.html'));
 
@@ -303,14 +313,14 @@ describe('record integration tests', function (this: ISuite) {
         'background-color': 'rgb(0, 0, 0)',
         color: 'rgb(255, 215, 0)', // gold
       },
-      'a:hover,\na.\\:hover { outline: red solid 1px; }', // has run adaptCssForReplay
-      'a:hover,\na.\\:hover { outline: blue solid 1px; }', // has run adaptCssForReplay
+      'a:hover,\na.\\:hover { outline: 1px solid red; }', // has run adaptCssForReplay
+      'a:hover,\na.\\:hover { outline: 1px solid blue; }', // has run adaptCssForReplay
       'a:hover,\na.\\:hover { outline: cyan solid 1px; }', // has run adaptCssForReplay after text mutation
     ]);
   });
 
   it('can record childList mutations', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'mutation-observer.html'));
 
@@ -330,7 +340,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('can record character data muatations', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'mutation-observer.html'));
 
@@ -352,7 +362,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('can record attribute mutation', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'mutation-observer.html'));
 
@@ -372,7 +382,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('handles null attribute values', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'mutation-observer.html', {}));
 
@@ -400,10 +410,10 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('can record node mutations', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'select2.html'), {
-      waitUntil: 'networkidle0',
+      waitUntil: 'networkidle',
     });
 
     // toggle the select box
@@ -419,10 +429,10 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('can record style changes compactly and preserve css var() functions', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'blank.html'), {
-      waitUntil: 'networkidle0',
+      waitUntil: 'networkidle',
     });
 
     // goal here is to ensure var(--mystery) ends up in the mutations (CSSOM fails in this case)
@@ -469,7 +479,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('can freeze mutations', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'mutation-observer.html', { recordCanvas: true }),
@@ -505,7 +515,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should not record input events on ignored elements', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'ignore.html', {
@@ -521,7 +531,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should not record input values if maskAllInputs is enabled', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'form.html', { maskAllInputs: true }),
@@ -532,7 +542,7 @@ describe('record integration tests', function (this: ISuite) {
     await page.click('input[type="checkbox"]');
     await page.type('input[type="password"]', 'password');
     await page.type('textarea', 'textarea test');
-    await page.select('select', '1');
+    await page.selectOption('select', '1');
 
     const snapshots = (await page.evaluate(
       'window.snapshots',
@@ -541,7 +551,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('can use maskInputOptions to configure which type of inputs should be masked', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'form.html', {
@@ -558,7 +568,7 @@ describe('record integration tests', function (this: ISuite) {
     await page.click('input[type="checkbox"]');
     await page.type('textarea', 'textarea test');
     await page.type('input[type="password"]', 'password');
-    await page.select('select', '1');
+    await page.selectOption('select', '1');
 
     const snapshots = (await page.evaluate(
       'window.snapshots',
@@ -567,7 +577,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should mask password value attribute with maskInputOptions', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'password.html', {
@@ -591,7 +601,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should mask inputs via function call', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'form.html', {
@@ -612,7 +622,7 @@ describe('record integration tests', function (this: ISuite) {
     await page.click('input[type="checkbox"]');
     await page.type('input[type="password"]', 'password');
     await page.type('textarea', 'textarea test');
-    await page.select('select', '1');
+    await page.selectOption('select', '1');
 
     const snapshots = (await page.evaluate(
       'window.snapshots',
@@ -621,7 +631,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record input userTriggered values if userTriggeredOnInput is enabled', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'form.html', { userTriggeredOnInput: true }),
@@ -632,7 +642,7 @@ describe('record integration tests', function (this: ISuite) {
     await page.click('input[type="checkbox"]');
     await page.type('input[type="password"]', 'password');
     await page.type('textarea', 'textarea test');
-    await page.select('select', '1');
+    await page.selectOption('select', '1');
 
     const snapshots = (await page.evaluate(
       'window.snapshots',
@@ -641,7 +651,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should not record blocked elements and its child nodes', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'block.html'));
 
@@ -656,7 +666,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should not record blocked elements dynamically added', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'block.html'));
 
@@ -678,18 +688,18 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('mutations should work when blocked class is unblocked', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about: blank');
     await page.setContent(getHtml.call(this, 'blocked-unblocked.html'));
 
     const elements1 = (await page.$$(
-      '::-p-xpath(/html/body/div[1]/button)',
-    )) as puppeteer.ElementHandle<HTMLButtonElement>[];
+      'xpath=/html/body/div[1]/button',
+    )) as ElementHandle<HTMLButtonElement>[];
     await elements1[0].click();
 
     const elements2 = (await page.$$(
-      '::-p-xpath(/html/body/div[2]/button)',
-    )) as puppeteer.ElementHandle<HTMLButtonElement>[];
+      'xpath=/html/body/div[2]/button',
+    )) as ElementHandle<HTMLButtonElement>[];
     await elements2[0].click();
 
     const snapshots = (await page.evaluate(
@@ -699,7 +709,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record DOM node movement 1', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'move-node.html'));
 
@@ -719,7 +729,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record DOM node movement 2', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'move-node.html'));
 
@@ -736,7 +746,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record dynamic CSS changes', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'react-styled-components.html'));
     await page.click('.toggle');
@@ -747,7 +757,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record canvas mutations', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'canvas.html', {
@@ -772,7 +782,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should not record input values if dynamically added and maskAllInputs is true', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'empty.html', { maskAllInputs: true }),
@@ -835,7 +845,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record webgl canvas mutations', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'canvas-webgl.html', {
@@ -850,7 +860,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('can correctly serialize a shader and multiple webgl contexts', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'canvas-webgl-shader.html', {
@@ -865,7 +875,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('will serialize node before record', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'mutation-observer.html'));
 
@@ -886,7 +896,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('will defer missing next node mutation', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'shuffle.html'));
 
@@ -908,7 +918,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should nest record iframe', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto(`${serverURL}/html`);
     await page.setContent(getHtml.call(this, 'main.html'));
 
@@ -923,14 +933,14 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record images with blob url', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     page.on('console', (msg) => console.log(msg.text()));
     await page.goto(`${serverURL}/html`);
     void page.setContent(
       getHtml.call(this, 'image-blob-url.html', { inlineImages: true }),
     );
     await page.waitForResponse(`${serverURL}/html/assets/robot.png`);
-    await page.waitForSelector('img'); // wait for image to get added
+    await page.waitForSelector('img', { state: 'attached' }); // wait for image to get added
     await waitForRAF(page); // wait for image to be captured
 
     const snapshots = (await page.evaluate(
@@ -940,7 +950,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record images inside iframe with blob url', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     page.on('console', (msg) => console.log(msg.text()));
     await page.goto(`${serverURL}/html`);
     await page.setContent(
@@ -957,13 +967,13 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record images inside iframe with blob url after iframe was reloaded', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     page.on('console', (msg) => console.log(msg.text()));
     await page.goto(`${serverURL}/html`);
     await page.setContent(
       getHtml.call(this, 'frame2.html', { inlineImages: true }),
     );
-    await page.waitForSelector('iframe'); // wait for iframe to get added
+    await page.waitForSelector('iframe', { state: 'attached' }); // wait for iframe to get added
     await waitForRAF(page); // wait for iframe to load
     void page.evaluate(() => {
       const iframe = document.querySelector('iframe')!;
@@ -980,7 +990,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record shadow DOM', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'shadow-dom.html'));
 
@@ -1030,7 +1040,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record shadow DOM 2', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'blank.html'));
     await page.evaluate(() => {
@@ -1055,7 +1065,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record shadow DOM 3', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'blank.html'));
 
@@ -1076,7 +1086,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record moved shadow DOM', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     // page.on('console', (msg) => console.log(msg.text()));
 
@@ -1109,7 +1119,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record moved shadow DOM 2', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'blank.html'));
 
@@ -1147,11 +1157,11 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record nested iframes and shadow doms', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'frame2.html'));
 
-    await page.waitForSelector('iframe'); // wait for iframe to get added
+    await page.waitForSelector('iframe', { state: 'attached' }); // wait for iframe to get added
     await waitForRAF(page); // wait till browser loaded contents of frame
 
     await page.evaluate(() => {
@@ -1192,12 +1202,12 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record mutations in iframes accross pages', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto(`${serverURL}/html`);
     page.on('console', (msg) => console.log(msg.text()));
     await page.setContent(getHtml.call(this, 'frame2.html'));
 
-    await page.waitForSelector('iframe'); // wait for iframe to get added
+    await page.waitForSelector('iframe', { state: 'attached' }); // wait for iframe to get added
     await waitForRAF(page); // wait for iframe to load
 
     void page.evaluate((serverURL) => {
@@ -1223,7 +1233,7 @@ describe('record integration tests', function (this: ISuite) {
 
   // https://github.com/webcomponents/polyfills/tree/HEAD/packages/shadydom
   it('should record shadow doms polyfilled by shadydom', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       // insert shadydom script
@@ -1257,7 +1267,7 @@ describe('record integration tests', function (this: ISuite) {
 
   // https://github.com/salesforce/lwc/tree/HEAD/packages/%40lwc/synthetic-shadow
   it('should record shadow doms polyfilled by synthetic-shadow', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       // insert lwc's synthetic-shadow script
@@ -1298,7 +1308,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should mask texts', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'mask-text.html', {
@@ -1313,7 +1323,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should mask texts using maskTextFn', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'mask-text.html', {
@@ -1329,7 +1339,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should unmask texts using maskTextFn', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'mask-text.html', {
@@ -1349,7 +1359,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('can mask character data mutations', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'mutation-observer.html'));
 
@@ -1378,7 +1388,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('can mask character data mutations with regexp', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'mutation-observer.html', {
@@ -1411,7 +1421,7 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('should record after DOMContentLoaded event', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank');
     await page.setContent(
       getHtml.call(this, 'blank.html', {
@@ -1430,7 +1440,7 @@ describe('record integration tests', function (this: ISuite) {
    * so this test could be dropped if we add more robust mixing of `insertRule` into 'can record and replay style mutations'
    */
   it('should record style mutations and replay them correctly', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     const OldColor = 'rgb(255, 0, 0)'; // red color
     const NewColor = 'rgb(255, 255, 0)'; // yellow color
 
@@ -1452,17 +1462,16 @@ describe('record integration tests', function (this: ISuite) {
     );
     // Start rrweb recording
     await page.evaluate(
-      (code, recordSnippet) => {
+      ([code, recordSnippet]) => {
         const script = document.createElement('script');
         script.textContent = `${code}window.Date.now = () => new Date(Date.UTC(2018, 10, 15, 8)).valueOf();${recordSnippet}`;
         document.head.appendChild(script);
       },
-      code,
-      generateRecordSnippet({}),
+      [code, generateRecordSnippet({})],
     );
 
     await page.evaluate(
-      async (OldColor, NewColor) => {
+      async ([OldColor, NewColor]) => {
         // Create a new style element with the same content as the existing style element and apply it to the #two div element
         const incrementalStyle = document.createElement(
           'style',
@@ -1489,8 +1498,7 @@ describe('record integration tests', function (this: ISuite) {
           NewColor,
         );
       },
-      OldColor,
-      NewColor,
+      [OldColor, NewColor],
     );
     await waitForRAF(page);
 
@@ -1524,7 +1532,7 @@ describe('record integration tests', function (this: ISuite) {
   it('should record style mutations with multiple child nodes and replay them correctly', async () => {
     // ensure that presence of multiple text nodes doesn't interfere with programmatic insertRule operations
 
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     const Color = 'rgb(255, 0, 0)'; // red color
 
     await page.setContent(
@@ -1547,13 +1555,12 @@ describe('record integration tests', function (this: ISuite) {
     );
     // Start rrweb recording
     await page.evaluate(
-      (code, recordSnippet) => {
+      ([code, recordSnippet]) => {
         const script = document.createElement('script');
         script.textContent = `${code};${recordSnippet}`;
         document.head.appendChild(script);
       },
-      code,
-      generateRecordSnippet({}),
+      [code, generateRecordSnippet({})],
     );
 
     await page.evaluate((Color) => {

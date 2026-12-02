@@ -4,7 +4,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { EventEmitter } from 'node:events';
 import inquirer from 'inquirer';
-import puppeteer from 'puppeteer';
+import { chromium } from 'playwright';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -31,7 +31,7 @@ void (async () => {
         void (() => {
           function loadScript(code) {
             const s = document.createElement('script');
-            
+
             s.type = 'text/javascript';
             s.innerHTML = code;
             if (document.head) {
@@ -65,19 +65,29 @@ void (async () => {
   await start('https://react-redux.realworld.io');
 
   const fakeGoto = async (page, url) => {
-    const intercept = async (request) => {
-      await request.respond({
+    const respond = (route) =>
+      route.fulfill({
         status: 200,
         contentType: 'text/html',
         body: ' ', // non-empty string or page will load indefinitely
       });
-    };
-    await page.setRequestInterception(true);
-    page.on('request', intercept);
+    await page.route('**/*', respond);
     await page.goto(url);
-    await page.setRequestInterception(false);
-    page.off('request', intercept);
+    await page.unroute('**/*', respond);
   };
+
+  async function openPage(contextOptions) {
+    const browser = await chromium.launch({
+      channel: 'chromium',
+      headless: false,
+      args: ['--start-maximized'],
+    });
+    const context = await browser.newContext({
+      viewport: { width: 1600, height: 900 },
+      ...contextOptions,
+    });
+    return { browser, page: await context.newPage() };
+  }
 
   async function start(defaultURL) {
     events = [];
@@ -143,19 +153,7 @@ void (async () => {
   }
 
   async function record(url) {
-    const browser = await puppeteer.launch({
-      headless: false,
-      defaultViewport: {
-        width: 1600,
-        height: 900,
-      },
-      args: [
-        '--start-maximized',
-        '--ignore-certificate-errors',
-        '--no-sandbox',
-      ],
-    });
-    const page = await browser.newPage();
+    const { browser, page } = await openPage({ ignoreHTTPSErrors: true });
 
     await page.exposeFunction('_replLog', (event) => {
       events.push(event);
@@ -171,8 +169,6 @@ void (async () => {
     });
 
     emitter.once('done', async (shouldReplay) => {
-      const pages = await browser.pages();
-      await Promise.all(pages.map((page) => page.close()));
       await browser.close();
       if (shouldReplay) {
         await replay(url, shouldReplay === 'replayWithFakeURL');
@@ -181,15 +177,7 @@ void (async () => {
   }
 
   async function replay(url, useSpoofedUrl) {
-    const browser = await puppeteer.launch({
-      headless: false,
-      defaultViewport: {
-        width: 1600,
-        height: 900,
-      },
-      args: ['--start-maximized', '--no-sandbox'],
-    });
-    const page = await browser.newPage();
+    const { page } = await openPage();
     if (useSpoofedUrl) {
       await fakeGoto(page, url);
     } else {

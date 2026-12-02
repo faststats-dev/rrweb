@@ -10,33 +10,51 @@ import {
   pluginEvent,
 } from '@faststats-internal/types';
 import type { recordOptions } from '../src/types';
-import * as puppeteer from 'puppeteer';
+import {
+  chromium,
+  type BrowserContext,
+  type CDPSession,
+  type Frame,
+  type LaunchOptions,
+  type Page,
+  type Route,
+} from 'playwright';
 import { format } from 'oxfmt';
 import * as path from 'path';
 import * as http from 'http';
 import * as url from 'url';
 import * as fs from 'fs';
 
-export async function launchPuppeteer(
-  options?: Parameters<(typeof puppeteer)['launch']>[0],
-) {
-  return await puppeteer.launch({
-    headless: process.env.PUPPETEER_HEADLESS ? true : false,
-    defaultViewport: {
-      width: 1920,
-      height: 1080,
-    },
+/**
+ * Launches Chromium and returns a browser context with a 1920x1080 viewport.
+ * Its pages share one session, and closing it closes the browser. Set
+ * `HEADED=1` to watch the tests run.
+ */
+export async function launchBrowser(options: LaunchOptions = {}) {
+  const browser = await chromium.launch({
+    // Chromium's new headless mode, the same browser as headed runs, rather
+    // than the separate headless shell.
+    channel: 'chromium',
+    headless: !process.env.HEADED,
+    ...options,
     args: [
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
       // Tests load pages from local servers into about:blank pages, which Chrome's
       // Local Network Access checks would otherwise block.
       '--disable-features=LocalNetworkAccessChecks',
       // Render in light mode whatever the OS theme, so screenshots match.
       '--blink-settings=preferredColorScheme=1',
+      ...(options.args ?? []),
     ],
-    ...options,
   });
+  const context = await browser.newContext({
+    viewport: { width: 1920, height: 1080 },
+  });
+  const closeContext = context.close.bind(context);
+  context.close = async (closeOptions) => {
+    await closeContext(closeOptions);
+    await browser.close();
+  };
+  return context;
 }
 
 interface IMimeType {
@@ -47,8 +65,8 @@ export interface ISuite {
   server: http.Server;
   serverURL: string;
   code: string;
-  browser: puppeteer.Browser;
-  page: puppeteer.Page;
+  browser: BrowserContext;
+  page: Page;
   events: eventWithTime[];
 }
 
@@ -108,7 +126,7 @@ export function getServerURL(server: http.Server): string {
 }
 
 /**
- * Puppeteer may cast random mouse move which make our tests flaky.
+ * The browser may cast random mouse move which make our tests flaky.
  * So we only do snapshot test with filtered events.
  * Also remove timestamp from event.
  * @param snapshots incrementalSnapshotEvent[]
@@ -227,22 +245,14 @@ export function stringifySnapshots(snapshots: eventWithTime[]): string {
           ).data.payload;
 
           if (pluginPayload?.trace.length) {
-            // puppeteer source URLs look like `pptr:<fnName>;<encoded call site>`,
-            // where fnName is empty for Frame.evaluate
-            pluginPayload.trace = pluginPayload.trace.map((trace) => {
-              return trace.replace(
-                /^pptr:[^;]*;.*?:(\d+:\d+)/,
-                '__puppeteer_evaluation_script__:$1',
-              );
-            });
+            pluginPayload.trace = pluginPayload.trace.filter(
+              (frame) => !PLAYWRIGHT_FRAME.test(frame),
+            );
           }
           if (pluginPayload?.payload.length) {
-            pluginPayload.payload = pluginPayload.payload.map((payload) => {
-              return payload.replace(
-                /pptr:[^;\s]*;.*?:(\d+:\d+)/g,
-                '__puppeteer_evaluation_script__:$1',
-              );
-            });
+            pluginPayload.payload = pluginPayload.payload.map(
+              stripPlaywrightFrames,
+            );
           }
         }
         delete (s as Optional<eventWithTime, 'timestamp'>).timestamp;
@@ -256,6 +266,19 @@ export function stringifySnapshots(snapshots: eventWithTime[]): string {
     /http:\/\/localhost:\d+/g,
     'http://localhost:3030',
   );
+}
+
+/**
+ * Playwright runs injected code from its own utility script. Drop those stack
+ * frames, which change with the Playwright version, from recorded traces.
+ */
+const PLAYWRIGHT_FRAME = /UtilityScript|addScriptContent/;
+function stripPlaywrightFrames(text: string): string {
+  // Stacks inside payloads are JSON strings, with escaped line breaks.
+  return text
+    .split('\\n')
+    .filter((line) => !PLAYWRIGHT_FRAME.test(line))
+    .join('\\n');
 }
 
 function stripBlobURLsFromAttributes(node: {
@@ -311,7 +334,7 @@ async function stringifyDomSnapshot(mhtml: string): Promise<string> {
 }
 
 export async function assertSnapshot(
-  snapshotsOrPage: eventWithTime[] | puppeteer.Page,
+  snapshotsOrPage: eventWithTime[] | Page,
   useOwnFile: boolean | string = false,
 ) {
   let snapshots: eventWithTime[];
@@ -355,8 +378,8 @@ export function replaceLast(str: string, find: string, replace: string) {
   return str.substring(0, index) + replace + str.substring(index + find.length);
 }
 
-export async function assertDomSnapshot(page: puppeteer.Page) {
-  const cdp = await page.createCDPSession();
+export async function assertDomSnapshot(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
   const { data } = await cdp.send('Page.captureSnapshot', {
     format: 'mhtml',
   });
@@ -780,10 +803,56 @@ interface PageOrFrameWithEvaluate {
 
 /**
  * Waits in Node for the given number of milliseconds.
- * Replaces `page.waitForTimeout`, which puppeteer removed in v22.
  */
 export function waitForTimeout(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+const cdpSessions = new WeakMap<Page, Promise<CDPSession>>();
+const UNSERIALIZABLE_RESULT =
+  /Object reference chain is too long|Object couldn't be returned by value/;
+
+/**
+ * Runs `code` in the page as a classic script, like a `<script>` tag, and
+ * returns the value of its last expression (awaited if it is a promise), or
+ * `undefined` if that value cannot be serialized.
+ * Unlike `page.evaluate`, which runs code inside a function, the script's
+ * top-level `let`, `const` and `class` declarations stay defined for the
+ * scripts run after it.
+ */
+export async function evaluateScript<T = unknown>(
+  page: Page,
+  code: string,
+): Promise<T> {
+  let session = cdpSessions.get(page);
+  if (!session) {
+    session = page.context().newCDPSession(page);
+    cdpSessions.set(page, session);
+  }
+  let response;
+  try {
+    response = await (
+      await session
+    ).send('Runtime.evaluate', {
+      expression: code,
+      returnByValue: true,
+      awaitPromise: true,
+    });
+  } catch (error) {
+    // The script ran, but its result (a DOM node, a Replayer…) cannot be
+    // serialized. Callers only use serializable results.
+    if (UNSERIALIZABLE_RESULT.test((error as Error).message)) {
+      return undefined as T;
+    }
+    throw error;
+  }
+  const { result, exceptionDetails } = response;
+  if (exceptionDetails) {
+    throw new Error(
+      exceptionDetails.exception?.description ?? exceptionDetails.text,
+    );
+  }
+  return result.value as T;
 }
 
 export async function waitForRAF(pageOrFrame: PageOrFrameWithEvaluate) {
@@ -797,11 +866,11 @@ export async function waitForRAF(pageOrFrame: PageOrFrameWithEvaluate) {
 }
 
 export async function waitForIFrameLoad(
-  page: puppeteer.Frame | puppeteer.Page,
+  page: Frame | Page,
   iframeSelector: string,
   timeout = 10000,
-): Promise<puppeteer.Frame> {
-  const el = await page.waitForSelector(iframeSelector);
+): Promise<Frame> {
+  const el = await page.waitForSelector(iframeSelector, { state: 'attached' });
   if (!el)
     throw new Error('Waiting for iframe load has timed out - no element found');
 
@@ -864,7 +933,21 @@ export function generateRecordSnippet(options: recordOptions<eventWithTime>) {
   `;
 }
 
-export async function hideMouseAnimation(p: puppeteer.Page): Promise<void> {
+/**
+ * Resolves with the first frame of the page that matches, waiting for one to
+ * navigate if none does yet.
+ */
+export async function waitForFrame(
+  page: Page,
+  predicate: (frame: Frame) => boolean,
+): Promise<Frame> {
+  return (
+    page.frames().find(predicate) ??
+    (await page.waitForEvent('framenavigated', { predicate }))
+  );
+}
+
+export async function hideMouseAnimation(p: Page): Promise<void> {
   await p.addStyleTag({
     content: `.replayer-mouse-tail{display: none !important;}
                 html, body { margin: 0; padding: 0; }
@@ -872,17 +955,15 @@ export async function hideMouseAnimation(p: puppeteer.Page): Promise<void> {
   });
 }
 
-export const fakeGoto = async (p: puppeteer.Page, url: string) => {
-  const intercept = async (request: puppeteer.HTTPRequest) => {
-    await request.respond({
+/** Navigates to `url` without loading it, serving an empty page instead. */
+export const fakeGoto = async (p: Page, url: string) => {
+  const respond = (route: Route) =>
+    route.fulfill({
       status: 200,
       contentType: 'text/html',
       body: ' ', // non-empty string or page will load indefinitely
     });
-  };
-  await p.setRequestInterception(true);
-  p.on('request', intercept);
+  await p.route('**/*', respond);
   await p.goto(url);
-  p.off('request', intercept);
-  await p.setRequestInterception(false);
+  await p.unroute('**/*', respond);
 };

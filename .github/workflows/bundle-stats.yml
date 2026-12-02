@@ -45,11 +45,11 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile
         env:
-          PUPPETEER_SKIP_DOWNLOAD: true
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: true
       - name: Build bundle stats
         run: NODE_OPTIONS='--max-old-space-size=4096' bun run build:all
         env:
-          PUPPETEER_SKIP_DOWNLOAD: true
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: true
           RELATIVE_CI_STATS: 'true'
       - name: Upload bundle stats
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

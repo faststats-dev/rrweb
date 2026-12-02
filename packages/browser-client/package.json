@@ -15,15 +15,15 @@
   "scripts": {
     "dev": "vite build --watch",
     "build": "turbo run prepublish",
-    "retest": "PUPPETEER_HEADLESS=true bun run retest:headful",
-    "retest:headful": "vitest run --exclude test/benchmark",
+    "retest": "vitest run --exclude test/benchmark",
+    "retest:headful": "HEADED=1 bun run retest",
     "build-and-test": "bun run build && bun run retest",
-    "test:headless": "PUPPETEER_HEADLESS=true bun run build-and-test",
-    "test:headful": "PUPPETEER_HEADLESS=false bun run build-and-test",
+    "test:headless": "bun run build-and-test",
+    "test:headful": "HEADED=1 bun run build-and-test",
     "test": "bun run test:headless",
-    "test:watch": "bun run build && PUPPETEER_HEADLESS=true vitest --exclude test/benchmark",
+    "test:watch": "bun run build && vitest --exclude test/benchmark",
     "test:update": "bun run test:headless --update",
-    "retest:update": "PUPPETEER_HEADLESS=true bun run retest --update",
+    "retest:update": "bun run retest --update",
     "check-types": "tsc -noEmit",
     "prepublish": "tsc -noEmit && vite build"
   },
@@ -61,7 +61,7 @@
     "package.json"
   ],
   "devDependencies": {
-    "puppeteer": "^26.0.0",
+    "playwright": "1.65.2",
     "typescript": "^6.0.3",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

@@ -31,7 +31,8 @@ clear and has sufficient instructions to be able to reproduce the issue.
 - Run recorder on a website: (in `/packages/rrweb`) `bun run repl`
 - Run a cobrowsing/mirroring session locally: (in `/packages/rrweb`) `bun run live-stream`
 - Build individual packages: `bun run build` or `bun run dev`
-- Test: `bun run test` or `bun run test:watch`
+- Install the test browser once: `bunx playwright install chromium`
+- Test: `bun run test` or `bun run test:watch` (set `HEADED=1` to watch the browser)
 - WebKit (Safari engine) tests: `bun run test:webkit` (in `/packages/rrweb-snapshot`)
 
 ### WebKit tests
@@ -68,7 +69,7 @@ docker run --rm -e BROWSER=webkit -w /work/packages/rrweb-snapshot \
   rrweb-webkit-test bunx vitest run --config vitest.config.webkit.ts
 ```
 
-The image is based on `mcr.microsoft.com/playwright:v1.61.1-jammy` which has all required system libraries pre-installed. The same image can be used to run webkit tests from any package in the monorepo by changing the `-w` working directory. Rebuild the image after updating the `playwright` package version or adding new test files.
+The image is based on `mcr.microsoft.com/playwright:v1.65.2-jammy` which has all required system libraries pre-installed. The same image can be used to run webkit tests from any package in the monorepo by changing the `-w` working directory. Rebuild the image after updating the `playwright` package version or adding new test files.
 
 - Lint (oxlint): `bun run lint`
 - Rewrite files with oxfmt: `bun run format` or `bun run format:head`

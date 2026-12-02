@@ -21,9 +21,8 @@ umd
 # turbo cache
 .turbo
 
-# needed to store puppeteer binaries
-.cache/*
-!.gitkeep
+# tool caches
+.cache/
 
 # emacs working files end in a tilde
 *~

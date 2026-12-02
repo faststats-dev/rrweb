@@ -9,30 +9,45 @@ import {
   event,
   pluginEvent,
 } from '@faststats-internal/types';
-import * as puppeteer from 'puppeteer';
+import {
+  chromium,
+  type Frame,
+  type LaunchOptions,
+  type Page,
+} from 'playwright';
 import * as path from 'path';
 import * as http from 'http';
 import * as url from 'url';
 import * as fs from 'fs';
 
-export async function launchPuppeteer(
-  options?: Parameters<(typeof puppeteer)['launch']>[0],
-) {
-  return await puppeteer.launch({
-    headless: process.env.PUPPETEER_HEADLESS ? true : false,
-    defaultViewport: {
-      width: 1920,
-      height: 1080,
-    },
+/**
+ * Launches Chromium and returns a browser context with a 1920x1080 viewport.
+ * Its pages share one session, and closing it closes the browser. Set
+ * `HEADED=1` to watch the tests run.
+ */
+export async function launchBrowser(options: LaunchOptions = {}) {
+  const browser = await chromium.launch({
+    // Chromium's new headless mode, the same browser as headed runs, rather
+    // than the separate headless shell.
+    channel: 'chromium',
+    headless: !process.env.HEADED,
+    ...options,
     args: [
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
       // Tests load pages from local servers into about:blank pages, which Chrome's
       // Local Network Access checks would otherwise block.
       '--disable-features=LocalNetworkAccessChecks',
+      ...(options.args ?? []),
     ],
-    ...options,
   });
+  const context = await browser.newContext({
+    viewport: { width: 1920, height: 1080 },
+  });
+  const closeContext = context.close.bind(context);
+  context.close = async (closeOptions) => {
+    await closeContext(closeOptions);
+    await browser.close();
+  };
+  return context;
 }
 
 interface IMimeType {
@@ -92,7 +107,7 @@ export function getServerURL(server: http.Server): string {
 }
 
 /**
- * Puppeteer may cast random mouse move which make our tests flaky.
+ * The browser may cast random mouse move which make our tests flaky.
  * So we only do snapshot test with filtered events.
  * Also remove timestamp from event.
  * @param snapshots incrementalSnapshotEvent[]
@@ -203,22 +218,14 @@ function stringifySnapshots(snapshots: eventWithTime[]): string {
           ).data.payload;
 
           if (pluginPayload?.trace.length) {
-            // puppeteer source URLs look like `pptr:<fnName>;<encoded call site>`,
-            // where fnName is empty for Frame.evaluate
-            pluginPayload.trace = pluginPayload.trace.map((trace) => {
-              return trace.replace(
-                /^pptr:[^;]*;.*?:(\d+:\d+)/,
-                '__puppeteer_evaluation_script__:$1',
-              );
-            });
+            pluginPayload.trace = pluginPayload.trace.filter(
+              (frame) => !PLAYWRIGHT_FRAME.test(frame),
+            );
           }
           if (pluginPayload?.payload.length) {
-            pluginPayload.payload = pluginPayload.payload.map((payload) => {
-              return payload.replace(
-                /pptr:[^;\s]*;.*?:(\d+:\d+)/g,
-                '__puppeteer_evaluation_script__:$1',
-              );
-            });
+            pluginPayload.payload = pluginPayload.payload.map(
+              stripPlaywrightFrames,
+            );
           }
         }
         delete (s as Optional<eventWithTime, 'timestamp'>).timestamp;
@@ -232,6 +239,19 @@ function stringifySnapshots(snapshots: eventWithTime[]): string {
     /http:\/\/localhost:\d+/g,
     'http://localhost:3030',
   );
+}
+
+/**
+ * Playwright runs injected code from its own utility script. Drop those stack
+ * frames, which change with the Playwright version, from recorded traces.
+ */
+const PLAYWRIGHT_FRAME = /UtilityScript|addScriptContent/;
+function stripPlaywrightFrames(text: string): string {
+  // Stacks inside payloads are JSON strings, with escaped line breaks.
+  return text
+    .split('\\n')
+    .filter((line) => !PLAYWRIGHT_FRAME.test(line))
+    .join('\\n');
 }
 
 function stripBlobURLsFromAttributes(node: {
@@ -251,9 +271,7 @@ function stripBlobURLsFromAttributes(node: {
   }
 }
 
-export async function assertSnapshot(
-  snapshotsOrPage: eventWithTime[] | puppeteer.Page,
-) {
+export async function assertSnapshot(snapshotsOrPage: eventWithTime[] | Page) {
   let snapshots: eventWithTime[];
   if (!Array.isArray(snapshotsOrPage)) {
     // make sure page has finished executing js
@@ -273,9 +291,7 @@ export async function assertSnapshot(
   expect(stringifySnapshots(snapshots)).toMatchSnapshot();
 }
 
-export async function waitForRAF(
-  pageOrFrame: puppeteer.Page | puppeteer.Frame,
-) {
+export async function waitForRAF(pageOrFrame: Page | Frame) {
   return await pageOrFrame.evaluate(() => {
     return new Promise((resolve) => {
       requestAnimationFrame(() => {
