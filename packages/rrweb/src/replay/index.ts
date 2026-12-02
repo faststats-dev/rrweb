@@ -213,9 +213,6 @@ export class Replayer {
     };
     this.config = Object.assign({}, defaultConfig, config);
 
-    this.handleResize = this.handleResize.bind(this);
-    this.getCastFn = this.getCastFn.bind(this);
-    this.applyEventsSynchronously = this.applyEventsSynchronously.bind(this);
     this.emitter.on(ReplayerEvents.Resize, this.handleResize as Handler);
 
     this.setupDom();
@@ -787,20 +784,12 @@ export class Replayer {
 
   private applyEventsSynchronously = (events: Array<eventWithTime>) => {
     for (const event of events) {
-      switch (event.type) {
-        case EventType.DomContentLoaded:
-        case EventType.Load:
-          continue;
-        case EventType.FullSnapshot:
-        case EventType.Meta:
-        case EventType.Plugin:
-        case EventType.IncrementalSnapshot:
-          break;
-        default:
-          break;
-      }
-      const castFn = this.getCastFn(event, true);
-      castFn();
+      if (
+        event.type === EventType.DomContentLoaded ||
+        event.type === EventType.Load
+      )
+        continue;
+      this.getCastFn(event, true)();
     }
   };
 
@@ -1002,9 +991,6 @@ export class Replayer {
         'html.rrweb-paused *, html.rrweb-paused *:before, html.rrweb-paused *:after { animation-play-state: paused !important; }',
       );
     }
-    if (!injectStylesRules.length) {
-      return;
-    }
     if (this.usingVirtualDom) {
       const styleEl = this.virtualDom.createElement('style');
       this.virtualDom.mirror.add(
@@ -1176,28 +1162,11 @@ export class Replayer {
         promises.push(
           this.deserializeAndPreloadCanvasEvents(event.data, event),
         );
-        const commands =
-          'commands' in event.data ? event.data.commands : [event.data];
-        commands.forEach((c) => {
-          this.preloadImages(c, event);
-        });
       }
     }
     return Promise.all(promises);
   }
 
-  private preloadImages(data: canvasMutationCommand, event: eventWithTime) {
-    if (
-      data.property === 'drawImage' &&
-      typeof data.args[0] === 'string' &&
-      !this.imageMap.has(event)
-    ) {
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      const imgd = ctx?.createImageData(canvas.width, canvas.height);
-      ctx?.putImageData(imgd!, 0, 0);
-    }
-  }
   private async deserializeAndPreloadCanvasEvents(
     data: canvasMutationData,
     event: eventWithTime,
@@ -1895,103 +1864,101 @@ export class Replayer {
         return this.warnNodeNotFound(d, mutation.id);
       }
       for (const attributeName in mutation.attributes) {
-        if (typeof attributeName === 'string') {
-          const value = mutation.attributes[attributeName];
-          if (value === null) {
-            (target as Element | RRElement).removeAttribute(attributeName);
-            if (attributeName === 'open')
-              removeDialogFromTopLevel(target, mutation);
-          } else if (typeof value === 'string') {
-            try {
-              // When building snapshot, some link styles haven't loaded. Then they are loaded, they will be inlined as incremental mutation change of attribute. We need to replace the old elements whose styles aren't inlined.
-              if (
-                attributeName === '_cssText' &&
-                (target.nodeName === 'LINK' || target.nodeName === 'STYLE')
-              ) {
-                try {
-                  const newSn = mirror.getMeta(
-                    target as Node & RRNode,
-                  ) as serializedElementNodeWithId;
-                  const newNode = buildNodeWithSN(
-                    {
-                      ...newSn,
-                      attributes: {
-                        ...newSn.attributes,
-                        ...(mutation.attributes as attributes),
-                      },
+        const value = mutation.attributes[attributeName];
+        if (value === null) {
+          (target as Element | RRElement).removeAttribute(attributeName);
+          if (attributeName === 'open')
+            removeDialogFromTopLevel(target, mutation);
+        } else if (typeof value === 'string') {
+          try {
+            // When building snapshot, some link styles haven't loaded. Then they are loaded, they will be inlined as incremental mutation change of attribute. We need to replace the old elements whose styles aren't inlined.
+            if (
+              attributeName === '_cssText' &&
+              (target.nodeName === 'LINK' || target.nodeName === 'STYLE')
+            ) {
+              try {
+                const newSn = mirror.getMeta(
+                  target as Node & RRNode,
+                ) as serializedElementNodeWithId;
+                const newNode = buildNodeWithSN(
+                  {
+                    ...newSn,
+                    attributes: {
+                      ...newSn.attributes,
+                      ...(mutation.attributes as attributes),
                     },
-                    {
-                      doc: target.ownerDocument as Document, // can be Document or RRDocument
-                      mirror: mirror as Mirror,
-                      skipChild: true,
-                      hackCss: true,
-                      cache: this.cache,
-                    },
-                  );
-                  // Update mirror meta's attributes
-                  Object.assign(
-                    newSn.attributes,
-                    mutation.attributes as attributes,
-                  );
-                  const siblingNode = target.nextSibling;
-                  const parentNode = target.parentNode;
-                  if (newNode && parentNode) {
-                    parentNode.removeChild(target as Node & RRNode);
-                    parentNode.insertBefore(
-                      newNode as Node & RRNode,
-                      siblingNode as (Node & RRNode) | null,
-                    );
-                    mirror.replace(mutation.id, newNode as Node & RRNode);
-                    break;
-                  }
-                } catch (e) {
-                  // for safe
-                }
-              }
-              if (attributeName === 'value' && target.nodeName === 'TEXTAREA') {
-                // this may or may not have an effect on the value property (which is what is displayed)
-                // depending on whether the textarea has been modified by the user yet
-                // TODO: replaceChildNodes is not available in RRDom
-                const textarea = target as TNode;
-                textarea.childNodes.forEach((c) =>
-                  textarea.removeChild(c as TNode),
+                  },
+                  {
+                    doc: target.ownerDocument as Document, // can be Document or RRDocument
+                    mirror: mirror as Mirror,
+                    skipChild: true,
+                    hackCss: true,
+                    cache: this.cache,
+                  },
                 );
-                const tn = target.ownerDocument?.createTextNode(value);
-                if (tn) {
-                  textarea.appendChild(tn as TNode);
-                }
-              } else {
-                (target as Element | RRElement).setAttribute(
-                  attributeName,
-                  value,
+                // Update mirror meta's attributes
+                Object.assign(
+                  newSn.attributes,
+                  mutation.attributes as attributes,
                 );
+                const siblingNode = target.nextSibling;
+                const parentNode = target.parentNode;
+                if (newNode && parentNode) {
+                  parentNode.removeChild(target as Node & RRNode);
+                  parentNode.insertBefore(
+                    newNode as Node & RRNode,
+                    siblingNode as (Node & RRNode) | null,
+                  );
+                  mirror.replace(mutation.id, newNode as Node & RRNode);
+                  break;
+                }
+              } catch (e) {
+                // for safe
               }
-
-              if (
-                attributeName === 'rr_open_mode' &&
-                target.nodeName === 'DIALOG'
-              ) {
-                applyDialogToTopLevel(target, mutation);
+            }
+            if (attributeName === 'value' && target.nodeName === 'TEXTAREA') {
+              // this may or may not have an effect on the value property (which is what is displayed)
+              // depending on whether the textarea has been modified by the user yet
+              // TODO: replaceChildNodes is not available in RRDom
+              const textarea = target as TNode;
+              textarea.childNodes.forEach((c) =>
+                textarea.removeChild(c as TNode),
+              );
+              const tn = target.ownerDocument?.createTextNode(value);
+              if (tn) {
+                textarea.appendChild(tn as TNode);
               }
-            } catch (error) {
-              this.warn(
-                'An error occurred may due to the checkout feature.',
-                error,
+            } else {
+              (target as Element | RRElement).setAttribute(
+                attributeName,
+                value,
               );
             }
-          } else if (attributeName === 'style') {
-            const styleValues = value;
-            const targetEl = target as HTMLElement | RRElement;
-            for (const s in styleValues) {
-              if (styleValues[s] === false) {
-                targetEl.style.removeProperty(s);
-              } else if (styleValues[s] instanceof Array) {
-                const svp = styleValues[s] as styleValueWithPriority;
-                targetEl.style.setProperty(s, svp[0], svp[1]);
-              } else {
-                const svs = styleValues[s] as string;
-                targetEl.style.setProperty(s, svs);
-              }
+
+            if (
+              attributeName === 'rr_open_mode' &&
+              target.nodeName === 'DIALOG'
+            ) {
+              applyDialogToTopLevel(target, mutation);
+            }
+          } catch (error) {
+            this.warn(
+              'An error occurred may due to the checkout feature.',
+              error,
+            );
+          }
+        } else if (attributeName === 'style') {
+          const styleValues = value;
+          const targetEl = target as HTMLElement | RRElement;
+          for (const s in styleValues) {
+            if (styleValues[s] === false) {
+              targetEl.style.removeProperty(s);
+            } else if (styleValues[s] instanceof Array) {
+              const svp = styleValues[s] as styleValueWithPriority;
+              targetEl.style.setProperty(s, svp[0], svp[1]);
+            } else {
+              const svs = styleValues[s] as string;
+              targetEl.style.setProperty(s, svs);
             }
           }
         }
@@ -2115,7 +2082,7 @@ export class Replayer {
             nestedIndex === undefined
               ? undefined
               : Math.min(nestedIndex, styleSheet.cssRules.length);
-          styleSheet?.insertRule(rule, index);
+          styleSheet.insertRule(rule, index);
         }
       } catch (e) {
         /**
@@ -2137,7 +2104,7 @@ export class Replayer {
           // Null check: parent rule may not exist due to timing/ordering issues
           nestedRule?.deleteRule(index || 0);
         } else {
-          styleSheet?.deleteRule(nestedIndex);
+          styleSheet.deleteRule(nestedIndex);
         }
       } catch (e) {
         /**
@@ -2176,30 +2143,23 @@ export class Replayer {
     data: styleDeclarationData,
     styleSheet: CSSStyleSheet,
   ) {
+    const rule = getNestedRule(
+      styleSheet.cssRules,
+      data.index,
+    ) as unknown as CSSStyleRule;
+    // Null check: rule may not exist due to timing/ordering issues
+    if (!rule?.style) return;
+
     if (data.set) {
-      const rule = getNestedRule(
-        styleSheet.rules,
-        data.index,
-      ) as unknown as CSSStyleRule;
-      // Null check: rule may not exist due to timing/ordering issues
-      if (rule?.style) {
-        rule.style.setProperty(
-          data.set.property,
-          data.set.value,
-          data.set.priority,
-        );
-      }
+      rule.style.setProperty(
+        data.set.property,
+        data.set.value,
+        data.set.priority,
+      );
     }
 
     if (data.remove) {
-      const rule = getNestedRule(
-        styleSheet.rules,
-        data.index,
-      ) as unknown as CSSStyleRule;
-      // Null check: rule may not exist due to timing/ordering issues
-      if (rule?.style) {
-        rule.style.removeProperty(data.remove.property);
-      }
+      rule.style.removeProperty(data.remove.property);
     }
   }
 

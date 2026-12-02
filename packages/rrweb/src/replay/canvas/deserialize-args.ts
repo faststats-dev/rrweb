@@ -1,6 +1,6 @@
 import { decode } from '../../base64';
 import type { Replayer } from '../';
-import type { CanvasArg, SerializedCanvasArg } from '@rrweb/types';
+import type { CanvasArg } from '@rrweb/types';
 
 // TODO: add ability to wipe this list
 type GLVarMap = Map<string, any[]>;
@@ -25,10 +25,6 @@ export function variableListFor(
   }
   // eslint-disable-next-line @typescript-eslint/no-unsafe-return
   return contextMap.get(ctor) as any[];
-}
-
-export function isSerializedArg(arg: unknown): arg is SerializedCanvasArg {
-  return Boolean(arg && typeof arg === 'object' && 'rr_type' in arg);
 }
 
 export function deserializeArg(
