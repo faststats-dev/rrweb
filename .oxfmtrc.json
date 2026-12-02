@@ -4,6 +4,9 @@
   "trailingComma": "all",
   "sortPackageJson": false,
   "ignorePatterns": [
-    ".changeset/README.md"
+    ".changeset/README.md",
+    "packages/**/test/**/*.html",
+    "packages/**/test/**/*.css",
+    "packages/**/test/**/__*.snapshots__/**"
   ]
 }
