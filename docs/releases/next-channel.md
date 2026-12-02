@@ -116,10 +116,10 @@ automatic Chrome step did not publish the matching extension version.
 2. Install dependencies and build the archive:
 
    ```sh
-   yarn install --frozen-lockfile
+   bun install --frozen-lockfile
    NODE_OPTIONS='--max-old-space-size=4096' \
      DISABLE_WORKER_INLINING=true \
-     yarn turbo run prepublish --filter=@rrweb/web-extension
+     bunx turbo run prepublish --filter=@rrweb/web-extension
    unzip -t packages/web-extension/dist/chrome.zip
    ```
 

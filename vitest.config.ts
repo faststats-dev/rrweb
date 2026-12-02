@@ -1,8 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
 /**
- * Runs every package's tests from the repo root (`yarn vitest`) and in editors.
- * CI and `yarn test` still run each package's own config through turbo.
+ * Runs every package's tests from the repo root (`bunx vitest`) and in editors.
+ * CI and `bun run test` still run each package's own config through turbo.
  */
 export default defineConfig({
   test: {

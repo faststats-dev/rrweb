@@ -74,7 +74,7 @@
     "typescript/no-misused-promises": "error",
     // Was "error" under ESLint. tsgolint also flags assertions whose receiver
     // already accepts the original type, which typescript-eslint v5 did not.
-    // Kept as a warning until those are cleaned up (`yarn lint:code --fix`).
+    // Kept as a warning until those are cleaned up (`bun run lint:code --fix`).
     "typescript/no-unnecessary-type-assertion": "warn",
     "typescript/no-unsafe-argument": "error",
     "typescript/no-unsafe-assignment": "error",

@@ -87,7 +87,7 @@
     }
   ],
   "settings": {
-    "vitest.commandLine": "yarn vitest",
+    "vitest.commandLine": "bunx vitest",
     "typescript.tsdk": " rrweb monorepo/node_modules/typescript/lib"
   }
 }

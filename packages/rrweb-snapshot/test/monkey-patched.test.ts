@@ -4,7 +4,7 @@
  * Puppeteer/Chromium tests don't cover Safari-specific behaviour around
  * Object.getOwnPropertyDescriptor on built-in prototypes.  Run with:
  *
- *   yarn test:webkit
+ *   bun run test:webkit
  *
  * Requires the playwright WebKit browser to be installed:
  *   npx playwright install webkit

@@ -2,5 +2,5 @@ FROM mcr.microsoft.com/playwright:v1.61.1-jammy
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 WORKDIR /work
 COPY . .
-RUN yarn install --ignore-scripts
+RUN npm install -g bun@1.4.5 && bun install --ignore-scripts
 WORKDIR /work

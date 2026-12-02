@@ -5,7 +5,7 @@
  * querySelector helpers work, and that no iframe is left in the document
  * except the one WebKit needs for MutationObserver.
  *
- * Runs in Chromium, and in WebKit with `yarn test:webkit`.
+ * Runs in Chromium, and in WebKit with `bun run test:webkit`.
  */
 import * as fs from 'fs';
 import * as path from 'path';

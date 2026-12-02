@@ -26,8 +26,13 @@ jobs:
         with:
           node-version: lts/*
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
       - name: Install Dependencies
-        run: yarn install --frozen-lockfile
+        run: bun install --frozen-lockfile
         env:
           PUPPETEER_SKIP_DOWNLOAD: true
 
@@ -38,7 +43,7 @@ jobs:
         id: changesets
         uses: changesets/action@v1
         with:
-          publish: yarn run release
+          publish: bun run release
         env:
           NODE_OPTIONS: '--max-old-space-size=4096'
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -47,7 +52,7 @@ jobs:
       # See docs/releases/next-channel.md#manual-chrome-extension-recovery.
       - name: Build Chrome Extension
         if: steps.changesets.outputs.published == 'true'
-        run: NODE_OPTIONS='--max-old-space-size=4096' DISABLE_WORKER_INLINING=true yarn turbo run prepublish --filter=@rrweb/web-extension
+        run: NODE_OPTIONS='--max-old-space-size=4096' DISABLE_WORKER_INLINING=true bunx turbo run prepublish --filter=@rrweb/web-extension
 
       - name: Publish Chrome Extension
         if: steps.changesets.outputs.published == 'true' && github.ref == 'refs/heads/main'
