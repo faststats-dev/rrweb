@@ -1,4 +1,9 @@
-import record from './record';
+import record, {
+  addCustomEvent,
+  addAnnotation,
+  freezePage,
+  takeFullSnapshot,
+} from './record';
 import {
   Replayer,
   type playerConfig,
@@ -21,10 +26,6 @@ export {
 import './replay/styles/style.css';
 
 export type { recordOptions, ReplayPlugin } from './types';
-
-const { addCustomEvent, addAnnotation } = record;
-const { freezePage } = record;
-const { takeFullSnapshot } = record;
 
 export {
   record,
