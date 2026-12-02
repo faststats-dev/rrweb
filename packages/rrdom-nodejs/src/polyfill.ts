@@ -60,10 +60,8 @@ export function polyfillNode() {
 export function polyfillDocument() {
   if (typeof document !== 'undefined') return;
   const rrdom = new RRDocument();
-  (() => {
-    rrdom.appendChild(rrdom.createElement('html'));
-    rrdom.documentElement?.appendChild(rrdom.createElement('head'));
-    rrdom.documentElement?.appendChild(rrdom.createElement('body'));
-  })();
+  rrdom.appendChild(rrdom.createElement('html'));
+  rrdom.documentElement?.appendChild(rrdom.createElement('head'));
+  rrdom.documentElement?.appendChild(rrdom.createElement('body'));
   global.document = rrdom as unknown as Document;
 }

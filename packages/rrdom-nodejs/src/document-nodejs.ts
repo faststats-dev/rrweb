@@ -32,7 +32,6 @@ export class RRWindow {
 }
 
 export class RRDocument extends BaseRRDocument implements IRRDocument {
-  readonly nodeName = '#document' as const;
   private _nwsapi: NWSAPI | undefined;
   get nwsapi(): NWSAPI {
     if (!this._nwsapi) {
@@ -81,14 +80,6 @@ export class RRDocument extends BaseRRDocument implements IRRDocument {
   // @ts-ignore
   get firstElementChild(): RRElement | null {
     return this.documentElement;
-  }
-
-  appendChild(childNode: BaseRRNode) {
-    return super.appendChild(childNode);
-  }
-
-  insertBefore(newChild: BaseRRNode, refChild: BaseRRNode | null) {
-    return super.insertBefore(newChild, refChild);
   }
 
   querySelectorAll(selectors: string): BaseRRNode[] {
@@ -231,8 +222,8 @@ export class RRElement extends BaseRRElement {
   }
 
   getAttribute(name: string) {
-    const upperName = name && name.toLowerCase();
-    if (upperName in this.attributes) return this.attributes[upperName];
+    const lowerName = name.toLowerCase();
+    if (lowerName in this.attributes) return this.attributes[lowerName];
     return null;
   }
 
@@ -262,16 +253,14 @@ export class RRElement extends BaseRRElement {
 
   querySelectorAll(selectors: string): BaseRRNode[] {
     const result: RRElement[] = [];
-    if (this.ownerDocument !== null) {
-      (this.ownerDocument as RRDocument).nwsapi.select(
-        selectors,
-        this as unknown as Element,
-        (element) => {
-          if ((element as unknown as RRElement) !== this)
-            result.push(element as unknown as RRElement);
-        },
-      ) as unknown as BaseRRNode[];
-    }
+    (this.ownerDocument as RRDocument).nwsapi.select(
+      selectors,
+      this as unknown as Element,
+      (element) => {
+        if ((element as unknown as RRElement) !== this)
+          result.push(element as unknown as RRElement);
+      },
+    );
     return result;
   }
 
@@ -291,7 +280,6 @@ export class RRElement extends BaseRRElement {
     const queryClassList = new ClassList(className);
     // Make sure this element has all queried class names.
     if (
-      this instanceof RRElement &&
       queryClassList.classes.filter((queriedClassName) =>
         this.classList.classes.some((name) => name === queriedClassName),
       ).length == queryClassList.classes.length
@@ -307,8 +295,7 @@ export class RRElement extends BaseRRElement {
   getElementsByTagName(tagName: string): RRElement[] {
     let elements: RRElement[] = [];
     const normalizedTagName = tagName.toUpperCase();
-    if (this instanceof RRElement && this.tagName === normalizedTagName)
-      elements.push(this);
+    if (this.tagName === normalizedTagName) elements.push(this);
     for (const child of this.childNodes) {
       if (child instanceof RRElement)
         elements = elements.concat(child.getElementsByTagName(tagName));
@@ -367,17 +354,11 @@ export class RRIFrameElement extends RRElement {
   }
 }
 
-export class RRText extends BaseRRText {
-  readonly nodeName = '#text' as const;
-}
+export class RRText extends BaseRRText {}
 
-export class RRComment extends BaseRRComment {
-  readonly nodeName = '#comment' as const;
-}
+export class RRComment extends BaseRRComment {}
 
-export class RRCDATASection extends BaseRRCDATASection {
-  readonly nodeName = '#cdata-section' as const;
-}
+export class RRCDATASection extends BaseRRCDATASection {}
 
 interface RRElementTagNameMap {
   audio: RRMediaElement;

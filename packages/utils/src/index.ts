@@ -86,34 +86,26 @@ export function getUntaintedPrototype<T extends keyof BasePrototypeCache>(
   const defaultPrototype = defaultObj.prototype as BasePrototypeCache[T];
 
   // use list of testable accessors to check if the prototype is tainted
-  const accessorNames =
-    key in testableAccessors ? testableAccessors[key] : undefined;
-  const isUntaintedAccessors = Boolean(
-    accessorNames &&
+  const isUntaintedAccessors = testableAccessors[key].every(
     // @ts-expect-error 2345
-    accessorNames.every((accessor: keyof typeof defaultPrototype) =>
+    (accessor: keyof typeof defaultPrototype) =>
       Boolean(
         Object.getOwnPropertyDescriptor(defaultPrototype, accessor)
           ?.get?.toString()
           .includes('[native code]'),
       ),
-    ),
   );
 
-  const methodNames = key in testableMethods ? testableMethods[key] : undefined;
-  const isUntaintedMethods = Boolean(
-    methodNames &&
-    methodNames.every(
-      // @ts-expect-error 2345
-      (method: keyof typeof defaultPrototype) =>
-        typeof defaultPrototype[method] === 'function' &&
-        defaultPrototype[method]?.toString().includes('[native code]'),
-    ),
+  const isUntaintedMethods = testableMethods[key].every(
+    // @ts-expect-error 2345
+    (method: keyof typeof defaultPrototype) =>
+      typeof defaultPrototype[method] === 'function' &&
+      defaultPrototype[method]?.toString().includes('[native code]'),
   );
 
   if (isUntaintedAccessors && isUntaintedMethods) {
-    untaintedBasePrototype[key] = defaultObj.prototype as BasePrototypeCache[T];
-    return defaultObj.prototype as BasePrototypeCache[T];
+    untaintedBasePrototype[key] = defaultPrototype;
+    return defaultPrototype;
   }
 
   try {
@@ -121,7 +113,7 @@ export function getUntaintedPrototype<T extends keyof BasePrototypeCache>(
     iframeEl.style.display = 'none';
     document.body.appendChild(iframeEl);
     const win = iframeEl.contentWindow;
-    if (!win) return defaultObj.prototype as BasePrototypeCache[T];
+    if (!win) return defaultPrototype;
 
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
     const untaintedObject = (win as any)[key]
