@@ -27,9 +27,12 @@ import {
 import type { CrossOriginIframeMessageEventContent } from '../types';
 import { createIframeManager } from './iframe-manager';
 import { createShadowDomManager } from './shadow-dom-manager';
-import { CanvasManager } from './observers/canvas/canvas-manager';
-import { StylesheetManager } from './stylesheet-manager';
-import ProcessedNodeManager from './processed-node-manager';
+import {
+  createCanvasManager,
+  type CanvasManager,
+} from './observers/canvas/canvas-manager';
+import { createStylesheetManager } from './stylesheet-manager';
+import createProcessedNodeManager from './processed-node-manager';
 import {
   callbackWrapper,
   registerErrorHandler,
@@ -205,7 +208,7 @@ function recordImpl<T = eventWithTime>(
     IncrementalSource.CanvasMutation,
   );
 
-  const stylesheetManager = new StylesheetManager({
+  const stylesheetManager = createStylesheetManager({
     mutationCb: wrappedMutationEmit,
     adoptedStyleSheetCb: incremental(IncrementalSource.AdoptedStyleSheet),
   });
@@ -231,9 +234,9 @@ function recordImpl<T = eventWithTime>(
       });
   }
 
-  const processedNodeManager = new ProcessedNodeManager();
+  const processedNodeManager = createProcessedNodeManager();
 
-  canvasManager = new CanvasManager({
+  canvasManager = createCanvasManager({
     recordCanvas,
     mutationCb: wrappedCanvasMutationEmit,
     win: window,

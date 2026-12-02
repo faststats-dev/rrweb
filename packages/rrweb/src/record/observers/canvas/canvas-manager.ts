@@ -21,85 +21,64 @@ type pendingCanvasMutationsMap = Map<
   canvasMutationWithType[]
 >;
 
-export class CanvasManager {
-  private pendingCanvasMutations: pendingCanvasMutationsMap = new Map();
-  private mirror: Mirror;
+export type CanvasManager = ReturnType<typeof createCanvasManager>;
 
-  private mutationCb: canvasMutationCallback;
-  private resetObservers?: listenerHandler;
-  private frozen = false;
-  private locked = false;
+export function createCanvasManager({
+  recordCanvas,
+  mutationCb,
+  win,
+  blockClass,
+  blockSelector,
+  mirror,
+  sampling = 'all',
+  dataURLOptions,
+}: {
+  recordCanvas: boolean;
+  mutationCb: canvasMutationCallback;
+  win: IWindow;
+  blockClass: blockClass;
+  blockSelector: string | null;
+  mirror: Mirror;
+  sampling?: 'all' | number;
+  dataURLOptions: DataURLOptions;
+}) {
+  const pendingCanvasMutations: pendingCanvasMutationsMap = new Map();
+  let resetObservers: listenerHandler | undefined;
+  let frozen = false;
+  let locked = false;
 
-  public reset() {
-    this.pendingCanvasMutations.clear();
-    this.resetObservers?.();
-  }
-
-  public freeze() {
-    this.frozen = true;
-  }
-
-  public unfreeze() {
-    this.frozen = false;
-  }
-
-  public lock() {
-    this.locked = true;
-  }
-
-  public unlock() {
-    this.locked = false;
-  }
-
-  constructor(options: {
-    recordCanvas: boolean;
-    mutationCb: canvasMutationCallback;
-    win: IWindow;
-    blockClass: blockClass;
-    blockSelector: string | null;
-    mirror: Mirror;
-    sampling?: 'all' | number;
-    dataURLOptions: DataURLOptions;
-  }) {
-    const {
-      sampling = 'all',
-      win,
-      blockClass,
-      blockSelector,
-      recordCanvas,
-      dataURLOptions,
-    } = options;
-    this.mutationCb = options.mutationCb;
-    this.mirror = options.mirror;
-
-    if (recordCanvas && sampling === 'all')
-      this.initCanvasMutationObserver(win, blockClass, blockSelector);
-    if (recordCanvas && typeof sampling === 'number')
-      this.initCanvasFPSObserver(sampling, win, blockClass, blockSelector, {
-        dataURLOptions,
-      });
-  }
-
-  private processMutation: canvasManagerMutationCallback = (
-    target,
-    mutation,
-  ) => {
-    if (!this.pendingCanvasMutations.has(target)) {
-      this.pendingCanvasMutations.set(target, []);
+  const processMutation: canvasManagerMutationCallback = (target, mutation) => {
+    if (!pendingCanvasMutations.has(target)) {
+      pendingCanvasMutations.set(target, []);
     }
 
-    this.pendingCanvasMutations.get(target)!.push(mutation);
+    pendingCanvasMutations.get(target)!.push(mutation);
   };
 
-  private initCanvasFPSObserver(
-    fps: number,
-    win: IWindow,
-    blockClass: blockClass,
-    blockSelector: string | null,
-    options: {
-      dataURLOptions: DataURLOptions;
-    },
-  ) {
+  const flushPendingCanvasMutationFor = (
+    canvas: HTMLCanvasElement,
+    id: number,
+  ) => {
+    if (frozen || locked) {
+      return;
+    }
+
+    const valuesWithType = pendingCanvasMutations.get(canvas);
+    if (!valuesWithType || id === -1) return;
+
+    const values = valuesWithType.map((value) => {
+      // eslint-disable-next-line no-unused-vars -- drop `type` from each value
+      const { type: _type, ...rest } = value;
+      return rest;
+    });
+    const { type } = valuesWithType[0];
+
+    mutationCb({ id, type, commands: values });
+
+    pendingCanvasMutations.delete(canvas);
+  };
+
+  const initCanvasFPSObserver = (fps: number) => {
     const canvasContextReset = initCanvasContextObserver(
       win,
       blockClass,
@@ -116,7 +95,7 @@ export class CanvasManager {
       if (!('base64' in e.data)) return;
 
       const { base64, type, width, height } = e.data;
-      this.mutationCb({
+      mutationCb({
         id,
         type: CanvasContext['2D'],
         commands: [
@@ -149,16 +128,6 @@ export class CanvasManager {
     let lastSnapshotTime = 0;
     let rafId: number;
 
-    const getCanvas = (): HTMLCanvasElement[] => {
-      const matchedCanvas: HTMLCanvasElement[] = [];
-      win.document.querySelectorAll('canvas').forEach((canvas) => {
-        if (!isBlocked(canvas, blockClass, blockSelector, true)) {
-          matchedCanvas.push(canvas);
-        }
-      });
-      return matchedCanvas;
-    };
-
     const takeCanvasSnapshots = (timestamp: DOMHighResTimeStamp) => {
       if (
         lastSnapshotTime &&
@@ -169,10 +138,12 @@ export class CanvasManager {
       }
       lastSnapshotTime = timestamp;
 
-      getCanvas()
+      win.document
+        .querySelectorAll('canvas')
         // eslint-disable-next-line @typescript-eslint/no-misused-promises
         .forEach(async (canvas: HTMLCanvasElement) => {
-          const id = this.mirror.getId(canvas);
+          if (isBlocked(canvas, blockClass, blockSelector, true)) return;
+          const id = mirror.getId(canvas);
           if (snapshotInProgressMap.get(id)) return;
 
           // The browser throws if the canvas is 0 in size
@@ -210,7 +181,7 @@ export class CanvasManager {
               bitmap,
               width: canvas.width,
               height: canvas.height,
-              dataURLOptions: options.dataURLOptions,
+              dataURLOptions,
             },
             [bitmap],
           );
@@ -220,21 +191,17 @@ export class CanvasManager {
 
     rafId = requestAnimationFrame(takeCanvasSnapshots);
 
-    this.resetObservers = () => {
+    resetObservers = () => {
       canvasContextReset();
       cancelAnimationFrame(rafId);
     };
-  }
+  };
 
-  private initCanvasMutationObserver(
-    win: IWindow,
-    blockClass: blockClass,
-    blockSelector: string | null,
-  ): void {
+  const initCanvasMutationObserver = () => {
     let rafId = 0;
     const flush = () => {
-      this.pendingCanvasMutations.forEach((_values, canvas) => {
-        this.flushPendingCanvasMutationFor(canvas, this.mirror.getId(canvas));
+      pendingCanvasMutations.forEach((_values, canvas) => {
+        flushPendingCanvasMutationFor(canvas, mirror.getId(canvas));
       });
       rafId = requestAnimationFrame(flush);
     };
@@ -247,44 +214,47 @@ export class CanvasManager {
       false,
     );
     const canvas2DReset = initCanvas2DMutationObserver(
-      this.processMutation,
+      processMutation,
       win,
       blockClass,
       blockSelector,
     );
 
     const canvasWebGL1and2Reset = initCanvasWebGLMutationObserver(
-      this.processMutation,
+      processMutation,
       win,
       blockClass,
       blockSelector,
     );
 
-    this.resetObservers = () => {
+    resetObservers = () => {
       canvasContextReset();
       canvas2DReset();
       canvasWebGL1and2Reset();
       cancelAnimationFrame(rafId);
     };
-  }
+  };
 
-  private flushPendingCanvasMutationFor(canvas: HTMLCanvasElement, id: number) {
-    if (this.frozen || this.locked) {
-      return;
-    }
+  if (recordCanvas && sampling === 'all') initCanvasMutationObserver();
+  if (recordCanvas && typeof sampling === 'number')
+    initCanvasFPSObserver(sampling);
 
-    const valuesWithType = this.pendingCanvasMutations.get(canvas);
-    if (!valuesWithType || id === -1) return;
-
-    const values = valuesWithType.map((value) => {
-      // eslint-disable-next-line no-unused-vars -- drop `type` from each value
-      const { type: _type, ...rest } = value;
-      return rest;
-    });
-    const { type } = valuesWithType[0];
-
-    this.mutationCb({ id, type, commands: values });
-
-    this.pendingCanvasMutations.delete(canvas);
-  }
+  return {
+    reset() {
+      pendingCanvasMutations.clear();
+      resetObservers?.();
+    },
+    freeze() {
+      frozen = true;
+    },
+    unfreeze() {
+      frozen = false;
+    },
+    lock() {
+      locked = true;
+    },
+    unlock() {
+      locked = false;
+    },
+  };
 }
