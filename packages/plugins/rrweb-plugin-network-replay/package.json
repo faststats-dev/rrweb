@@ -47,6 +47,7 @@
   },
   "homepage": "https://github.com/rrweb-io/rrweb#readme",
   "devDependencies": {
+    "@faststats-internal/utils": "^2.3.1",
     "@faststats-internal/rrweb-plugin-network-record": "^2.3.1",
     "@faststats-internal/types": "^2.3.1",
     "@faststats-internal/rrweb": "^2.3.1",
@@ -54,6 +55,7 @@
     "vite": "^8.4.1"
   },
   "peerDependencies": {
+    "@faststats-internal/utils": "^2.1.1",
     "@faststats-internal/rrweb": "^2.1.1",
     "@faststats-internal/types": "^2.1.1"
   }
