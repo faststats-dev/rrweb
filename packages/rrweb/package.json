@@ -99,7 +99,6 @@
     "@rrweb/utils": "^2.3.1",
     "@types/css-font-loading-module": "0.0.7",
     "@xstate/fsm": "^1.4.0",
-    "base64-arraybuffer": "^1.0.1",
     "mitt": "^3.0.0",
     "rrdom": "^2.3.1",
     "rrweb-snapshot": "^2.3.1"

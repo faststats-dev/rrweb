@@ -1,4 +1,4 @@
-import { decode } from 'base64-arraybuffer';
+import { decode } from '../../base64';
 import type { Replayer } from '../';
 import type { CanvasArg, SerializedCanvasArg } from '@rrweb/types';
 
