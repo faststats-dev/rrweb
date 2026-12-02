@@ -714,12 +714,10 @@ function handleScroll(node: Node, mirror: Mirror) {
   }
   const el = node as HTMLElement;
   for (const name in n.attributes) {
-    if (
-      !(
-        Object.prototype.hasOwnProperty.call(n.attributes, name) &&
-        name.startsWith('rr_')
-      )
-    ) {
+    if (!(
+      Object.prototype.hasOwnProperty.call(n.attributes, name) &&
+      name.startsWith('rr_')
+    )) {
       continue;
     }
     const value = n.attributes[name];

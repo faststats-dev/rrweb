@@ -22,15 +22,13 @@ type MockState = {
   timestamp: number;
 };
 
-const mockState = vi.hoisted(
-  (): MockState => ({
-    buffers: [],
-    addAnnotation: vi.fn(),
-    addCustomEvent: vi.fn(),
-    send: vi.fn(),
-    timestamp: 100,
-  }),
-);
+const mockState = vi.hoisted((): MockState => ({
+  buffers: [],
+  addAnnotation: vi.fn(),
+  addCustomEvent: vi.fn(),
+  send: vi.fn(),
+  timestamp: 100,
+}));
 
 vi.mock('@rrweb/utils', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@rrweb/utils')>()),
