@@ -44,7 +44,6 @@ function createBuffer(
       attachIframe: vi.fn(),
     },
     stylesheetManager: {
-      trackLinkElement: vi.fn(),
       attachLinkElement: vi.fn(),
     },
     shadowDomManager: noopManager,

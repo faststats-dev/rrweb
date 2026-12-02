@@ -99,7 +99,6 @@ describe('Shadow observer lifecycle (regression)', () => {
           attachIframe: vi.fn(),
         },
         stylesheetManager: {
-          trackLinkElement: vi.fn(),
           attachLinkElement: vi.fn(),
         },
         canvasManager,
@@ -140,7 +139,6 @@ describe('Shadow observer lifecycle (regression)', () => {
         attachIframe: vi.fn(),
       },
       stylesheetManager: {
-        trackLinkElement: vi.fn(),
         attachLinkElement: vi.fn(),
       },
       shadowDomManager: manager,

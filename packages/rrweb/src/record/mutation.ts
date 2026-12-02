@@ -26,7 +26,6 @@ import {
   isSerialized,
   hasShadowRoot,
   isSerializedIframe,
-  isSerializedStylesheet,
   inDom,
   getShadowHost,
   closestElementOfNode,
@@ -323,11 +322,6 @@ export default class MutationBuffer {
           if (isSerializedIframe(currentN, this.mirror)) {
             this.iframeManager.addIframe(currentN as HTMLIFrameElement);
           }
-          if (isSerializedStylesheet(currentN, this.mirror)) {
-            this.stylesheetManager.trackLinkElement(
-              currentN as HTMLLinkElement,
-            );
-          }
           if (hasShadowRoot(n as Node)) {
             // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
             this.shadowDomManager.addShadowRoot(
@@ -340,8 +334,8 @@ export default class MutationBuffer {
           this.iframeManager.attachIframe(iframe, childSn);
           this.shadowDomManager.observeAttachShadow(iframe);
         },
-        onStylesheetLoad: (link, childSn) => {
-          this.stylesheetManager.attachLinkElement(link, childSn);
+        onStylesheetLoad: (_link, childSn) => {
+          this.stylesheetManager.attachLinkElement(childSn);
         },
         cssCaptured,
       });

@@ -10,10 +10,8 @@ import {
   getWindowWidth,
   getWindowHeight,
   getWindowScroll,
-  polyfill,
   hasShadowRoot,
   isSerializedIframe,
-  isSerializedStylesheet,
   nowTimestamp,
 } from '../utils';
 import type { recordOptions } from '../types';
@@ -162,8 +160,6 @@ function record<T = eventWithTime>(
       : { password: true };
 
   const slimDOMOptions = slimDOMDefaults(_slimDOMOptions);
-
-  polyfill();
 
   let lastFullSnapshotEvent: eventWithTime;
   let incrementalSnapshotCount = 0;
@@ -382,9 +378,6 @@ function record<T = eventWithTime>(
         if (isSerializedIframe(n, mirror)) {
           iframeManager.addIframe(n as HTMLIFrameElement);
         }
-        if (isSerializedStylesheet(n, mirror)) {
-          stylesheetManager.trackLinkElement(n as HTMLLinkElement);
-        }
         if (hasShadowRoot(n)) {
           // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
           shadowDomManager.addShadowRoot(dom.shadowRoot(n as Node)!, document);
@@ -394,8 +387,8 @@ function record<T = eventWithTime>(
         iframeManager.attachIframe(iframe, childSn);
         shadowDomManager.observeAttachShadow(iframe);
       },
-      onStylesheetLoad: (linkEl, childSn) => {
-        stylesheetManager.attachLinkElement(linkEl, childSn);
+      onStylesheetLoad: (_linkEl, childSn) => {
+        stylesheetManager.attachLinkElement(childSn);
       },
       keepIframeSrcFn,
     });
