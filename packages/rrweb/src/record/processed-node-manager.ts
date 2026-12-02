@@ -1,28 +1,33 @@
 import type { MutationBuffer } from './mutation';
 
+export type ProcessedNodeManager = ReturnType<
+  typeof createProcessedNodeManager
+>;
+
 /**
  * Keeps a log of nodes that could show up in multiple mutation buffer but shouldn't be handled twice.
  */
-export default class ProcessedNodeManager {
-  private nodeMap: WeakMap<Node, Set<MutationBuffer>> = new WeakMap();
+export default function createProcessedNodeManager() {
+  let nodeMap = new WeakMap<Node, Set<MutationBuffer>>();
+  let active = false;
 
-  private active = false;
+  return {
+    inOtherBuffer(node: Node, thisBuffer: MutationBuffer) {
+      const buffers = nodeMap.get(node);
+      return (
+        buffers && Array.from(buffers).some((buffer) => buffer !== thisBuffer)
+      );
+    },
 
-  public inOtherBuffer(node: Node, thisBuffer: MutationBuffer) {
-    const buffers = this.nodeMap.get(node);
-    return (
-      buffers && Array.from(buffers).some((buffer) => buffer !== thisBuffer)
-    );
-  }
-
-  public add(node: Node, buffer: MutationBuffer) {
-    if (!this.active) {
-      this.active = true;
-      requestAnimationFrame(() => {
-        this.nodeMap = new WeakMap();
-        this.active = false;
-      });
-    }
-    this.nodeMap.set(node, (this.nodeMap.get(node) || new Set()).add(buffer));
-  }
+    add(node: Node, buffer: MutationBuffer) {
+      if (!active) {
+        active = true;
+        requestAnimationFrame(() => {
+          nodeMap = new WeakMap();
+          active = false;
+        });
+      }
+      nodeMap.set(node, (nodeMap.get(node) || new Set()).add(buffer));
+    },
+  };
 }

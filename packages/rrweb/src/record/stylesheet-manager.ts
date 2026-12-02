@@ -9,64 +9,65 @@ import type {
 } from '@faststats-internal/rrweb-types';
 import { StyleSheetMirror } from '../utils';
 
-export class StylesheetManager {
-  private mutationCb: mutationCallBack;
-  private adoptedStyleSheetCb: adoptedStyleSheetCallback;
-  public styleMirror = new StyleSheetMirror();
+export type StylesheetManager = ReturnType<typeof createStylesheetManager>;
 
-  constructor(options: {
-    mutationCb: mutationCallBack;
-    adoptedStyleSheetCb: adoptedStyleSheetCallback;
-  }) {
-    this.mutationCb = options.mutationCb;
-    this.adoptedStyleSheetCb = options.adoptedStyleSheetCb;
-  }
+export function createStylesheetManager({
+  mutationCb,
+  adoptedStyleSheetCb,
+}: {
+  mutationCb: mutationCallBack;
+  adoptedStyleSheetCb: adoptedStyleSheetCallback;
+}) {
+  const styleMirror = new StyleSheetMirror();
+  return {
+    styleMirror,
 
-  public attachLinkElement(childSn: serializedNodeWithId) {
-    if ('_cssText' in (childSn as elementNode).attributes)
-      this.mutationCb({
-        adds: [],
-        removes: [],
-        texts: [],
-        attributes: [
-          {
-            id: childSn.id,
-            attributes: (childSn as elementNode)
-              .attributes as attributeMutation['attributes'],
-          },
-        ],
-      });
-  }
-
-  public adoptStyleSheets(
-    sheets: CSSStyleSheet[] | readonly CSSStyleSheet[],
-    hostId: number,
-  ) {
-    if (sheets.length === 0) return;
-    const adoptedStyleSheetData: adoptedStyleSheetParam = {
-      id: hostId,
-      styleIds: [] as number[],
-    };
-    const styles: NonNullable<adoptedStyleSheetParam['styles']> = [];
-    for (const sheet of sheets) {
-      let styleId;
-      if (!this.styleMirror.has(sheet)) {
-        styleId = this.styleMirror.add(sheet);
-        styles.push({
-          styleId,
-          rules: Array.from(sheet.cssRules, (r, index) => ({
-            rule: stringifyRule(r, sheet.href),
-            index,
-          })),
+    attachLinkElement(childSn: serializedNodeWithId) {
+      const { attributes } = childSn as elementNode;
+      if ('_cssText' in attributes)
+        mutationCb({
+          adds: [],
+          removes: [],
+          texts: [],
+          attributes: [
+            {
+              id: childSn.id,
+              attributes: attributes as attributeMutation['attributes'],
+            },
+          ],
         });
-      } else styleId = this.styleMirror.getId(sheet);
-      adoptedStyleSheetData.styleIds.push(styleId);
-    }
-    if (styles.length > 0) adoptedStyleSheetData.styles = styles;
-    this.adoptedStyleSheetCb(adoptedStyleSheetData);
-  }
+    },
 
-  public reset() {
-    this.styleMirror.reset();
-  }
+    adoptStyleSheets(
+      sheets: CSSStyleSheet[] | readonly CSSStyleSheet[],
+      hostId: number,
+    ) {
+      if (sheets.length === 0) return;
+      const adoptedStyleSheetData: adoptedStyleSheetParam = {
+        id: hostId,
+        styleIds: [] as number[],
+      };
+      const styles: NonNullable<adoptedStyleSheetParam['styles']> = [];
+      for (const sheet of sheets) {
+        let styleId;
+        if (!styleMirror.has(sheet)) {
+          styleId = styleMirror.add(sheet);
+          styles.push({
+            styleId,
+            rules: Array.from(sheet.cssRules, (r, index) => ({
+              rule: stringifyRule(r, sheet.href),
+              index,
+            })),
+          });
+        } else styleId = styleMirror.getId(sheet);
+        adoptedStyleSheetData.styleIds.push(styleId);
+      }
+      if (styles.length > 0) adoptedStyleSheetData.styles = styles;
+      adoptedStyleSheetCb(adoptedStyleSheetData);
+    },
+
+    reset() {
+      styleMirror.reset();
+    },
+  };
 }
