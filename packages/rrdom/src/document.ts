@@ -662,16 +662,14 @@ export class ClassList {
   add = (...classNames: string[]) => {
     for (const item of classNames) {
       const className = String(item);
-      if (this.classes.indexOf(className) >= 0) continue;
+      if (this.classes.includes(className)) continue;
       this.classes.push(className);
     }
     this.onChange && this.onChange(this.classes.join(' '));
   };
 
   remove = (...classNames: string[]) => {
-    this.classes = this.classes.filter(
-      (item) => classNames.indexOf(item) === -1,
-    );
+    this.classes = this.classes.filter((item) => !classNames.includes(item));
     this.onChange && this.onChange(this.classes.join(' '));
   };
 }
