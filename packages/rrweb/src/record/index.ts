@@ -13,7 +13,6 @@ import {
   polyfill,
   hasShadowRoot,
   isSerializedIframe,
-  isSerializedStylesheet,
   nowTimestamp,
 } from '../utils';
 import type { recordOptions } from '../types';
@@ -381,9 +380,6 @@ function record<T = eventWithTime>(
       onSerialize: (n) => {
         if (isSerializedIframe(n, mirror)) {
           iframeManager.addIframe(n as HTMLIFrameElement);
-        }
-        if (isSerializedStylesheet(n, mirror)) {
-          stylesheetManager.trackLinkElement(n as HTMLLinkElement);
         }
         if (hasShadowRoot(n)) {
           // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
