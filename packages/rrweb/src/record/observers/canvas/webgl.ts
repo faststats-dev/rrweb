@@ -47,7 +47,7 @@ function patchGLPrototype(
         ) {
           return function (this: typeof prototype, ...args: Array<unknown>) {
             const result = original.apply(this, args);
-            saveWebGLVar(result, win, this);
+            saveWebGLVar(result, this);
             if (
               'tagName' in this.canvas &&
               !isBlocked(this.canvas, blockClass, blockSelector, true)
