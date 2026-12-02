@@ -818,91 +818,55 @@ function slimDOMExcluded(
   sn: serializedNode,
   slimDOMOptions: SlimDOMOptions,
 ): boolean {
-  if (slimDOMOptions.comment && sn.type === NodeType.Comment) {
+  if (sn.type === NodeType.Comment) {
     // TODO: convert IE conditional comments to real nodes
-    return true;
-  } else if (sn.type === NodeType.Element) {
-    if (
-      slimDOMOptions.script &&
-      // script tag
-      (sn.tagName === 'script' ||
-        // (module)preload link
-        (sn.tagName === 'link' &&
-          ((sn.attributes.rel === 'preload' && sn.attributes.as === 'script') ||
-            sn.attributes.rel === 'modulepreload')) ||
-        // prefetch link
-        (sn.tagName === 'link' &&
-          sn.attributes.rel === 'prefetch' &&
-          typeof sn.attributes.href === 'string' &&
-          extractFileExtension(sn.attributes.href) === 'js'))
-    ) {
-      return true;
-    } else if (
-      slimDOMOptions.headFavicon &&
-      ((sn.tagName === 'link' && sn.attributes.rel === 'shortcut icon') ||
-        (sn.tagName === 'meta' &&
-          (lowerIfExists(sn.attributes.name).match(
-            /^msapplication-tile(image|color)$/,
-          ) ||
-            lowerIfExists(sn.attributes.name) === 'application-name' ||
-            lowerIfExists(sn.attributes.rel) === 'icon' ||
-            lowerIfExists(sn.attributes.rel) === 'apple-touch-icon' ||
-            lowerIfExists(sn.attributes.rel) === 'shortcut icon')))
-    ) {
-      return true;
-    } else if (sn.tagName === 'meta') {
-      if (
-        slimDOMOptions.headMetaDescKeywords &&
-        lowerIfExists(sn.attributes.name).match(/^description|keywords$/)
-      ) {
-        return true;
-      } else if (
-        slimDOMOptions.headMetaSocial &&
-        (lowerIfExists(sn.attributes.property).match(/^(og|twitter|fb):/) || // og = opengraph (facebook)
-          lowerIfExists(sn.attributes.name).match(/^(og|twitter):/) ||
-          lowerIfExists(sn.attributes.name) === 'pinterest')
-      ) {
-        return true;
-      } else if (
-        slimDOMOptions.headMetaRobots &&
-        (lowerIfExists(sn.attributes.name) === 'robots' ||
-          lowerIfExists(sn.attributes.name) === 'googlebot' ||
-          lowerIfExists(sn.attributes.name) === 'bingbot')
-      ) {
-        return true;
-      } else if (
-        slimDOMOptions.headMetaHttpEquiv &&
-        sn.attributes['http-equiv'] !== undefined
-      ) {
-        // e.g. X-UA-Compatible, Content-Type, Content-Language,
-        // cache-control, X-Translated-By
-        return true;
-      } else if (
-        slimDOMOptions.headMetaAuthorship &&
-        (lowerIfExists(sn.attributes.name) === 'author' ||
-          lowerIfExists(sn.attributes.name) === 'generator' ||
-          lowerIfExists(sn.attributes.name) === 'framework' ||
-          lowerIfExists(sn.attributes.name) === 'publisher' ||
-          lowerIfExists(sn.attributes.name) === 'progid' ||
-          lowerIfExists(sn.attributes.property).match(/^article:/) ||
-          lowerIfExists(sn.attributes.property).match(/^product:/))
-      ) {
-        return true;
-      } else if (
-        slimDOMOptions.headMetaVerification &&
-        (lowerIfExists(sn.attributes.name) === 'google-site-verification' ||
-          lowerIfExists(sn.attributes.name) === 'yandex-verification' ||
-          lowerIfExists(sn.attributes.name) === 'csrf-token' ||
-          lowerIfExists(sn.attributes.name) === 'p:domain_verify' ||
-          lowerIfExists(sn.attributes.name) === 'verify-v1' ||
-          lowerIfExists(sn.attributes.name) === 'verification' ||
-          lowerIfExists(sn.attributes.name) === 'shopify-checkout-api-token')
-      ) {
-        return true;
-      }
-    }
+    return !!slimDOMOptions.comment;
   }
-  return false;
+  if (sn.type !== NodeType.Element) return false;
+  const { tagName, attributes } = sn;
+  const { rel, href } = attributes;
+  const name = lowerIfExists(attributes.name);
+  const property = lowerIfExists(attributes.property);
+  const isMeta = tagName === 'meta';
+  return !!(
+    (slimDOMOptions.script &&
+      // script tag
+      (tagName === 'script' ||
+        (tagName === 'link' &&
+          // (module)preload link
+          ((rel === 'preload' && attributes.as === 'script') ||
+            rel === 'modulepreload' ||
+            // prefetch link
+            (rel === 'prefetch' &&
+              typeof href === 'string' &&
+              extractFileExtension(href) === 'js'))))) ||
+    (slimDOMOptions.headFavicon &&
+      ((tagName === 'link' && rel === 'shortcut icon') ||
+        (isMeta &&
+          (/^(msapplication-tile(image|color)|application-name)$/.test(name) ||
+            /^(icon|apple-touch-icon|shortcut icon)$/.test(
+              lowerIfExists(rel),
+            ))))) ||
+    (isMeta &&
+      ((slimDOMOptions.headMetaDescKeywords &&
+        /^description|keywords$/.test(name)) ||
+        (slimDOMOptions.headMetaSocial &&
+          (/^(og|twitter|fb):/.test(property) ||
+            /^(og|twitter):|^pinterest$/.test(name))) ||
+        (slimDOMOptions.headMetaRobots &&
+          /^(robots|googlebot|bingbot)$/.test(name)) ||
+        (slimDOMOptions.headMetaHttpEquiv &&
+          // e.g. X-UA-Compatible, Content-Type, Content-Language,
+          // cache-control, X-Translated-By
+          attributes['http-equiv'] !== undefined) ||
+        (slimDOMOptions.headMetaAuthorship &&
+          (/^(author|generator|framework|publisher|progid)$/.test(name) ||
+            /^(article|product):/.test(property))) ||
+        (slimDOMOptions.headMetaVerification &&
+          /^(google-site-verification|yandex-verification|csrf-token|p:domain_verify|verify-v1|verification|shopify-checkout-api-token)$/.test(
+            name,
+          ))))
+  );
 }
 
 export function serializeNodeWithId(
