@@ -27,13 +27,13 @@
     "check-types": "tsc -noEmit",
     "prepublish": "tsc -noEmit && vite build"
   },
-  "homepage": "https://github.com/rrweb-io/rrweb/tree/main/packages/browser-client#readme",
+  "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/browser-client#readme",
   "bugs": {
-    "url": "https://github.com/rrweb-io/rrweb/issues"
+    "url": "https://github.com/faststats-dev/rrweb/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rrweb-io/rrweb.git",
+    "url": "git+https://github.com/faststats-dev/rrweb.git",
     "directory": "packages/browser-client"
   },
   "license": "MIT",
