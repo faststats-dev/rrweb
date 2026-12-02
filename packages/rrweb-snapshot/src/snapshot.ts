@@ -31,7 +31,7 @@ import {
   absolutifyURLs,
   markCssSplits,
 } from './snapshot-utils';
-import dom from '@rrweb/utils';
+import * as dom from '@rrweb/utils';
 
 let _id = 1;
 const tagNameRegex = new RegExp('[^a-z0-9-_:]');

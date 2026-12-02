@@ -250,12 +250,6 @@ export type eventWithoutTime =
   | pluginEvent
   | assetEvent;
 
-/**
- * @deprecated intended for internal use
- * a synonym for eventWithoutTime
- */
-export type event = eventWithoutTime;
-
 export type eventWithTime = eventWithoutTime & {
   timestamp: number;
   delay?: number;
@@ -716,24 +710,6 @@ export type assetParam =
 
 export type assetCallback = (d: assetParam, timestamp?: number | true) => void;
 
-/**
- *  @deprecated
- */
-interface INode extends Node {
-  __sn: serializedNodeWithId;
-}
-
-export type DeprecatedMirror = {
-  map: {
-    [key: number]: INode;
-  };
-  getId: (n: Node) => number;
-  getNode: (id: number) => INode | null;
-  removeNodeFromMap: (n: Node) => void;
-  has: (id: number) => boolean;
-  reset: () => void;
-};
-
 export type throttleOptions = {
   leading?: boolean;
   trailing?: boolean;
@@ -768,10 +744,6 @@ export type Arguments<T> = T extends (...payload: infer U) => unknown
 export enum ReplayerEvents {
   Start = 'start',
   Pause = 'pause',
-  /**
-   * @deprecated use Play instead
-   */
-  Resume = 'resume',
   Resize = 'resize',
   Finish = 'finish',
   FullsnapshotRebuilded = 'fullsnapshot-rebuilded',

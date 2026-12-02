@@ -351,24 +351,3 @@ export function patch(
     // Fixes https://github.com/getsentry/sentry-javascript/issues/2043
   }
 }
-
-export default {
-  ownerDocument,
-  childNodes,
-  parentNode,
-  parentElement,
-  textContent,
-  firstChild,
-  lastChild,
-  nextSibling,
-  previousSibling,
-  contains,
-  getRootNode,
-  host,
-  shadowRoot,
-  querySelector,
-  querySelectorAll,
-  nowTimestamp,
-  mutationObserverCtor,
-  patch,
-};

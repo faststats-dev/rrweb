@@ -77,8 +77,6 @@ export type recordOptions<T> = {
    */
   inlineImages?: boolean;
   plugins?: RecordPlugin[];
-  // departed, please use sampling options
-  mousemoveWait?: number;
   keepIframeSrcFn?: KeepIframeSrcFn;
   errorHandler?: ErrorHandler;
 };

@@ -6,14 +6,13 @@ import type {
   addedNodeMutation,
   DocumentDimension,
   IWindow,
-  DeprecatedMirror,
   textMutation,
   IMirror,
 } from '@rrweb/types';
 import type { Mirror, SlimDOMOptions } from 'rrweb-snapshot';
 import { isShadowRoot, IGNORED_NODE, classMatchesRegex } from 'rrweb-snapshot';
 import { RRNode, RRIFrameElement, BaseRRNode } from 'rrdom';
-import dom from '@rrweb/utils';
+import * as dom from '@rrweb/utils';
 export { nowTimestamp } from '@rrweb/utils';
 
 export function on(
@@ -24,47 +23,6 @@ export function on(
   const options = { capture: true, passive: true };
   target.addEventListener(type, fn, options);
   return () => target.removeEventListener(type, fn, options);
-}
-
-// https://github.com/rrweb-io/rrweb/pull/407
-const DEPARTED_MIRROR_ACCESS_WARNING =
-  'Please stop import mirror directly. Instead of that,' +
-  '\r\n' +
-  'now you can use replayer.getMirror() to access the mirror instance of a replayer,' +
-  '\r\n' +
-  'or you can use record.mirror to access the mirror instance during recording.';
-/** @deprecated */
-export let _mirror: DeprecatedMirror = {
-  map: {},
-  getId() {
-    console.error(DEPARTED_MIRROR_ACCESS_WARNING);
-    return -1;
-  },
-  getNode() {
-    console.error(DEPARTED_MIRROR_ACCESS_WARNING);
-    return null;
-  },
-  removeNodeFromMap() {
-    console.error(DEPARTED_MIRROR_ACCESS_WARNING);
-  },
-  has() {
-    console.error(DEPARTED_MIRROR_ACCESS_WARNING);
-    return false;
-  },
-  reset() {
-    console.error(DEPARTED_MIRROR_ACCESS_WARNING);
-  },
-};
-if (typeof window !== 'undefined') {
-  _mirror = new Proxy(_mirror, {
-    get(target, prop, receiver) {
-      if (prop === 'map') {
-        console.error(DEPARTED_MIRROR_ACCESS_WARNING);
-      }
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-      return Reflect.get(target, prop, receiver);
-    },
-  });
 }
 
 // copy from underscore and modified
