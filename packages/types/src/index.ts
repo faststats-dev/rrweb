@@ -6,6 +6,7 @@ export enum EventType {
   Meta,
   Custom,
   Plugin,
+  // Never emitted. Kept so that Annotation keeps its value in recordings.
   Asset,
   Annotation,
 }
@@ -131,17 +132,6 @@ export type NetworkRecordOptions = {
   recordInitialRequests?: boolean;
 };
 
-export type NetworkEvent = pluginEvent<NetworkData>;
-
-export type assetEvent = {
-  type: EventType.Asset;
-  data: assetParam;
-};
-
-export type assetEventWithTime = assetEvent & {
-  timestamp: number;
-};
-
 export enum IncrementalSource {
   Mutation,
   MouseMove,
@@ -247,8 +237,7 @@ export type eventWithoutTime =
   | metaEvent
   | customEvent
   | annotationEvent
-  | pluginEvent
-  | assetEvent;
+  | pluginEvent;
 
 export type eventWithTime = eventWithoutTime & {
   timestamp: number;
@@ -444,11 +433,6 @@ export enum CanvasContext {
   WebGL,
   WebGL2,
 }
-
-export type SerializedCssTextArg = {
-  rr_type: 'CssText';
-  cssTexts: string[]; // usually just a single item
-};
 
 export type SerializedBlobArg = {
   rr_type: 'Blob';
@@ -677,22 +661,6 @@ export type customElementParam = {
 };
 
 export type customElementCallback = (c: customElementParam) => void;
-
-export type assetParam =
-  | {
-      url: string;
-      payload: SerializedCanvasArg | SerializedCssTextArg;
-      timestamp?: number;
-    }
-  | {
-      url: string;
-      failed: {
-        status?: number;
-        message: string;
-      };
-    };
-
-export type assetCallback = (d: assetParam, timestamp?: number | true) => void;
 
 export type throttleOptions = {
   leading?: boolean;
