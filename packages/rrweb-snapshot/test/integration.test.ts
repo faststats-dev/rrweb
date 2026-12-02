@@ -298,6 +298,26 @@ var snapshot = rrwebSnapshot.snapshot(document, {
     );
   });
 
+  it('inlines only the stylesheet of the link itself', async () => {
+    const page: Page = await browser.newPage();
+    await page.goto(`${serverURL}/html`);
+    await page.setContent(
+      `<link rel="preload" as="style" href="/css/style.css">
+      <link rel="stylesheet" href="/css/style.css">`,
+      { waitUntil: 'load' },
+    );
+    await page.evaluate(`${code}
+var snapshot = rrwebSnapshot.snapshot(document)`);
+    const links = (await page.evaluate(
+      `JSON.stringify(snapshot.childNodes[0].childNodes[0].childNodes.filter(n => n.tagName === 'link').map(n => n.attributes))`,
+    )) as string;
+    const [preload, stylesheet] = JSON.parse(links) as Record<string, string>[];
+    expect(preload.rel).toBe('preload');
+    expect(preload._cssText).toBeUndefined();
+    expect(stylesheet.rel).toBeUndefined();
+    expect(stylesheet._cssText).toBeTruthy();
+  });
+
   it('correctly saves blob:images offline', async () => {
     const page: Page = await browser.newPage();
 
