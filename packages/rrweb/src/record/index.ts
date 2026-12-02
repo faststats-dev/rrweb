@@ -1,7 +1,7 @@
 import {
   snapshot,
   slimDOMDefaults,
-  type MaskInputOptions,
+  maskInputOptionsDefaults,
   createMirror,
 } from '@faststats-internal/rrweb-snapshot';
 import { initObservers, mutationBuffers } from './observer';
@@ -21,11 +21,8 @@ import {
   type eventWithoutTime,
   type eventWithTime,
   IncrementalSource,
+  type incrementalData,
   type listenerHandler,
-  type mutationCallbackParam,
-  type scrollCallback,
-  type canvasMutationParam,
-  type adoptedStyleSheetParam,
 } from '@faststats-internal/rrweb-types';
 import type { CrossOriginIframeMessageEventContent } from '../types';
 import { IframeManager } from './iframe-manager';
@@ -66,7 +63,6 @@ function recordImpl<T = eventWithTime>(
     slimDOMOptions: _slimDOMOptions,
     maskInputFn,
     maskTextFn,
-    hooks,
     packFn,
     sampling = {},
     dataURLOptions = {},
@@ -115,29 +111,9 @@ function recordImpl<T = eventWithTime>(
   // reset mirror in case `record` this was called earlier
   mirror.reset();
 
-  const maskInputOptions: MaskInputOptions =
-    maskAllInputs === true
-      ? {
-          color: true,
-          date: true,
-          'datetime-local': true,
-          email: true,
-          month: true,
-          number: true,
-          range: true,
-          search: true,
-          tel: true,
-          text: true,
-          time: true,
-          url: true,
-          week: true,
-          textarea: true,
-          select: true,
-          password: true,
-        }
-      : _maskInputOptions !== undefined
-        ? _maskInputOptions
-        : { password: true };
+  const maskInputOptions = maskInputOptionsDefaults(
+    maskAllInputs === true || _maskInputOptions,
+  );
 
   const slimDOMOptions = slimDOMDefaults(_slimDOMOptions);
 
@@ -217,44 +193,21 @@ function recordImpl<T = eventWithTime>(
     }
   };
 
-  const wrappedMutationEmit = (m: mutationCallbackParam) => {
+  /** Returns a callback that emits its argument as incremental data from `source`. */
+  const incremental = (source: IncrementalSource) => (data: object) =>
     wrappedEmit({
       type: EventType.IncrementalSnapshot,
-      data: {
-        source: IncrementalSource.Mutation,
-        ...m,
-      },
+      data: { source, ...data } as incrementalData,
     });
-  };
-  const wrappedScrollEmit: scrollCallback = (p) =>
-    wrappedEmit({
-      type: EventType.IncrementalSnapshot,
-      data: {
-        source: IncrementalSource.Scroll,
-        ...p,
-      },
-    });
-  const wrappedCanvasMutationEmit = (p: canvasMutationParam) =>
-    wrappedEmit({
-      type: EventType.IncrementalSnapshot,
-      data: {
-        source: IncrementalSource.CanvasMutation,
-        ...p,
-      },
-    });
-
-  const wrappedAdoptedStyleSheetEmit = (a: adoptedStyleSheetParam) =>
-    wrappedEmit({
-      type: EventType.IncrementalSnapshot,
-      data: {
-        source: IncrementalSource.AdoptedStyleSheet,
-        ...a,
-      },
-    });
+  const wrappedMutationEmit = incremental(IncrementalSource.Mutation);
+  const wrappedScrollEmit = incremental(IncrementalSource.Scroll);
+  const wrappedCanvasMutationEmit = incremental(
+    IncrementalSource.CanvasMutation,
+  );
 
   const stylesheetManager = new StylesheetManager({
     mutationCb: wrappedMutationEmit,
-    adoptedStyleSheetCb: wrappedAdoptedStyleSheetEmit,
+    adoptedStyleSheetCb: incremental(IncrementalSource.AdoptedStyleSheet),
   });
 
   const iframeManager = new IframeManager({
@@ -401,137 +354,68 @@ function recordImpl<T = eventWithTime>(
     const handlers: listenerHandler[] = [];
 
     const observe = (doc: Document) => {
-      return callbackWrapper(initObservers)(
-        {
-          mutationCb: wrappedMutationEmit,
-          mousemoveCb: (positions, source) =>
-            wrappedEmit({
-              type: EventType.IncrementalSnapshot,
-              data: {
-                source,
-                positions,
-              },
-            }),
-          mouseInteractionCb: (d) =>
-            wrappedEmit({
-              type: EventType.IncrementalSnapshot,
-              data: {
-                source: IncrementalSource.MouseInteraction,
-                ...d,
-              },
-            }),
-          scrollCb: wrappedScrollEmit,
-          viewportResizeCb: (d) =>
-            wrappedEmit({
-              type: EventType.IncrementalSnapshot,
-              data: {
-                source: IncrementalSource.ViewportResize,
-                ...d,
-              },
-            }),
-          inputCb: (v) =>
-            wrappedEmit({
-              type: EventType.IncrementalSnapshot,
-              data: {
-                source: IncrementalSource.Input,
-                ...v,
-              },
-            }),
-          mediaInteractionCb: (p) =>
-            wrappedEmit({
-              type: EventType.IncrementalSnapshot,
-              data: {
-                source: IncrementalSource.MediaInteraction,
-                ...p,
-              },
-            }),
-          styleSheetRuleCb: (r) =>
-            wrappedEmit({
-              type: EventType.IncrementalSnapshot,
-              data: {
-                source: IncrementalSource.StyleSheetRule,
-                ...r,
-              },
-            }),
-          styleDeclarationCb: (r) =>
-            wrappedEmit({
-              type: EventType.IncrementalSnapshot,
-              data: {
-                source: IncrementalSource.StyleDeclaration,
-                ...r,
-              },
-            }),
-          canvasMutationCb: wrappedCanvasMutationEmit,
-          fontCb: (p) =>
-            wrappedEmit({
-              type: EventType.IncrementalSnapshot,
-              data: {
-                source: IncrementalSource.Font,
-                ...p,
-              },
-            }),
-          selectionCb: (p) => {
-            wrappedEmit({
-              type: EventType.IncrementalSnapshot,
-              data: {
-                source: IncrementalSource.Selection,
-                ...p,
-              },
-            });
-          },
-          customElementCb: (c) => {
-            wrappedEmit({
-              type: EventType.IncrementalSnapshot,
-              data: {
-                source: IncrementalSource.CustomElement,
-                ...c,
-              },
-            });
-          },
-          blockClass,
-          ignoreClass,
-          ignoreSelector,
-          maskTextClass,
-          maskTextSelector,
-          maskInputOptions,
-          inlineStylesheet,
-          sampling,
-          recordDOM,
-          recordCanvas,
-          inlineImages,
-          userTriggeredOnInput,
-          collectFonts,
-          doc,
-          maskInputFn,
-          maskTextFn,
-          keepIframeSrcFn,
-          blockSelector,
-          slimDOMOptions,
-          dataURLOptions,
-          mirror,
-          iframeManager,
-          stylesheetManager,
-          shadowDomManager,
-          processedNodeManager,
-          ignoreCSSAttributes,
-          plugins:
-            plugins
-              ?.filter((p) => p.observer)
-              ?.map((p) => ({
-                observer: p.observer!,
-                options: p.options,
-                callback: (payload: object) =>
-                  wrappedEmit({
-                    type: EventType.Plugin,
-                    data: {
-                      plugin: p.name,
-                      payload,
-                    },
-                  }),
-              })) || [],
-        },
-        hooks,
-      );
+      return callbackWrapper(initObservers)({
+        mutationCb: wrappedMutationEmit,
+        mousemoveCb: (positions, source) =>
+          wrappedEmit({
+            type: EventType.IncrementalSnapshot,
+            data: {
+              source,
+              positions,
+            },
+          }),
+        mouseInteractionCb: incremental(IncrementalSource.MouseInteraction),
+        scrollCb: wrappedScrollEmit,
+        viewportResizeCb: incremental(IncrementalSource.ViewportResize),
+        inputCb: incremental(IncrementalSource.Input),
+        mediaInteractionCb: incremental(IncrementalSource.MediaInteraction),
+        styleSheetRuleCb: incremental(IncrementalSource.StyleSheetRule),
+        styleDeclarationCb: incremental(IncrementalSource.StyleDeclaration),
+        canvasMutationCb: wrappedCanvasMutationEmit,
+        fontCb: incremental(IncrementalSource.Font),
+        selectionCb: incremental(IncrementalSource.Selection),
+        customElementCb: incremental(IncrementalSource.CustomElement),
+        blockClass,
+        ignoreClass,
+        ignoreSelector,
+        maskTextClass,
+        maskTextSelector,
+        maskInputOptions,
+        inlineStylesheet,
+        sampling,
+        recordDOM,
+        recordCanvas,
+        inlineImages,
+        userTriggeredOnInput,
+        collectFonts,
+        doc,
+        maskInputFn,
+        maskTextFn,
+        keepIframeSrcFn,
+        blockSelector,
+        slimDOMOptions,
+        dataURLOptions,
+        mirror,
+        iframeManager,
+        stylesheetManager,
+        shadowDomManager,
+        processedNodeManager,
+        ignoreCSSAttributes,
+        plugins: (plugins || [])
+          .filter((p) => p.observer)
+          .map((p) => ({
+            observer: p.observer!,
+            options: p.options,
+            callback: (payload: object) =>
+              wrappedEmit({
+                type: EventType.Plugin,
+                data: {
+                  plugin: p.name,
+                  payload,
+                },
+              }),
+          })),
+      });
     };
 
     // Observers of same-origin iframe documents, stopped when the document unloads.

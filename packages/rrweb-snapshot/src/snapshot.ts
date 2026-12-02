@@ -802,6 +802,36 @@ function lowerIfExists(
   }
 }
 
+/**
+ * Masks every input type for `true`, only passwords for `false` or
+ * `undefined`, and uses the given options otherwise.
+ */
+export function maskInputOptionsDefaults(
+  maskAllInputs: boolean | MaskInputOptions | undefined,
+): MaskInputOptions {
+  if (maskAllInputs === true) {
+    return {
+      color: true,
+      date: true,
+      'datetime-local': true,
+      email: true,
+      month: true,
+      number: true,
+      range: true,
+      search: true,
+      tel: true,
+      text: true,
+      time: true,
+      url: true,
+      week: true,
+      textarea: true,
+      select: true,
+      password: true,
+    };
+  }
+  return maskAllInputs || { password: true };
+}
+
 export function slimDOMDefaults(
   _slimDOMOptions: SlimDOMOptions | 'all' | true | false | undefined,
 ) {
@@ -1281,7 +1311,7 @@ function snapshot(
     inlineStylesheet = true,
     inlineImages = false,
     recordCanvas = false,
-    maskAllInputs = false,
+    maskAllInputs,
     maskTextFn,
     maskInputFn,
     slimDOM = false,
@@ -1294,31 +1324,7 @@ function snapshot(
     stylesheetLoadTimeout,
     keepIframeSrcFn = () => false,
   } = options || {};
-  const maskInputOptions: MaskInputOptions =
-    maskAllInputs === true
-      ? {
-          color: true,
-          date: true,
-          'datetime-local': true,
-          email: true,
-          month: true,
-          number: true,
-          range: true,
-          search: true,
-          tel: true,
-          text: true,
-          time: true,
-          url: true,
-          week: true,
-          textarea: true,
-          select: true,
-          password: true,
-        }
-      : maskAllInputs === false
-        ? {
-            password: true,
-          }
-        : maskAllInputs;
+  const maskInputOptions = maskInputOptionsDefaults(maskAllInputs);
   const slimDOMOptions = slimDOMDefaults(slimDOM);
 
   return serializeNodeWithId(n, {
