@@ -3,7 +3,6 @@
   "version": "2.3.1",
   "description": "rrweb's component to take a snapshot of DOM, aka DOM serializer",
   "scripts": {
-    "prepare": "npm run prepack",
     "prepack": "npm run build",
     "retest": "vitest run",
     "test": "bun run build && vitest run",

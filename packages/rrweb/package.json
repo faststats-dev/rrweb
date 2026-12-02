@@ -3,7 +3,6 @@
   "version": "2.3.1",
   "description": "record and replay the web",
   "scripts": {
-    "prepare": "npm run prepack",
     "prepack": "npm run build",
     "retest": "PUPPETEER_HEADLESS=true bun run retest:headful",
     "retest:headful": "vitest run --exclude test/benchmark",

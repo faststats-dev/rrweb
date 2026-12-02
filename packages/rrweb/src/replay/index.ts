@@ -55,12 +55,10 @@ import type {
   incrementalData,
   Handler,
   Emitter,
-  metaEvent,
   mutationData,
   scrollData,
   inputData,
   canvasMutationData,
-  styleValueWithPriority,
   mouseMovePos,
   IWindow,
   canvasMutationCommand,
@@ -423,9 +421,7 @@ export class Replayer {
           return;
         }
         this.firstFullSnapshot = firstFullsnapshot;
-        this.rebuildFullSnapshot(
-          firstFullsnapshot,
-        );
+        this.rebuildFullSnapshot(firstFullsnapshot);
         this.iframe.contentWindow?.scrollTo(
           (firstFullsnapshot as fullSnapshotEvent).data.initialOffset,
         );
@@ -1913,9 +1909,7 @@ export class Replayer {
               // depending on whether the textarea has been modified by the user yet
               // TODO: replaceChildNodes is not available in RRDom
               const textarea = target as TNode;
-              textarea.childNodes.forEach((c) =>
-                textarea.removeChild(c),
-              );
+              textarea.childNodes.forEach((c) => textarea.removeChild(c));
               const tn = target.ownerDocument?.createTextNode(value);
               if (tn) {
                 textarea.appendChild(tn as TNode);
