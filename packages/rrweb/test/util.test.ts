@@ -69,7 +69,7 @@ describe('Utilities for other modules', () => {
         styleList.push(styleSheet);
       }
       expect(mirror.reset()).toBeUndefined();
-      for (let s of styleList) expect(mirror.has(s)).toBeFalsy();
+      for (const s of styleList) expect(mirror.has(s)).toBeFalsy();
       expect(mirror.add(new CSSStyleSheet())).toBe(1);
     });
   });

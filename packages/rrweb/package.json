@@ -74,7 +74,6 @@
     "@types/jest-image-snapshot": "^6.4.2",
     "@types/node": "^18.19.130",
     "@types/offscreencanvas": "^2019.7.3",
-    "@types/prettier": "2.7.3",
     "construct-style-sheets-polyfill": "^3.1.0",
     "fast-mhtml": "^1.1.9",
     "inquirer": "^9.3.8",

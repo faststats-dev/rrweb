@@ -409,7 +409,7 @@ function initInputObserver({
       !target ||
       !tagName ||
       !INPUT_TAGS.includes(tagName) ||
-      isBlocked(target as Node, blockClass, blockSelector, true)
+      isBlocked(target, blockClass, blockSelector, true)
     ) {
       return;
     }
@@ -563,7 +563,7 @@ function getIdAndStyleId(
 } {
   let id, styleId;
   if (!sheet) return {};
-  if (sheet.ownerNode) id = mirror.getId(sheet.ownerNode as Node);
+  if (sheet.ownerNode) id = mirror.getId(sheet.ownerNode);
   else styleId = styleMirror.getId(sheet);
   return {
     styleId,
@@ -973,14 +973,14 @@ function initMediaInteractionObserver({
         if (
           !target ||
           !(target instanceof HTMLMediaElement) ||
-          isBlocked(target as Node, blockClass, blockSelector, true)
+          isBlocked(target, blockClass, blockSelector, true)
         ) {
           return;
         }
         const { currentTime, volume, muted, playbackRate, loop } = target;
         mediaInteractionCb({
           type,
-          id: mirror.getId(target as Node),
+          id: mirror.getId(target),
           currentTime,
           volume,
           muted,

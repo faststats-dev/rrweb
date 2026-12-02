@@ -249,8 +249,8 @@ describe('record', function (this: ISuite) {
       const selection = window.getSelection();
       const range = new Range();
 
-      range.setStart(startNode!.firstChild!, 10);
-      range.setEnd(endNode!.firstChild!, 2);
+      range.setStart(startNode.firstChild!, 10);
+      range.setEnd(endNode.firstChild!, 2);
 
       selection?.addRange(range);
     });
@@ -626,13 +626,13 @@ describe('record', function (this: ISuite) {
         });
 
         setTimeout(() => {
-          sheet.replace!('div { color: yellow; }');
-          sheet2.replace!('h1 { color: blue; }');
+          void sheet.replace('div { color: yellow; }');
+          void sheet2.replace('h1 { color: blue; }');
         }, 0);
 
         setTimeout(() => {
-          sheet.replaceSync!('div { display: inline ; }');
-          sheet2.replaceSync!('h1 { font-size: large; }');
+          sheet.replaceSync('div { display: inline ; }');
+          sheet2.replaceSync('h1 { font-size: large; }');
         }, 5);
 
         setTimeout(() => {
@@ -670,7 +670,7 @@ describe('record', function (this: ISuite) {
       `;
 
       let shadowHost = document.querySelector('div')!;
-      shadowHost!.attachShadow({ mode: 'open' });
+      shadowHost.attachShadow({ mode: 'open' });
       let iframeDocument: Document;
       const NestedDepth = 4;
       // construct nested shadow doms and iframe elements
@@ -683,15 +683,15 @@ describe('record', function (this: ISuite) {
         shadowHost = iframeDocument.createElement('div');
         shadowHost.id = `shadow-host-${i + 1}`;
         iframeDocument.body.append(shadowHost);
-        shadowHost!.attachShadow({ mode: 'open' });
+        shadowHost.attachShadow({ mode: 'open' });
       }
 
       const iframeWin = iframeDocument!.defaultView!;
       const sheet1 = new iframeWin.CSSStyleSheet();
-      sheet1.replaceSync!('h1 {color: blue;}');
+      sheet1.replaceSync('h1 {color: blue;}');
       iframeDocument!.adoptedStyleSheets = [sheet1];
       const sheet2 = new iframeWin.CSSStyleSheet();
-      sheet2.replaceSync!('div {font-size: large;}');
+      sheet2.replaceSync('div {font-size: large;}');
       shadowHost.shadowRoot!.adoptedStyleSheets = [sheet2];
 
       const { rrweb, emit } = window as unknown as IWindow;
@@ -700,13 +700,13 @@ describe('record', function (this: ISuite) {
       });
 
       setTimeout(() => {
-        sheet1.insertRule!('div { display: inline ; }', 1);
-        sheet2.replaceSync!('h1 { font-size: large; }');
+        sheet1.insertRule('div { display: inline ; }', 1);
+        sheet2.replaceSync('h1 { font-size: large; }');
       }, 100);
 
       setTimeout(() => {
         const sheet3 = new iframeWin.CSSStyleSheet();
-        sheet3.replaceSync!('span {background-color: red;}');
+        sheet3.replaceSync('span {background-color: red;}');
         iframeDocument!.adoptedStyleSheets = [sheet3, sheet2];
         shadowHost.shadowRoot!.adoptedStyleSheets = [sheet1, sheet3];
       }, 150);
@@ -722,10 +722,10 @@ describe('record', function (this: ISuite) {
             <div id="shadow-host-1">entry</div>
           `;
 
-        let shadowHost = document.querySelector('div')!;
-        shadowHost!.attachShadow({ mode: 'open' });
+        const shadowHost = document.querySelector('div')!;
+        shadowHost.attachShadow({ mode: 'open' });
         const sheet = new CSSStyleSheet();
-        sheet.replaceSync!('h1 {color: blue;}');
+        sheet.replaceSync('h1 {color: blue;}');
         shadowHost.shadowRoot!.adoptedStyleSheets = [sheet];
 
         const { rrweb, emit } = window as unknown as IWindow;
@@ -798,7 +798,7 @@ describe('record', function (this: ISuite) {
         setTimeout(() => {
           const div = document.getElementById('here-and-gone');
           if (div) {
-            div.parentNode?.removeChild(div as HTMLElement);
+            div.parentNode?.removeChild(div);
           }
         }, 15);
         setTimeout(() => {
@@ -890,11 +890,11 @@ describe('record', function (this: ISuite) {
     });
 
     afterAll(async () => {
-      await server.close();
+      server.close();
     });
 
     it('captures stylesheets that are still loading', async () => {
-      ctx.page.evaluate((serverURL) => {
+      void ctx.page.evaluate((serverURL) => {
         const { record } = (window as unknown as IWindow).rrweb;
 
         record({
@@ -915,7 +915,7 @@ describe('record', function (this: ISuite) {
     });
 
     it('captures stylesheets in iframes that are still loading', async () => {
-      ctx.page.evaluate(() => {
+      void ctx.page.evaluate(() => {
         const iframe = document.createElement('iframe');
         iframe.setAttribute('src', `/html/hello-world.html?2`);
         document.body.appendChild(iframe);
@@ -932,7 +932,7 @@ describe('record', function (this: ISuite) {
 
       await waitForRAF(ctx.page);
 
-      ctx.page.evaluate(() => {
+      void ctx.page.evaluate(() => {
         const iframe = document.querySelector('iframe')!;
         const iframeDoc = iframe.contentDocument!;
         const linkEl = document.createElement('link');
@@ -985,7 +985,7 @@ describe('record', function (this: ISuite) {
       `;
 
         const sheet = new CSSStyleSheet();
-        sheet.replaceSync!(
+        sheet.replaceSync(
           'div { color: yellow; } h2 { color: orange; } h3 { font-size: larger;}',
         );
         // Add stylesheet to a document.
@@ -999,7 +999,7 @@ describe('record', function (this: ISuite) {
           '<div>div in shadow dom 1</div><span>span in shadow dom 1</span>';
         const sheet2 = new CSSStyleSheet();
 
-        sheet2.replaceSync!('span { color: red; }');
+        sheet2.replaceSync('span { color: red; }');
 
         shadow.adoptedStyleSheets = [sheet, sheet2];
 
@@ -1008,7 +1008,7 @@ describe('record', function (this: ISuite) {
         const sheet3 = new (
           iframe!.contentWindow! as IWindow & typeof globalThis
         ).CSSStyleSheet();
-        sheet3.replaceSync!('h1 { color: blue; }');
+        sheet3.replaceSync('h1 { color: blue; }');
 
         iframe!.contentDocument!.adoptedStyleSheets = [sheet3];
 
@@ -1027,7 +1027,7 @@ describe('record', function (this: ISuite) {
           shadow.innerHTML =
             '<div>div in shadow dom 2</div><span>span in shadow dom 2</span>';
           const sheet4 = new CSSStyleSheet();
-          sheet4.replaceSync!('span { color: green; }');
+          sheet4.replaceSync('span { color: green; }');
           shadow.adoptedStyleSheets = [sheet, sheet4];
 
           document.adoptedStyleSheets = [sheet4, sheet, sheet2];
@@ -1035,7 +1035,7 @@ describe('record', function (this: ISuite) {
           const sheet5 = new (
             iframe!.contentWindow! as IWindow & typeof globalThis
           ).CSSStyleSheet();
-          sheet5.replaceSync!('h2 { color: purple; }');
+          sheet5.replaceSync('h2 { color: purple; }');
           iframe!.contentDocument!.adoptedStyleSheets = [sheet5, sheet3];
         }, 10);
 
@@ -1050,7 +1050,7 @@ describe('record', function (this: ISuite) {
   });
 
   it('does not throw error when stopping recording after iframe becomes cross-origin', async () => {
-    await ctx.page.evaluate(async () => {
+    await ctx.page.evaluate(() => {
       const { record } = (window as unknown as IWindow).rrweb;
       const stopRecord = record({
         emit: (window as unknown as IWindow).emit,
@@ -1061,7 +1061,7 @@ describe('record', function (this: ISuite) {
       document.body.appendChild(iframe);
     });
     await waitForRAF(ctx.page);
-    await ctx.page.evaluate(async () => {
+    await ctx.page.evaluate(() => {
       (window as any).iframe.src = 'https://www.example.com'; // Change the same origin iframe to a cross origin iframe after it's recorded
     });
     await waitForRAF(ctx.page);

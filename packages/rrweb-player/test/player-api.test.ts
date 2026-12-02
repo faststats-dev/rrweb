@@ -173,7 +173,7 @@ describe.each([
     player.$destroy();
   });
 
-  it('plays a range and calls the after hook', async () => {
+  it('plays a range and calls the after hook', () => {
     const { player } = create();
     let done = false;
     player.playRange(1000, 2000, false, () => {

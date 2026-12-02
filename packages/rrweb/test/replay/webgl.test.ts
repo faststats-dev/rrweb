@@ -1,4 +1,3 @@
-import * as fs from 'fs';
 import * as path from 'path';
 import { vi } from 'vitest';
 import { launchPuppeteer } from '../utils';

@@ -313,7 +313,7 @@ export class IframeManager {
           obj[key] as number[],
         ) as T[keyof T];
       } else {
-        (obj[key] as number) = iframeMirror.getId(iframeEl, obj[key] as number);
+        (obj[key] as number) = iframeMirror.getId(iframeEl, obj[key]);
       }
     }
 

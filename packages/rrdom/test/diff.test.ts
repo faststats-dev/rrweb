@@ -78,11 +78,11 @@ function createTree(
   if (rrDocument) {
     rrDocument.mirror.add(root as unknown as RRNode, sn);
   } else {
-    mirror.add(root as unknown as Node, sn);
+    mirror.add(root, sn);
   }
 
   if (treeNode.children)
-    for (let child of treeNode.children) {
+    for (const child of treeNode.children) {
       const childNode = createTree(child, rrDocument, mirror) as TNode;
       if (rrDocument) root.appendChild(childNode);
       else root.appendChild(childNode);
@@ -111,11 +111,21 @@ describe('diff algorithm for rrdom', () => {
     mirror = createMirror();
     replayer = {
       mirror,
-      applyCanvas: () => {},
-      applyInput: () => {},
-      applyScroll: () => {},
-      applyStyleSheetMutation: () => {},
-      afterAppend: () => {},
+      applyCanvas: () => {
+        /* empty */
+      },
+      applyInput: () => {
+        /* empty */
+      },
+      applyScroll: () => {
+        /* empty */
+      },
+      applyStyleSheetMutation: () => {
+        /* empty */
+      },
+      afterAppend: () => {
+        /* empty */
+      },
     };
     document.write('<!DOCTYPE html><html><head></head><body></body></html>');
     // Mock the original console.warn function to make the test fail once console.warn is called.
@@ -274,13 +284,13 @@ describe('diff algorithm for rrdom', () => {
       expect(replayer.applyCanvas).toHaveBeenCalledTimes(MutationNumber);
     });
 
-    it('should diff a media element', async () => {
+    it('should diff a media element', () => {
       // mock the HTMLMediaElement of jsdom
       let paused = true;
-      window.HTMLMediaElement.prototype.play = async () => {
+      window.HTMLMediaElement.prototype.play = () => {
         paused = false;
       };
-      window.HTMLMediaElement.prototype.pause = async () => {
+      window.HTMLMediaElement.prototype.pause = () => {
         paused = true;
       };
       Object.defineProperty(HTMLMediaElement.prototype, 'paused', {
@@ -360,8 +370,8 @@ describe('diff algorithm for rrdom', () => {
 
       rrNode.attributes = { id: 'node1', class: 'node' };
       diff(node, rrNode, replayer);
-      expect((node as Node as HTMLElement).id).toBe('node1');
-      expect((node as Node as HTMLElement).className).toBe('node');
+      expect(node.id).toBe('node1');
+      expect(node.className).toBe('node');
     });
 
     it('ignores invalid attributes', () => {
@@ -383,9 +393,9 @@ describe('diff algorithm for rrdom', () => {
 
       rrNode.attributes = { id: 'node1', class: 'node', '@click': 'foo' };
       diff(node, rrNode, replayer);
-      expect((node as Node as HTMLElement).id).toBe('node1');
-      expect((node as Node as HTMLElement).className).toBe('node');
-      expect('@click' in (node as Node as HTMLElement)).toBe(false);
+      expect(node.id).toBe('node1');
+      expect(node.className).toBe('node');
+      expect('@click' in node).toBe(false);
       expect(warn).toHaveBeenCalledTimes(1);
       warn.mockClear();
     });
@@ -396,9 +406,9 @@ describe('diff algorithm for rrdom', () => {
       const sn = Object.assign({}, elementSn, { tagName });
       mirror.add(node, sn);
 
-      (node as Node as HTMLElement).id = 'element1';
-      (node as Node as HTMLElement).className = 'element';
-      (node as Node as HTMLElement).setAttribute('style', 'color: black');
+      node.id = 'element1';
+      node.className = 'element';
+      node.setAttribute('style', 'color: black');
       const rrDocument = new RRDocument();
       const rrNode = rrDocument.createElement(tagName);
       const sn2 = Object.assign({}, elementSn, { tagName });
@@ -406,17 +416,15 @@ describe('diff algorithm for rrdom', () => {
 
       rrNode.attributes = { id: 'node1', class: 'node', style: 'color: white' };
       diff(node, rrNode, replayer);
-      expect((node as Node as HTMLElement).id).toBe('node1');
-      expect((node as Node as HTMLElement).className).toBe('node');
-      expect((node as Node as HTMLElement).getAttribute('style')).toBe(
-        'color: white',
-      );
+      expect(node.id).toBe('node1');
+      expect(node.className).toBe('node');
+      expect(node.getAttribute('style')).toBe('color: white');
 
       rrNode.attributes = { id: 'node2' };
       diff(node, rrNode, replayer);
-      expect((node as Node as HTMLElement).id).toBe('node2');
-      expect((node as Node as HTMLElement).className).toBe('');
-      expect((node as Node as HTMLElement).getAttribute('style')).toBe(null);
+      expect(node.id).toBe('node2');
+      expect(node.className).toBe('');
+      expect(node.getAttribute('style')).toBe(null);
     });
 
     it('can delete old properties', () => {
@@ -425,9 +433,9 @@ describe('diff algorithm for rrdom', () => {
       const sn = Object.assign({}, elementSn, { tagName });
       mirror.add(node, sn);
 
-      (node as Node as HTMLElement).id = 'element1';
-      (node as Node as HTMLElement).className = 'element';
-      (node as Node as HTMLElement).setAttribute('style', 'color: black');
+      node.id = 'element1';
+      node.className = 'element';
+      node.setAttribute('style', 'color: black');
       const rrDocument = new RRDocument();
       const rrNode = rrDocument.createElement(tagName);
       const sn2 = Object.assign({}, elementSn, { tagName });
@@ -435,15 +443,15 @@ describe('diff algorithm for rrdom', () => {
 
       rrNode.attributes = { id: 'node1' };
       diff(node, rrNode, replayer);
-      expect((node as Node as HTMLElement).id).toBe('node1');
-      expect((node as Node as HTMLElement).className).toBe('');
-      expect((node as Node as HTMLElement).getAttribute('style')).toBe(null);
+      expect(node.id).toBe('node1');
+      expect(node.className).toBe('');
+      expect(node.getAttribute('style')).toBe(null);
 
       rrNode.attributes = { src: 'link' };
       diff(node, rrNode, replayer);
-      expect((node as Node as HTMLElement).id).toBe('');
-      expect((node as Node as HTMLElement).className).toBe('');
-      expect((node as Node as HTMLElement).getAttribute('src')).toBe('link');
+      expect(node.id).toBe('');
+      expect(node.className).toBe('');
+      expect(node.getAttribute('src')).toBe('link');
     });
 
     it('can diff scroll positions', () => {
@@ -452,8 +460,8 @@ describe('diff algorithm for rrdom', () => {
       const sn = Object.assign({}, elementSn, { tagName });
       mirror.add(node, sn);
 
-      expect((node as Node as HTMLElement).scrollLeft).toEqual(0);
-      expect((node as Node as HTMLElement).scrollTop).toEqual(0);
+      expect(node.scrollLeft).toEqual(0);
+      expect(node.scrollTop).toEqual(0);
       const rrDocument = new RRDocument();
       const rrNode = rrDocument.createElement(tagName);
       const sn2 = Object.assign({}, elementSn, { tagName });
@@ -462,8 +470,8 @@ describe('diff algorithm for rrdom', () => {
       rrNode.scrollLeft = 100;
       rrNode.scrollTop = 200;
       diff(node, rrNode, replayer);
-      expect((node as Node as HTMLElement).scrollLeft).toEqual(100);
-      expect((node as Node as HTMLElement).scrollTop).toEqual(200);
+      expect(node.scrollLeft).toEqual(100);
+      expect(node.scrollTop).toEqual(200);
     });
 
     it('can diff properties for SVG elements', () => {
@@ -487,7 +495,7 @@ describe('diff algorithm for rrdom', () => {
       vi.restoreAllMocks();
     });
 
-    it('can diff properties for canvas', async () => {
+    it('can diff properties for canvas', () => {
       const element = document.createElement('canvas');
       const rrDocument = new RRDocument();
       const rrCanvas = rrDocument.createElement('canvas');
@@ -983,9 +991,9 @@ describe('diff algorithm for rrdom', () => {
 
     it('handle random shuffle 1', () => {
       /* Number of elements remains the same and no element will be added or removed. */
-      let oldElementsNum = 15,
+      const oldElementsNum = 15,
         newElementsNum = 15;
-      let oldElementsIds: number[] = [],
+      const oldElementsIds: number[] = [],
         newElementsIds: number[] = [];
       for (let i = 1; i <= oldElementsNum; i++) {
         oldElementsIds.push(i);
@@ -1028,7 +1036,7 @@ describe('diff algorithm for rrdom', () => {
 
     it('handle random shuffle 2', () => {
       /* May need to add or remove some elements. */
-      let oldElementsNum = 20,
+      const oldElementsNum = 20,
         newElementsNum = 30;
       let oldElementsIds: number[] = [],
         newElementsIds: number[] = [];
@@ -1194,7 +1202,7 @@ describe('diff algorithm for rrdom', () => {
         id: 1,
       } as serializedNodeWithId);
 
-      expect((node as Node as HTMLElement).shadowRoot).toBeNull();
+      expect(node.shadowRoot).toBeNull();
 
       const rrDocument = new RRDocument();
       const rrNode = rrDocument.createElement(tagName);
@@ -1210,12 +1218,9 @@ describe('diff algorithm for rrdom', () => {
       expect(rrNode.shadowRoot!.childNodes.length).toBe(1);
 
       diff(node, rrNode, replayer, rrDocument.mirror);
-      expect((node as Node as HTMLElement).shadowRoot).not.toBeNull();
-      expect((node as Node as HTMLElement).shadowRoot!.childNodes.length).toBe(
-        1,
-      );
-      const childElement = (node as Node as HTMLElement).shadowRoot!
-        .childNodes[0] as HTMLElement;
+      expect(node.shadowRoot).not.toBeNull();
+      expect(node.shadowRoot!.childNodes.length).toBe(1);
+      const childElement = node.shadowRoot!.childNodes[0] as HTMLElement;
       expect(childElement.tagName).toEqual('DIV');
     });
   });
@@ -1292,7 +1297,7 @@ describe('diff algorithm for rrdom', () => {
             attributes: {},
           },
         ],
-      } as serializedNodeWithId);
+      });
       replayer.mirror.add(iframe.contentDocument!.childNodes[0], {
         id: 2,
         rootId: 1,
@@ -1300,7 +1305,7 @@ describe('diff algorithm for rrdom', () => {
         tagName: 'html',
         childNodes: [],
         attributes: {},
-      } as serializedNodeWithId);
+      });
 
       const rrDocument = new RRDocument();
       rrDocument.mirror.add(rrDocument, getDefaultSN(rrDocument, 1));
@@ -1339,12 +1344,12 @@ describe('diff algorithm for rrdom', () => {
         tagName: 'iframe',
         childNodes: [],
         attributes: {},
-      } as serializedNodeWithId);
+      });
       replayer.mirror.add(iframeInDom.contentDocument!, {
         id: 4,
         type: 0,
         childNodes: [],
-      } as serializedNodeWithId);
+      });
 
       const rrDocument = new RRDocument();
 
@@ -1352,8 +1357,8 @@ describe('diff algorithm for rrdom', () => {
       rrDocument.mirror.add(rrIframeEl, getDefaultSN(rrIframeEl, 3));
       rrDocument.appendChild(rrIframeEl);
       rrDocument.mirror.add(
-        rrIframeEl.contentDocument!,
-        getDefaultSN(rrIframeEl.contentDocument!, 4),
+        rrIframeEl.contentDocument,
+        getDefaultSN(rrIframeEl.contentDocument, 4),
       );
 
       const rrDocType = rrDocument.createDocumentType('html', '', '');
@@ -1563,7 +1568,9 @@ describe('diff algorithm for rrdom', () => {
       const rrdom = buildFromDom(document);
       document.open();
       diff(document, rrdom, replayer);
-      replayer.afterAppend = () => {};
+      replayer.afterAppend = () => {
+        /* empty */
+      };
     });
 
     it('should call afterAppend callback in the post traversal order', () => {
@@ -1686,10 +1693,10 @@ describe('diff algorithm for rrdom', () => {
       const sn2 = Object.assign({}, elementSn, { id: 0 });
       rrDocument.mirror.add(rrNode, sn2);
 
-      let result = createOrGetNode(rrNode, mirror, rrDocument.mirror);
+      const result = createOrGetNode(rrNode, mirror, rrDocument.mirror);
       expect(result).toBeInstanceOf(HTMLElement);
       expect(mirror.getId(result)).toBe(0);
-      expect((result as Node as HTMLElement).tagName).toBe('DIV');
+      expect((result as HTMLElement).tagName).toBe('DIV');
     });
 
     it('create a node from RRNode', () => {
@@ -1705,14 +1712,14 @@ describe('diff algorithm for rrdom', () => {
       result = createOrGetNode(rrNode, mirror, rrDocument.mirror);
       expect(result).toBeInstanceOf(Text);
       expect(mirror.getId(result)).toBe(1);
-      expect((result as Node as Text).textContent).toBe(textContent);
+      expect((result as Text).textContent).toBe(textContent);
 
       rrNode = rrDocument.createComment(textContent);
       rrDocument.mirror.add(rrNode, getDefaultSN(rrNode, 2));
       result = createOrGetNode(rrNode, mirror, rrDocument.mirror);
       expect(result).toBeInstanceOf(Comment);
       expect(mirror.getId(result)).toBe(2);
-      expect((result as Node as Comment).textContent).toBe(textContent);
+      expect((result as Comment).textContent).toBe(textContent);
 
       rrNode = rrDocument.createCDATASection('');
       rrDocument.mirror.add(rrNode, getDefaultSN(rrNode, 3));
@@ -1724,14 +1731,18 @@ describe('diff algorithm for rrdom', () => {
     it('create a DocumentType from RRDocumentType', () => {
       const rrDocument = new RRDocument();
       const publicId = '-//W3C//DTD XHTML 1.0 Transitional//EN';
-      let rrNode: RRNode = rrDocument.createDocumentType('html', publicId, '');
+      const rrNode: RRNode = rrDocument.createDocumentType(
+        'html',
+        publicId,
+        '',
+      );
       rrDocument.mirror.add(rrNode, getDefaultSN(rrNode, 0));
-      let result = createOrGetNode(rrNode, mirror, rrDocument.mirror);
+      const result = createOrGetNode(rrNode, mirror, rrDocument.mirror);
       expect(result).toBeInstanceOf(DocumentType);
       expect(mirror.getId(result)).toBe(0);
-      expect((result as Node as DocumentType).name).toEqual('html');
-      expect((result as Node as DocumentType).publicId).toEqual(publicId);
-      expect((result as Node as DocumentType).systemId).toEqual('');
+      expect((result as DocumentType).name).toEqual('html');
+      expect((result as DocumentType).publicId).toEqual(publicId);
+      expect((result as DocumentType).systemId).toEqual('');
     });
 
     it('can get a node if it already exists', () => {
@@ -1747,11 +1758,11 @@ describe('diff algorithm for rrdom', () => {
       mirror.add(text, sn);
       const rrNode: RRNode = rrDocument.createTextNode(textContent);
       rrDocument.mirror.add(rrNode, getDefaultSN(rrNode, 0));
-      let result = createOrGetNode(rrNode, mirror, rrDocument.mirror);
+      const result = createOrGetNode(rrNode, mirror, rrDocument.mirror);
 
       expect(result).toBeInstanceOf(Text);
       expect(mirror.getId(result)).toBe(0);
-      expect((result as Node as Text).textContent).toBe(textContent);
+      expect((result as Text).textContent).toBe(textContent);
       expect(result).toEqual(text);
       // To make sure the existed text node is used.
       expect(mirror.getMeta(result)).toEqual(mirror.getMeta(text));
@@ -1852,7 +1863,7 @@ describe('diff algorithm for rrdom', () => {
 
     it('should compare two elements', () => {
       // Compare two elements with different tagNames
-      let node1 = document.createElement('div');
+      const node1 = document.createElement('div');
       let node2 = rrdom.createElement('span');
       NodeMirror.add(node1, getDefaultSN(rrdom.createElement('div'), 1));
       rrdomMirror.add(node2, getDefaultSN(node2, 1));

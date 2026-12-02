@@ -56,7 +56,7 @@ describe('video', () => {
   });
 
   afterAll(async () => {
-    await server.close();
+    server.close();
     await browser.close();
   });
 

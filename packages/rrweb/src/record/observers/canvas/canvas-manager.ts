@@ -7,7 +7,6 @@ import type {
   canvasMutationWithType,
   IWindow,
   listenerHandler,
-  CanvasArg,
   DataURLOptions,
 } from '@rrweb/types';
 import { isBlocked } from '../../../utils';
@@ -138,7 +137,7 @@ export class CanvasManager {
                     type,
                   },
                 ],
-              } as CanvasArg,
+              },
               0,
               0,
             ],
@@ -281,7 +280,8 @@ export class CanvasManager {
     if (!valuesWithType || id === -1) return;
 
     const values = valuesWithType.map((value) => {
-      const { type, ...rest } = value;
+      // eslint-disable-next-line no-unused-vars -- drop `type` from each value
+      const { type: _type, ...rest } = value;
       return rest;
     });
     const { type } = valuesWithType[0];
