@@ -19,19 +19,19 @@ The `next` branch intentionally carries `.changeset/pre.json`:
 Keep this file in prerelease mode on `next`. The `tag` must stay `next` so
 Changesets publishes prerelease packages with the npm `next` dist-tag.
 
-Do not put `main` into the `next` prerelease mode. Current `main` should not
-have `.changeset/pre.json`; stable releases from `main` continue to publish as
+Do not put `faststats` into the `next` prerelease mode. Current `faststats` should not
+have `.changeset/pre.json`; stable releases from `faststats` continue to publish as
 normal and move `latest` only through the regular stable release process.
 
 ## Regular operation
 
-Bring stable branch updates into `next` as needed, either by merging `main` or
+Bring stable branch updates into `next` as needed, either by merging `faststats` or
 by cherry-picking specific commits:
 
 ```sh
 git switch next
 git fetch origin
-git merge origin/main
+git merge origin/faststats
 ```
 
 If the merge conflicts on `.changeset/pre.json`, resolve the conflict by keeping
@@ -42,20 +42,20 @@ before promotion. Include normal Changesets for user-facing package changes; the
 release workflow will turn those changesets into generated prerelease version
 commits on `next`.
 
-## Promoting work back to main
+## Promoting work back to faststats
 
-Do not merge `next` wholesale back to `main`. Promotion should copy only the
+Do not merge `next` wholesale back to `faststats`. Promotion should copy only the
 human-authored feature work that is ready for stable release:
 
 ```sh
-git switch main
+git switch faststats
 git fetch origin
 git cherry-pick <feature-commit-sha>
 ```
 
 Cherry-pick source, docs, tests, and normal changeset commits that describe the
 feature. Never cherry-pick generated `Version Packages (next)` commits from
-`next` to `main`.
+`next` to `faststats`.
 
 When promoting, exclude release-generated files from the cherry-pick if they are
 present in the selected commits:
@@ -65,12 +65,12 @@ present in the selected commits:
 - version-only `package.json` changes
 
 Those files are generated separately by the stable release workflow after the
-promoted changesets land on `main`.
+promoted changesets land on `faststats`.
 
 If a cherry-pick includes both feature code and generated release changes, use a
 non-committing cherry-pick and reset generated release files before committing.
 Restore prerelease metadata and generated changelogs outright, then inspect
-package manifests hunk-by-hunk so version-only changes do not move to `main`:
+package manifests hunk-by-hunk so version-only changes do not move to `faststats`:
 
 ```sh
 git cherry-pick --no-commit <feature-commit-sha>
@@ -90,7 +90,7 @@ metadata changes only when they are part of the promoted feature.
 
 ## Release workflow
 
-The release workflow runs on both `main` and `next`. On `next`, Changesets
+The release workflow runs on both `faststats` and `next`. On `next`, Changesets
 publishes prerelease packages to npm using the `next` dist-tag.
 
 The workflow publishes only the npm packages. The Chrome extension
