@@ -699,12 +699,17 @@ function handleScroll(node: Node, mirror: Mirror) {
   if (n?.type !== NodeType.Element) {
     return;
   }
-  const el = node as HTMLElement;
-  if (Object.prototype.hasOwnProperty.call(n.attributes, 'rr_scrollLeft')) {
-    el.scrollLeft = n.attributes.rr_scrollLeft as number;
+  // Older recordings can omit `attributes` on element nodes.
+  const attributes = n.attributes as typeof n.attributes | undefined;
+  if (!attributes) {
+    return;
   }
-  if (Object.prototype.hasOwnProperty.call(n.attributes, 'rr_scrollTop')) {
-    el.scrollTop = n.attributes.rr_scrollTop as number;
+  const el = node as HTMLElement;
+  if (Object.prototype.hasOwnProperty.call(attributes, 'rr_scrollLeft')) {
+    el.scrollLeft = attributes.rr_scrollLeft as number;
+  }
+  if (Object.prototype.hasOwnProperty.call(attributes, 'rr_scrollTop')) {
+    el.scrollTop = attributes.rr_scrollTop as number;
   }
 }
 
