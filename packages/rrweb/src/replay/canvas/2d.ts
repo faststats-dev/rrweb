@@ -39,7 +39,7 @@ export default async function canvasMutation({
       }
       const original = ctx[
         mutation.property as Exclude<keyof typeof ctx, 'canvas'>
-      ] as (ctx: CanvasRenderingContext2D, args: unknown[]) => void;
+      ] as (this: CanvasRenderingContext2D, ...args: unknown[]) => void;
 
       /**
        * We have serialized the image source into base64 string during recording,

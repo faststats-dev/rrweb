@@ -401,20 +401,17 @@ function recordImpl<T = eventWithTime>(
         shadowDomManager,
         processedNodeManager,
         ignoreCSSAttributes,
-        plugins: (plugins || [])
-          .filter((p) => p.observer)
-          .map((p) => ({
-            observer: p.observer!,
-            options: p.options,
-            callback: (payload: object) =>
-              wrappedEmit({
-                type: EventType.Plugin,
-                data: {
-                  plugin: p.name,
-                  payload,
-                },
-              }),
-          })),
+        plugins: (plugins || []).map((plugin) => ({
+          plugin,
+          callback: (payload: unknown) =>
+            wrappedEmit({
+              type: EventType.Plugin,
+              data: {
+                plugin: plugin.name,
+                payload,
+              },
+            }),
+        })),
       });
     };
 

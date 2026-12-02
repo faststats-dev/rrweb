@@ -6,6 +6,7 @@ import {
 import type { RRMediaElement } from '@faststats-internal/rrweb-dom';
 import type { createPlayerService, createSpeedService } from '../machine';
 import type { Mirror } from '@faststats-internal/rrweb-snapshot';
+import { errorMessage } from '../../utils';
 import type {
   mediaInteractionData,
   mediaAttributes,
@@ -63,10 +64,7 @@ export class MediaManager {
         try {
           target.pause();
         } catch (error) {
-          this.warn(
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/restrict-template-expressions
-            `Failed to sync media element: ${error.message || error}`,
-          );
+          this.warn(`Failed to sync media element: ${errorMessage(error)}`);
         }
       }
     });
@@ -120,10 +118,7 @@ export class MediaManager {
       try {
         target.pause();
       } catch (error) {
-        this.warn(
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/restrict-template-expressions
-          `Failed to pause during seek: ${error.message || error}`,
-        );
+        this.warn(`Failed to pause during seek: ${errorMessage(error)}`);
       }
       target.currentTime = mediaState.currentTimeAtLastInteraction;
     }
@@ -218,10 +213,7 @@ export class MediaManager {
         target.pause();
       }
     } catch (error) {
-      this.warn(
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/restrict-template-expressions
-        `Failed to replay media interactions: ${error.message || error}`,
-      );
+      this.warn(`Failed to replay media interactions: ${errorMessage(error)}`);
     }
   }
 
