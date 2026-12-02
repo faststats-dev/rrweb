@@ -1,8 +1,11 @@
 <script lang="ts">
-  export let disabled: boolean;
-  export let checked: boolean;
-  export let id: string;
-  export let label: string;
+  let {
+    disabled,
+    checked = $bindable(),
+    id,
+    label,
+  }: { disabled: boolean; checked: boolean; id: string; label: string } =
+    $props();
 </script>
 
 <style>
