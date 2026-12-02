@@ -102,5 +102,7 @@ export default defineConfig((env) =>
     resolve: {
       conditions: [...defaultClientConditions],
     },
+    // public/ holds the dev page's demo events and styles, not package files.
+    build: { copyPublicDir: false },
   }),
 );
