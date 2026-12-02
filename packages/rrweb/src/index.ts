@@ -6,8 +6,6 @@ import {
   type SpeedMachineState,
 } from './replay';
 import canvasMutation from './replay/canvas';
-import { _mirror } from './utils';
-import * as utils from './utils';
 
 export {
   EventType,
@@ -39,6 +37,4 @@ export {
   type PlayerMachineState,
   type SpeedMachineState,
   canvasMutation,
-  _mirror as mirror,
-  utils,
 };

@@ -28,7 +28,7 @@ import {
   getShadowHost,
   closestElementOfNode,
 } from '../utils';
-import dom from '@rrweb/utils';
+import * as dom from '@rrweb/utils';
 
 const moveKey = (id: number, parentId: number) => `${id}@${parentId}`;
 
