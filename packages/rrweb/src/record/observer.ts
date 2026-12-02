@@ -371,7 +371,7 @@ function initViewportResizeObserver(
   return on('resize', updateDimension, win);
 }
 
-export const INPUT_TAGS = ['INPUT', 'TEXTAREA', 'SELECT'];
+const INPUT_TAGS = ['INPUT', 'TEXTAREA', 'SELECT'];
 const lastInputValueMap: WeakMap<EventTarget, inputValue> = new WeakMap();
 function initInputObserver({
   inputCb,
@@ -401,7 +401,7 @@ function initInputObserver({
     if (
       !target ||
       !tagName ||
-      INPUT_TAGS.indexOf(tagName) < 0 ||
+      !INPUT_TAGS.includes(tagName) ||
       isBlocked(target as Node, blockClass, blockSelector, true)
     ) {
       return;

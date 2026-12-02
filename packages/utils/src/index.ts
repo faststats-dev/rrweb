@@ -259,10 +259,6 @@ export function host(n: ShadowRoot): Element | null {
   return getUntaintedAccessor('ShadowRoot', n, 'host');
 }
 
-export function styleSheets(n: ShadowRoot): StyleSheetList {
-  return n.styleSheets;
-}
-
 export function shadowRoot(n: Node): ShadowRoot | null {
   if (!n || !('shadowRoot' in n)) return null;
   return getUntaintedAccessor('Element', n as Element, 'shadowRoot');
@@ -369,7 +365,6 @@ export default {
   contains,
   getRootNode,
   host,
-  styleSheets,
   shadowRoot,
   querySelector,
   querySelectorAll,
