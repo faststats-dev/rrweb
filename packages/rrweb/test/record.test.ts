@@ -268,6 +268,35 @@ describe('record', function (this: ISuite) {
     expect(selectionData[0].ranges[0].endOffset).toEqual(2);
   });
 
+  it('records canvas snapshots at the sampled frame rate', async () => {
+    await ctx.page.evaluate(() => {
+      document.body.innerHTML = '<canvas width="20" height="20"></canvas>';
+      const { record } = (window as unknown as IWindow).rrweb;
+      record({
+        emit: (window as unknown as IWindow).emit,
+        recordCanvas: true,
+        sampling: { canvas: 10 },
+      });
+      const ctx2d = document.querySelector('canvas')!.getContext('2d')!;
+      ctx2d.fillStyle = 'red';
+      ctx2d.fillRect(0, 0, 10, 10);
+    });
+    await waitForTimeout(500);
+    const canvasEvents = ctx.events.filter(
+      ({ type, data }) =>
+        type === EventType.IncrementalSnapshot &&
+        data.source === IncrementalSource.CanvasMutation,
+    );
+
+    expect(canvasEvents.length).toBeGreaterThan(0);
+    expect(canvasEvents[0].data).toMatchObject({
+      commands: [
+        { property: 'clearRect', args: [0, 0, 20, 20] },
+        { property: 'drawImage' },
+      ],
+    });
+  });
+
   it('records options selected by scripts as select input', async () => {
     await ctx.page.evaluate(() => {
       document.body.innerHTML = `

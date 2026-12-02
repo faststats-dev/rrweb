@@ -35,7 +35,7 @@ import type {
   PackFn,
   UnpackFn,
 } from '@faststats-internal/rrweb-types';
-import type ProcessedNodeManager from './record/processed-node-manager';
+import type { ProcessedNodeManager } from './record/processed-node-manager';
 
 export type recordOptions<T> = {
   emit?: (e: T, isCheckout?: boolean) => void;
