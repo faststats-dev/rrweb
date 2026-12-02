@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 import {
   startServer,
   getServerURL,
-  launchPuppeteer,
+  launchBrowser,
   replaceLast,
   ISuite,
 } from './utils';
@@ -128,7 +128,7 @@ ${JSON.stringify(defaultOptions(options))}
     beforeAll(async () => {
       server = await startServer();
       testServerURL = getServerURL(server);
-      browser = await launchPuppeteer();
+      browser = await launchBrowser();
 
       expect(
         fs.existsSync(
@@ -147,7 +147,7 @@ ${JSON.stringify(defaultOptions(options))}
       async (options) => {
         const optionsIn = JSON.stringify(options);
 
-        const context = await browser.createBrowserContext(); // no interference during concurrency
+        const context = await browser.browser()!.newContext(); // no interference during concurrency
         const page = await context.newPage();
 
         const fetchSpy = vi.spyOn(global, 'fetch');
@@ -299,7 +299,7 @@ ${JSON.stringify(defaultOptions(options))}
 
       const page = await browser.newPage();
 
-      const client = await page.createCDPSession();
+      const client = await page.context().newCDPSession(page);
       await client.send('Network.enable');
 
       const messages = [];

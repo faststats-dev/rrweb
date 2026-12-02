@@ -1,8 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type * as puppeteer from 'puppeteer';
+import type { BrowserContext, Page } from 'playwright';
 import { vi } from 'vitest';
-import { launchPuppeteer, sampleEvents as events } from './utils';
+import { launchBrowser, sampleEvents as events } from './utils';
 
 type IWindow = Window &
   typeof globalThis & {
@@ -16,11 +16,11 @@ describe('replayer stall', () => {
   vi.setConfig({ testTimeout: 15_000 });
 
   let code: string;
-  let browser: puppeteer.Browser;
-  let page: puppeteer.Page;
+  let browser: BrowserContext;
+  let page: Page;
 
   beforeAll(async () => {
-    browser = await launchPuppeteer();
+    browser = await launchBrowser();
     code = fs.readFileSync(
       path.resolve(__dirname, '../dist/rrweb.umd.cjs'),
       'utf8',

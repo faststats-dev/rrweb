@@ -52,10 +52,10 @@
   "homepage": "https://github.com/rrweb-io/rrweb#readme",
   "devDependencies": {
     "jsdom": "^16.7.0",
+    "playwright": "1.65.2",
     "typescript": "^6.0.3",
     "vite": "^8.4.6",
     "vitest": "^5.1.2",
-    "puppeteer": "^26.0.0",
     "@faststats-internal/rrweb": "^2.4.0"
   },
   "peerDependencies": {

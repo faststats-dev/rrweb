@@ -38,7 +38,7 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile
         env:
-          PUPPETEER_SKIP_DOWNLOAD: true
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: true
 
       - name: Test release scripts and replay skill
         run: node --test .github/scripts/*.test.cjs skills/*.test.mjs
@@ -53,19 +53,7 @@ jobs:
         run: NODE_OPTIONS='--max-old-space-size=4096' bun run build:all
 
       - name: Install Playwright browsers
-        run: cd packages/rrvideo && bunx playwright install chromium
-
-      - name: Read Puppeteer browser revision
-        id: puppeteer-browser
-        run: |
-          revision=$(node -p "require('./.puppeteerrc.cjs').chrome.version")
-          echo "revision=${revision}" >> "$GITHUB_OUTPUT"
-
-      - name: Setup Chrome
-        id: setup-chrome
-        uses: browser-actions/setup-chrome@v2
-        with:
-          chrome-version: ${{ steps.puppeteer-browser.outputs.revision }}
+        run: bunx playwright install --with-deps chromium
 
       - name: Check types
         run: bun run check-types
@@ -76,7 +64,7 @@ jobs:
           bun-version: 1.4.4
 
       - name: Run tests
-        run: PUPPETEER_EXECUTABLE_PATH=${{ steps.setup-chrome.outputs.chrome-path }} PUPPETEER_HEADLESS=true xvfb-run --server-args="-screen 0 1920x1080x24" bun run test
+        run: bun run test
 
       - name: Upload diff images to GitHub
         uses: actions/upload-artifact@v4
@@ -92,7 +80,7 @@ jobs:
       contents: read
     runs-on: blacksmith-4vcpu-ubuntu-2404
     container:
-      image: mcr.microsoft.com/playwright:v1.61.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
     steps:
       - name: Checkout Repo
         uses: useblacksmith/checkout@v1
@@ -110,7 +98,7 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile
         env:
-          PUPPETEER_SKIP_DOWNLOAD: true
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: true
 
       - name: Build rrweb-snapshot
         run: bun run build

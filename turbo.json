@@ -7,7 +7,7 @@
     "tsconfig.json"
   ],
   "globalEnv": ["DISABLE_WORKER_INLINING"],
-  "globalPassThroughEnv": ["PUPPETEER_EXECUTABLE_PATH", "PUPPETEER_HEADLESS"],
+  "globalPassThroughEnv": ["HEADED", "PLAYWRIGHT_BROWSERS_PATH"],
   "tasks": {
     "prepublish": {
       "dependsOn": ["^prepublish", "//#references:update"],

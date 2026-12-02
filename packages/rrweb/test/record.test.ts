@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type * as puppeteer from 'puppeteer';
+import type { BrowserContext, Page } from 'playwright';
 import { vi } from 'vitest';
 import 'construct-style-sheets-polyfill';
 import type { annotationData } from '@faststats-internal/types';
@@ -16,7 +16,7 @@ import {
 import {
   assertSnapshot,
   getServerURL,
-  launchPuppeteer,
+  launchBrowser,
   startServer,
   waitForRAF,
   waitForTimeout,
@@ -25,8 +25,8 @@ import type { Server } from 'http';
 
 interface ISuite {
   code: string;
-  browser: puppeteer.Browser;
-  page: puppeteer.Page;
+  browser: BrowserContext;
+  page: Page;
   events: eventWithTime[];
 }
 
@@ -49,9 +49,7 @@ const setup = function (this: ISuite, content: string): ISuite {
   const ctx = {} as ISuite;
 
   beforeAll(async () => {
-    ctx.browser = await launchPuppeteer({
-      devtools: true,
-    });
+    ctx.browser = await launchBrowser();
 
     const bundlePath = path.resolve(__dirname, '../dist/rrweb.umd.cjs');
     ctx.code = fs.readFileSync(bundlePath, 'utf8');
@@ -59,9 +57,6 @@ const setup = function (this: ISuite, content: string): ISuite {
 
   beforeEach(async () => {
     ctx.page = await ctx.browser.newPage();
-    // Keep the page focused, so a change of window focus in headless Chrome
-    // does not add blur and focus events to the recording.
-    await ctx.page.emulateFocusedPage(true);
     await ctx.page.goto('about:blank');
     await ctx.page.setContent(content);
     await ctx.page.evaluate(ctx.code);
@@ -877,9 +872,6 @@ describe('record', function (this: ISuite) {
 
     beforeEach(async () => {
       ctx.page = await ctx.browser.newPage();
-      // Keep the page focused, so a change of window focus in headless Chrome
-      // does not add blur and focus events to the recording.
-      await ctx.page.emulateFocusedPage(true);
       await ctx.page.goto(`${serverURL}/html/hello-world.html`);
       await ctx.page.evaluate(ctx.code);
       ctx.events = [];

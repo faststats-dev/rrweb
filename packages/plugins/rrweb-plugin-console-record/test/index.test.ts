@@ -1,34 +1,30 @@
 import { describe, it, beforeAll, afterAll, expect } from 'vitest';
-import { stringifySnapshots } from '../../../rrweb/test/utils';
+import { launchBrowser, stringifySnapshots } from '../../../rrweb/test/utils';
 import { createServer, ViteDevServer } from 'vite';
-import * as puppeteer from 'puppeteer';
-import type { Browser, Page } from 'puppeteer';
+import type { BrowserContext, Frame, Page } from 'playwright';
 import type { eventWithTime } from '@faststats-internal/types';
-
-export async function launchPuppeteer(
-  options?: Parameters<(typeof puppeteer)['launch']>[0],
-) {
-  return await puppeteer.launch({
-    headless: process.env.PUPPETEER_HEADLESS ? true : false,
-    defaultViewport: {
-      width: 1920,
-      height: 1080,
-    },
-    args: ['--no-sandbox', '--disable-setuid-sandbox'],
-    ...options,
-  });
-}
 
 export function assertSnapshot(snapshots: eventWithTime[]) {
   expect(snapshots).toBeDefined();
   expect(stringifySnapshots(snapshots)).toMatchSnapshot();
 }
 
+/**
+ * Runs `fn` in the page as a script named `__evaluation_script__`, so the
+ * recorded traces point into `fn` itself. (`evaluate` would run it inside
+ * Playwright's utility script, whose frames the trace parser garbles.)
+ */
+async function run(target: Page | Frame, fn: () => void) {
+  await target.addScriptTag({
+    content: `(${fn.toString()})();\n//# sourceURL=__evaluation_script__`,
+  });
+}
+
 describe('rrweb-plugin-console-record', () => {
   // vi.setConfig({ testTimeout: 120_000 });
   let server: ViteDevServer;
   let serverUrl: string;
-  let browser: Browser;
+  let browser: BrowserContext;
   let page: Page;
 
   beforeAll(async () => {
@@ -41,7 +37,7 @@ describe('rrweb-plugin-console-record', () => {
     });
     await server.listen();
     serverUrl = server.resolvedUrls!.local[0];
-    browser = await launchPuppeteer();
+    browser = await launchBrowser();
     page = await browser.newPage();
   });
 
@@ -53,7 +49,7 @@ describe('rrweb-plugin-console-record', () => {
   it('should handle recursive console messages', async () => {
     await page.goto(`${serverUrl}test/html/log.html`);
 
-    await page.evaluate(() => {
+    await run(page, () => {
       // Some frameworks like Vue.js use proxies to implement reactivity.
       // This can cause infinite loops when logging objects.
       const recursiveTarget = { foo: 'bar', proxied: 'i-am', proxy: null };
@@ -93,7 +89,7 @@ describe('rrweb-plugin-console-record', () => {
   it('should record console messages', async () => {
     await page.goto(`${serverUrl}test/html/log.html`);
 
-    await page.evaluate(() => {
+    await run(page, () => {
       // truthy assert does not log
       console.assert(0 === 0, 'should not log assert');
       // falsy assert does log
@@ -119,7 +115,7 @@ describe('rrweb-plugin-console-record', () => {
       document.body.appendChild(iframe);
     });
 
-    await page.frames()[1].evaluate(() => {
+    await run(page.frames()[1], () => {
       console.log('from iframe');
     });
 

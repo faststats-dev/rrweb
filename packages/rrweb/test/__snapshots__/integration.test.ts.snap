@@ -1178,7 +1178,7 @@ exports[`record integration tests > can record and replay style mutations 1`] = 
                     "tagName": "style",
                     "attributes": {
                       "id": "single-textContent",
-                      "_cssText": "a:hover { outline: red solid 1px; }"
+                      "_cssText": "a:hover { outline: 1px solid red; }"
                     },
                     "childNodes": [
                       {
@@ -1199,7 +1199,7 @@ exports[`record integration tests > can record and replay style mutations 1`] = 
                     "tagName": "style",
                     "attributes": {
                       "id": "empty",
-                      "_cssText": "a:hover { outline: blue solid 1px; }"
+                      "_cssText": "a:hover { outline: 1px solid blue; }"
                     },
                     "childNodes": [],
                     "id": 23

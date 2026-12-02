@@ -10,11 +10,15 @@ import {
   assertSnapshot,
   getServerURL,
   ISuite,
-  launchPuppeteer,
+  launchBrowser,
   startServer,
   waitForRAF,
 } from '../utils';
-import { EventType, eventWithTime, listenerHandler } from '@faststats-internal/types';
+import {
+  EventType,
+  eventWithTime,
+  listenerHandler,
+} from '@faststats-internal/types';
 import { recordOptions } from '../../src/types';
 
 interface IWindow extends Window {
@@ -39,7 +43,7 @@ describe('mutation', () => {
   beforeAll(async () => {
     server = await startServer();
     serverURL = getServerURL(server);
-    browser = await launchPuppeteer();
+    browser = await launchBrowser();
 
     const bundlePath = path.resolve(__dirname, '../../dist/rrweb.umd.cjs');
     code = fs.readFileSync(bundlePath, 'utf8');

@@ -172,13 +172,47 @@ exports[`rrweb-plugin-console-record > should handle recursive console messages 
       "payload": {
         "level": "log",
         "trace": [
-          "__puppeteer_evaluation_script__:22:12"
+          "__evaluation_script__:22:12",
+          "__evaluation_script__:23:5"
         ],
         "payload": [
           "\\"Proxied object:\\"",
           "\\"[object Object]\\""
         ]
       }
+    }
+  },
+  {
+    "type": 3,
+    "data": {
+      "source": 0,
+      "texts": [],
+      "attributes": [],
+      "removes": [],
+      "adds": [
+        {
+          "parentId": 4,
+          "nextId": null,
+          "node": {
+            "type": 2,
+            "tagName": "script",
+            "attributes": {
+              "type": "text/javascript"
+            },
+            "childNodes": [],
+            "id": 22
+          }
+        },
+        {
+          "parentId": 22,
+          "nextId": null,
+          "node": {
+            "type": 3,
+            "textContent": "SCRIPT_PLACEHOLDER",
+            "id": 23
+          }
+        }
+      ]
     }
   }
 ]"
@@ -356,7 +390,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "assert",
         "trace": [
-          "__puppeteer_evaluation_script__:5:12"
+          "__evaluation_script__:5:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": [
           "\\"should log assert\\""
@@ -371,7 +406,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "count",
         "trace": [
-          "__puppeteer_evaluation_script__:6:12"
+          "__evaluation_script__:6:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": [
           "\\"count\\""
@@ -386,7 +422,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "countReset",
         "trace": [
-          "__puppeteer_evaluation_script__:7:12"
+          "__evaluation_script__:7:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": [
           "\\"count\\""
@@ -401,7 +438,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "debug",
         "trace": [
-          "__puppeteer_evaluation_script__:8:12"
+          "__evaluation_script__:8:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": [
           "\\"debug\\""
@@ -416,7 +454,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "dir",
         "trace": [
-          "__puppeteer_evaluation_script__:9:12"
+          "__evaluation_script__:9:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": [
           "\\"dir\\""
@@ -431,7 +470,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "dirxml",
         "trace": [
-          "__puppeteer_evaluation_script__:10:12"
+          "__evaluation_script__:10:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": [
           "\\"dirxml\\""
@@ -446,7 +486,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "group",
         "trace": [
-          "__puppeteer_evaluation_script__:11:12"
+          "__evaluation_script__:11:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": []
       }
@@ -459,7 +500,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "groupCollapsed",
         "trace": [
-          "__puppeteer_evaluation_script__:12:12"
+          "__evaluation_script__:12:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": []
       }
@@ -472,7 +514,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "info",
         "trace": [
-          "__puppeteer_evaluation_script__:13:12"
+          "__evaluation_script__:13:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": [
           "\\"info\\""
@@ -487,7 +530,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "log",
         "trace": [
-          "__puppeteer_evaluation_script__:14:12"
+          "__evaluation_script__:14:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": [
           "\\"log\\""
@@ -502,7 +546,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "table",
         "trace": [
-          "__puppeteer_evaluation_script__:15:12"
+          "__evaluation_script__:15:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": [
           "\\"table\\""
@@ -517,7 +562,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "time",
         "trace": [
-          "__puppeteer_evaluation_script__:16:12"
+          "__evaluation_script__:16:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": []
       }
@@ -530,7 +576,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "timeEnd",
         "trace": [
-          "__puppeteer_evaluation_script__:17:12"
+          "__evaluation_script__:17:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": []
       }
@@ -543,7 +590,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "timeLog",
         "trace": [
-          "__puppeteer_evaluation_script__:18:12"
+          "__evaluation_script__:18:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": []
       }
@@ -556,7 +604,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "trace",
         "trace": [
-          "__puppeteer_evaluation_script__:19:12"
+          "__evaluation_script__:19:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": [
           "\\"trace\\""
@@ -571,7 +620,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "warn",
         "trace": [
-          "__puppeteer_evaluation_script__:20:12"
+          "__evaluation_script__:20:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": [
           "\\"warn\\""
@@ -586,7 +636,8 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "clear",
         "trace": [
-          "__puppeteer_evaluation_script__:21:12"
+          "__evaluation_script__:21:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": []
       }
@@ -599,10 +650,11 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "log",
         "trace": [
-          "__puppeteer_evaluation_script__:22:12"
+          "__evaluation_script__:22:12",
+          "__evaluation_script__:25:5"
         ],
         "payload": [
-          "\\"TypeError: a message\\\\n    at __puppeteer_evaluation_script__:22:16\\\\nEnd of stack for Error object\\""
+          "\\"TypeError: a message\\\\n    at __evaluation_script__:22:16\\\\n    at __evaluation_script__:25:5\\\\nEnd of stack for Error object\\""
         ]
       }
     }
@@ -616,6 +668,28 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "removes": [],
       "adds": [
         {
+          "parentId": 4,
+          "nextId": null,
+          "node": {
+            "type": 2,
+            "tagName": "script",
+            "attributes": {
+              "type": "text/javascript"
+            },
+            "childNodes": [],
+            "id": 22
+          }
+        },
+        {
+          "parentId": 22,
+          "nextId": null,
+          "node": {
+            "type": 3,
+            "textContent": "SCRIPT_PLACEHOLDER",
+            "id": 23
+          }
+        },
+        {
           "parentId": 20,
           "nextId": null,
           "node": {
@@ -623,7 +697,7 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
             "tagName": "iframe",
             "attributes": {},
             "childNodes": [],
-            "id": 22
+            "id": 24
           }
         }
       ]
@@ -635,7 +709,7 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "source": 0,
       "adds": [
         {
-          "parentId": 22,
+          "parentId": 24,
           "nextId": null,
           "node": {
             "type": 0,
@@ -650,24 +724,24 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
                     "tagName": "head",
                     "attributes": {},
                     "childNodes": [],
-                    "rootId": 23,
-                    "id": 25
+                    "rootId": 25,
+                    "id": 27
                   },
                   {
                     "type": 2,
                     "tagName": "body",
                     "attributes": {},
                     "childNodes": [],
-                    "rootId": 23,
-                    "id": 26
+                    "rootId": 25,
+                    "id": 28
                   }
                 ],
-                "rootId": 23,
-                "id": 24
+                "rootId": 25,
+                "id": 26
               }
             ],
             "compatMode": "BackCompat",
-            "id": 23
+            "id": 25
           }
         }
       ],
@@ -684,12 +758,48 @@ exports[`rrweb-plugin-console-record > should record console messages 1`] = `
       "payload": {
         "level": "log",
         "trace": [
-          "__puppeteer_evaluation_script__:2:12"
+          "__evaluation_script__:2:12",
+          "__evaluation_script__:3:5"
         ],
         "payload": [
           "\\"from iframe\\""
         ]
       }
+    }
+  },
+  {
+    "type": 3,
+    "data": {
+      "source": 0,
+      "texts": [],
+      "attributes": [],
+      "removes": [],
+      "adds": [
+        {
+          "parentId": 27,
+          "nextId": null,
+          "node": {
+            "type": 2,
+            "tagName": "script",
+            "attributes": {
+              "type": "text/javascript"
+            },
+            "childNodes": [],
+            "rootId": 25,
+            "id": 29
+          }
+        },
+        {
+          "parentId": 29,
+          "nextId": null,
+          "node": {
+            "type": 3,
+            "textContent": "SCRIPT_PLACEHOLDER",
+            "rootId": 25,
+            "id": 30
+          }
+        }
+      ]
     }
   }
 ]"

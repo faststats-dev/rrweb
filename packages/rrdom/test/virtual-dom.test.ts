@@ -3,7 +3,8 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import * as puppeteer from 'puppeteer';
+import type { BrowserContext, Page } from 'playwright';
+import { launchBrowser } from './browser';
 import { vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { buildNodeWithSN, Mirror } from '@faststats-internal/rrweb-snapshot';
@@ -233,14 +234,12 @@ describe('RRDocument for browser environment', () => {
   });
 
   describe('create a RRDocument from a html document', () => {
-    let browser: puppeteer.Browser;
+    let browser: BrowserContext;
     let code: string;
-    let page: puppeteer.Page;
+    let page: Page;
 
     beforeAll(async () => {
-      browser = await puppeteer.launch({
-        args: ['--no-sandbox', '--disable-setuid-sandbox'],
-      });
+      browser = await launchBrowser();
       code = fs.readFileSync(
         path.resolve(__dirname, '../dist/rrdom.umd.cjs'),
         'utf8',

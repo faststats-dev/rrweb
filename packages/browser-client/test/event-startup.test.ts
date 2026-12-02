@@ -1,19 +1,19 @@
-import type * as puppeteer from 'puppeteer';
+import type { BrowserContext } from 'playwright';
 import { EventType } from '@faststats-internal/types';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { getServerURL, launchPuppeteer, startServer } from './utils';
+import { getServerURL, launchBrowser, startServer } from './utils';
 
 vi.setConfig({ testTimeout: 15_000 });
 
 describe('@rrweb/browser-client event startup', () => {
   let server: Awaited<ReturnType<typeof startServer>>;
   let serverUrl: string;
-  let browser: puppeteer.Browser;
+  let browser: BrowserContext;
 
   beforeAll(async () => {
     server = await startServer();
     serverUrl = getServerURL(server);
-    browser = await launchPuppeteer();
+    browser = await launchBrowser();
   });
 
   afterAll(async () => {
@@ -100,7 +100,6 @@ describe('@rrweb/browser-client event startup', () => {
           (window as any).__recordedEvents.some(
             (event: { type: number }) => event.type === fullSnapshotType,
           ),
-        {},
         EventType.FullSnapshot,
       );
       await page.waitForFunction(() => (window as any).__socketOpened);

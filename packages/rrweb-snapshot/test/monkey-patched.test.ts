@@ -1,7 +1,7 @@
 /**
  * WebKit (Safari engine) test for monkey-patched DOM methods.
  *
- * Puppeteer/Chromium tests don't cover Safari-specific behaviour around
+ * The Chromium tests don't cover Safari-specific behaviour around
  * Object.getOwnPropertyDescriptor on built-in prototypes.  Run with:
  *
  *   bun run test:webkit

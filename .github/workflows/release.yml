@@ -34,7 +34,7 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile
         env:
-          PUPPETEER_SKIP_DOWNLOAD: true
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: true
 
       - name: Limit Changesets GitHub changelog batch size
         run: node .github/scripts/patch-changesets-github-info.cjs

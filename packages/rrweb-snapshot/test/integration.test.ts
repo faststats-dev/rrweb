@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as http from 'http';
 import * as path from 'path';
-import * as puppeteer from 'puppeteer';
+import type { BrowserContext, Page } from 'playwright';
 import * as url from 'url';
 import {
   afterAll,
@@ -14,15 +14,7 @@ import {
   vi,
 } from 'vitest';
 
-import { getServerURL, waitForRAF } from './utils';
-
-const browserArgs = [
-  '--no-sandbox',
-  '--disable-setuid-sandbox',
-  // Tests load pages from local servers into about:blank pages, which Chrome's
-  // Local Network Access checks would otherwise block.
-  '--disable-features=LocalNetworkAccessChecks',
-];
+import { getServerURL, launchBrowser, waitForRAF } from './utils';
 
 const htmlFolder = path.join(__dirname, 'html');
 const htmls = fs.readdirSync(htmlFolder).map((filePath) => {
@@ -78,7 +70,7 @@ function sanitizeSnapshot(snapshot: string): string {
   return snapshot.replace(/localhost:[0-9]+/g, 'localhost:3030');
 }
 
-async function snapshot(page: puppeteer.Page, code: string): Promise<string> {
+async function snapshot(page: Page, code: string): Promise<string> {
   await waitForRAF(page);
   const result = (await page.evaluate(`${code}
     const snapshot = rrwebSnapshot.snapshot(document);
@@ -94,8 +86,8 @@ function assertSnapshot(snapshot: string): void {
 interface ISuite {
   server: http.Server;
   serverURL: string;
-  browser: puppeteer.Browser;
-  page: puppeteer.Page;
+  browser: BrowserContext;
+  page: Page;
   code: string;
 }
 
@@ -109,10 +101,7 @@ describe('integration tests', function (this: ISuite) {
   beforeAll(async () => {
     server = await startServer();
     serverURL = getServerURL(server);
-    browser = await puppeteer.launch({
-      // headless: false,
-      args: browserArgs,
-    });
+    browser = await launchBrowser();
 
     code = fs.readFileSync(
       path.resolve(__dirname, '../dist/rrweb-snapshot.umd.cjs'),
@@ -134,7 +123,7 @@ describe('integration tests', function (this: ISuite) {
 
     const title = '[html file]: ' + html.filePath;
     it(title, async () => {
-      const page: puppeteer.Page = await browser.newPage();
+      const page: Page = await browser.newPage();
       // console for debug
       page.on('console', (msg) => console.log(msg.text()));
       if (html.filePath === 'iframe.html') {
@@ -190,7 +179,7 @@ describe('integration tests', function (this: ISuite) {
   }
 
   it('correctly triggers backCompat mode and rendering', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     // console for debug
     page.on('console', (msg) => console.log(msg.text()));
 
@@ -238,12 +227,12 @@ iframe.contentDocument.querySelector('center').clientHeight
   });
 
   it('correctly saves images offline', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
 
     await page.goto(`${serverURL}/html/picture.html`, {
       waitUntil: 'load',
     });
-    await page.waitForSelector('img', { timeout: 1000 });
+    await page.waitForSelector('img', { state: 'attached', timeout: 1000 });
     await page.evaluate(`${code}
     var snapshot = rrwebSnapshot.snapshot(document, {
         dataURLOptions: { type: "image/webp", quality: 0.8 },
@@ -267,7 +256,7 @@ iframe.contentDocument.querySelector('center').clientHeight
   });
 
   it('correctly saves cross-origin images offline', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto('about:blank', {
       waitUntil: 'load',
     });
@@ -286,7 +275,7 @@ iframe.contentDocument.querySelector('center').clientHeight
       },
     );
 
-    await page.waitForSelector('img', { timeout: 1000 });
+    await page.waitForSelector('img', { state: 'attached', timeout: 1000 });
     await page.evaluate(`${code}var snapshot = rrwebSnapshot.snapshot(document, {
         dataURLOptions: { type: "image/webp", quality: 0.8 },
         inlineImages: true,
@@ -309,12 +298,12 @@ iframe.contentDocument.querySelector('center').clientHeight
   });
 
   it('correctly saves blob:images offline', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
 
     await page.goto(`${serverURL}/html/picture-blob.html`, {
       waitUntil: 'load',
     });
-    await page.waitForSelector('img', { timeout: 1000 });
+    await page.waitForSelector('img', { state: 'attached', timeout: 1000 });
     await page.evaluate(`${code}var snapshot = rrwebSnapshot.snapshot(document, {
         dataURLOptions: { type: "image/webp", quality: 0.8 },
         inlineImages: true,
@@ -329,12 +318,12 @@ iframe.contentDocument.querySelector('center').clientHeight
   });
 
   it('correctly saves images in iframes offline', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
 
     await page.goto(`${serverURL}/html/picture-in-frame.html`, {
       waitUntil: 'load',
     });
-    await page.waitForSelector('iframe', { timeout: 1000 });
+    await page.waitForSelector('iframe', { state: 'attached', timeout: 1000 });
     await waitForRAF(page); // wait for page to render
     await page.evaluate(`${code}
         rrwebSnapshot.snapshot(document, {
@@ -354,12 +343,12 @@ iframe.contentDocument.querySelector('center').clientHeight
   });
 
   it('correctly saves blob:images in iframes offline', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
 
     await page.goto(`${serverURL}/html/picture-blob-in-frame.html`, {
       waitUntil: 'load',
     });
-    await page.waitForSelector('iframe', { timeout: 1000 });
+    await page.waitForSelector('iframe', { state: 'attached', timeout: 1000 });
     await waitForRAF(page); // wait for page to render
     await page.evaluate(`${code}
         rrwebSnapshot.snapshot(document, {
@@ -380,13 +369,16 @@ iframe.contentDocument.querySelector('center').clientHeight
 
   describe('blocked iframes', () => {
     const countIframeLoads = async (
-      page: puppeteer.Page,
+      page: Page,
       className: string,
     ): Promise<number> => {
       await page.goto(`${serverURL}/html/iframe.html`, {
         waitUntil: 'load',
       });
-      await page.waitForSelector('iframe', { timeout: 1000 });
+      await page.waitForSelector('iframe', {
+        state: 'attached',
+        timeout: 1000,
+      });
       await waitForRAF(page); // wait for the iframe to finish loading
       await page.evaluate(
         `document.querySelector('iframe').className = '${className}'`,
@@ -404,18 +396,18 @@ iframe.contentDocument.querySelector('center').clientHeight
     };
 
     it('does not record the document of a blocked iframe', async () => {
-      const page: puppeteer.Page = await browser.newPage();
+      const page: Page = await browser.newPage();
       expect(await countIframeLoads(page, 'rr-block')).toBe(0);
     });
 
     it('still records the document of an unblocked iframe', async () => {
-      const page: puppeteer.Page = await browser.newPage();
+      const page: Page = await browser.newPage();
       expect(await countIframeLoads(page, 'other')).toBe(1);
     });
   });
 
   it('should save background-clip: text; as the more compatible -webkit-background-clip: test;', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto(`${serverURL}/html/background-clip-text.html`, {
       waitUntil: 'load',
     });
@@ -432,12 +424,12 @@ iframe.contentDocument.querySelector('center').clientHeight
   });
 
   it('images with inline onload should work', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
 
     await page.goto(`${serverURL}/html/picture-with-inline-onload.html`, {
       waitUntil: 'load',
     });
-    await page.waitForSelector('img', { timeout: 2000 });
+    await page.waitForSelector('img', { state: 'attached', timeout: 2000 });
     await page.evaluate(`${code}`);
     await page.evaluate(`
     var snapshot = rrwebSnapshot.snapshot(document, {
@@ -453,7 +445,7 @@ iframe.contentDocument.querySelector('center').clientHeight
   });
 
   it('should be able to record elements even when .childNodes has been monkey patched', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     await page.goto(`${serverURL}/html/monkey-patched-elements.html`, {
       waitUntil: 'load',
     });
@@ -479,10 +471,7 @@ describe('iframe integration tests', function (this: ISuite) {
   beforeAll(async () => {
     server = await startServer();
     serverURL = getServerURL(server);
-    browser = await puppeteer.launch({
-      // headless: false,
-      args: browserArgs,
-    });
+    browser = await launchBrowser();
 
     code = fs.readFileSync(
       path.resolve(__dirname, '../dist/rrweb-snapshot.umd.cjs'),
@@ -496,7 +485,7 @@ describe('iframe integration tests', function (this: ISuite) {
   });
 
   it('snapshot async iframes', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     // console for debug
     page.on('console', (msg) => console.log(msg.text()));
     await page.goto(`${serverURL}/iframe-html/main.html`, {
@@ -524,10 +513,7 @@ describe('dialog integration tests', function (this: ISuite) {
   beforeAll(async () => {
     server = await startServer();
     serverURL = getServerURL(server);
-    browser = await puppeteer.launch({
-      // headless: false,
-      args: browserArgs,
-    });
+    browser = await launchBrowser();
 
     code = fs.readFileSync(
       path.resolve(__dirname, '../dist/rrweb-snapshot.umd.cjs'),
@@ -571,10 +557,7 @@ describe('shadow DOM integration tests', function (this: ISuite) {
   beforeAll(async () => {
     server = await startServer();
     serverURL = getServerURL(server);
-    browser = await puppeteer.launch({
-      // headless: false,
-      args: browserArgs,
-    });
+    browser = await launchBrowser();
 
     code = fs.readFileSync(
       path.resolve(__dirname, '../dist/rrweb-snapshot.umd.cjs'),
@@ -588,7 +571,7 @@ describe('shadow DOM integration tests', function (this: ISuite) {
   });
 
   it('snapshot shadow DOM', async () => {
-    const page: puppeteer.Page = await browser.newPage();
+    const page: Page = await browser.newPage();
     // console for debug
     page.on('console', (msg) => console.log(msg.text()));
     await page.goto(`${serverURL}/html/shadow-dom.html`, {

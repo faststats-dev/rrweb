@@ -1,5 +1,5 @@
 import * as path from 'path';
-import type * as puppeteer from 'puppeteer';
+import type { BrowserContext, Page } from 'playwright';
 import { vi } from 'vitest';
 import type { recordOptions } from '../../src/types';
 import {
@@ -11,7 +11,7 @@ import {
 } from '@faststats-internal/types';
 import {
   assertSnapshot,
-  launchPuppeteer,
+  launchBrowser,
   stripBase64,
   waitForRAF,
   waitForTimeout,
@@ -20,8 +20,8 @@ import type { ICanvas } from '@faststats-internal/rrweb-snapshot';
 
 interface ISuite {
   code: string;
-  browser: puppeteer.Browser;
-  page: puppeteer.Page;
+  browser: BrowserContext;
+  page: Page;
   events: eventWithTime[];
 }
 
@@ -43,7 +43,7 @@ const setup = function (
   const ctx = {} as ISuite;
 
   beforeAll(async () => {
-    ctx.browser = await launchPuppeteer();
+    ctx.browser = await launchBrowser();
   });
 
   beforeEach(async () => {
