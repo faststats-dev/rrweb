@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     branches:
-      - main
+      - faststats
       - next
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
@@ -55,7 +55,7 @@ jobs:
         run: NODE_OPTIONS='--max-old-space-size=4096' DISABLE_WORKER_INLINING=true bunx turbo run prepublish --filter=@faststats-internal/rrweb-web-extension
 
       - name: Publish Chrome Extension
-        if: steps.changesets.outputs.published == 'true' && github.ref == 'refs/heads/main'
+        if: steps.changesets.outputs.published == 'true' && github.ref == 'refs/heads/faststats'
         run: npx --yes chrome-webstore-upload-cli@4.0.1 --source ./packages/web-extension/dist/chrome.zip
         env:
           EXTENSION_ID: 'pdaldeopoccdhlkabbkcjmecmmoninhe'
