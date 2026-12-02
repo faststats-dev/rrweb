@@ -122,8 +122,7 @@ describe('dialog', () => {
         const frameImage = await page!.screenshot({
           fullPage: false,
         });
-        const defaultImageFilePrefix =
-          'dialog-test-ts-test-replay-dialog-test-ts-dialog';
+        const defaultImageFilePrefix = 'dialog-test-ts-dialog';
         const kebabCaseName = name
           .replace(/ /g, '-')
           .replace(/showModal/g, 'show-modal');

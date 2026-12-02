@@ -321,10 +321,11 @@ export async function assertSnapshot(
   expect(snapshots).toBeDefined();
 
   if (useOwnFile) {
+    // e.g. testPath '.../mutation.test.ts', currentTestName 'mutation > add elements at once'
     const { testPath, currentTestName } = expect.getState();
-    const file = path.basename(testPath, '.test.ts');
+    const file = testPath!.split('/').pop()!.replace('.test.ts', '');
     if (typeof useOwnFile !== 'string') {
-      useOwnFile = currentTestName;
+      useOwnFile = currentTestName!;
     }
     useOwnFile = useOwnFile.replace(/ > /g, '.').replace(/\s/g, '-');
 

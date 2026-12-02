@@ -34,10 +34,10 @@
     "types": [
       "node",
       /**
-       * needed as long as we have jest tests
-       * they add globals like `test` and `expect`
+       * test globals like `describe` and `expect`
+       * (several packages enable vitest's `globals` option)
        */
-      "jest",
+      "vitest/globals",
       /**
        * @see https://vitejs.dev/guide/features.html#client-types
        */
