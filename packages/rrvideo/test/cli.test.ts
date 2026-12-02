@@ -1,4 +1,5 @@
 import { execSync } from 'child_process';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as fs from 'fs-extra';
 import * as path from 'path';
 import exampleEvents from './events/example';
@@ -24,7 +25,7 @@ describe('should be able to run cli', () => {
   it('should throw error without input path', () => {
     expect(() => {
       execSync('node ./build/cli.js', { ...execOptions, stdio: 'pipe' });
-    }).toThrowError(/.*please pass --input to your rrweb events file.*/);
+    }).toThrow(/.*please pass --input to your rrweb events file.*/);
   });
 
   it('should generate a video without output path', () => {

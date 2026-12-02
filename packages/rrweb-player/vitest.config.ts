@@ -1,10 +1,9 @@
 import { defineConfig, mergeConfig } from 'vitest/config';
 import viteConfig from './vite.config';
-import shared from '../../vitest.shared.mts';
 
 export default defineConfig((env) =>
   mergeConfig(
-    mergeConfig(viteConfig(env), shared),
+    viteConfig(env),
     defineConfig({
       test: {
         environmentOptions: {

@@ -3,7 +3,6 @@
   // These root workspace files are reused in workspaces and may affect their build output
   "globalDependencies": [
     "vite.config.default.ts",
-    "vitest.shared.mts",
     "tsconfig.base.json",
     "tsconfig.json"
   ],
