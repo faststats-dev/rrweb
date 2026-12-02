@@ -26,7 +26,7 @@ import {
 } from '@faststats-internal/rrweb-types';
 import type { CrossOriginIframeMessageEventContent } from '../types';
 import { createIframeManager } from './iframe-manager';
-import { ShadowDomManager } from './shadow-dom-manager';
+import { createShadowDomManager } from './shadow-dom-manager';
 import { CanvasManager } from './observers/canvas/canvas-manager';
 import { StylesheetManager } from './stylesheet-manager';
 import ProcessedNodeManager from './processed-node-manager';
@@ -266,7 +266,7 @@ function recordImpl<T = eventWithTime>(
     mirror,
   };
 
-  const shadowDomManager = new ShadowDomManager({
+  const shadowDomManager = createShadowDomManager({
     mutationCb: wrappedMutationEmit,
     scrollCb: wrappedScrollEmit,
     bypassOptions: sharedOptions,
