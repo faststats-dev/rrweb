@@ -15,15 +15,15 @@
   "scripts": {
     "dev": "vite build --watch",
     "build": "turbo run prepublish",
-    "retest": "cross-env PUPPETEER_HEADLESS=true bun run retest:headful",
+    "retest": "PUPPETEER_HEADLESS=true bun run retest:headful",
     "retest:headful": "vitest run --exclude test/benchmark",
     "build-and-test": "bun run build && bun run retest",
-    "test:headless": "cross-env PUPPETEER_HEADLESS=true bun run build-and-test",
-    "test:headful": "cross-env PUPPETEER_HEADLESS=false bun run build-and-test",
+    "test:headless": "PUPPETEER_HEADLESS=true bun run build-and-test",
+    "test:headful": "PUPPETEER_HEADLESS=false bun run build-and-test",
     "test": "bun run test:headless",
-    "test:watch": "bun run build && cross-env PUPPETEER_HEADLESS=true vitest --exclude test/benchmark",
+    "test:watch": "bun run build && PUPPETEER_HEADLESS=true vitest --exclude test/benchmark",
     "test:update": "bun run test:headless --update",
-    "retest:update": "cross-env PUPPETEER_HEADLESS=true bun run retest --update",
+    "retest:update": "PUPPETEER_HEADLESS=true bun run retest --update",
     "check-types": "tsc -noEmit",
     "prepublish": "tsc -noEmit && vite build"
   },
@@ -64,7 +64,6 @@
     "puppeteer": "^26.0.0",
     "typescript": "^6.0.3",
     "vite": "^8.4.1",
-    "vite-plugin-dts": "^3.9.1",
     "vitest": "^5.1.2"
   },
   "dependencies": {
