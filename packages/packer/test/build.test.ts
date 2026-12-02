@@ -21,17 +21,24 @@ const event = { type: 0, data: {}, timestamp: 123 };
 
 function loadUMD(filename: string, mode: 'browser' | 'commonjs' | 'amd') {
   const code = readFileSync(filename, 'utf8');
+  const module = { exports: {} };
   const context = {
     TextEncoder,
     TextDecoder,
-    ...(mode === 'commonjs' ? { module: { exports: {} }, exports: {} } : {}),
+    ...(mode === 'commonjs' ? { module, exports: module.exports } : {}),
     ...(mode === 'amd'
       ? {
           define: Object.assign(
-            (name: string, dependencies: string[], factory: () => unknown) => {
-              expect(name).toBe('rrwebPacker');
-              expect(dependencies).toEqual([]);
-              amdExport = factory();
+            // Anonymous module: AMD loaders name it after its path.
+            (
+              dependencies: string[],
+              factory: (exports?: object) => unknown,
+            ) => {
+              const exports = {};
+              const result = dependencies.includes('exports')
+                ? factory(exports)
+                : factory();
+              amdExport = result === undefined ? exports : result;
             },
             { amd: true },
           ),
@@ -44,7 +51,7 @@ function loadUMD(filename: string, mode: 'browser' | 'commonjs' | 'amd') {
   return mode === 'amd'
     ? amdExport
     : mode === 'commonjs'
-      ? context.module?.exports
+      ? module.exports
       : Reflect.get(context, 'rrwebPacker');
 }
 
@@ -148,7 +155,7 @@ describe('packer build', () => {
       build: {
         lib: {
           entry: fixture,
-          formats: ['cjs'],
+          formats: ['es'],
           fileName: () => 'fixture.js',
           cssFileName: 'style',
         },

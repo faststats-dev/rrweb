@@ -20,4 +20,5 @@ function resolveLocalSourceEntries(): Plugin {
 
 export default config(path.resolve(__dirname, 'src/index.ts'), 'rrwebRecord', {
   plugins: [resolveLocalSourceEntries()],
+  bundleDependencies: true,
 });
