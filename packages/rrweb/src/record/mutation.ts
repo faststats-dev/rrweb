@@ -10,7 +10,7 @@ import {
   getInputType,
   toLowerCase,
 } from '@faststats-internal/rrweb-snapshot';
-import type { observerParam, MutationBufferParam } from '../types';
+import type { MutationBufferParam } from '../types';
 import type {
   mutationRecord,
   attributeCursor,
@@ -31,21 +31,52 @@ import * as dom from '@faststats-internal/rrweb-utils';
 
 const moveKey = (id: number, parentId: number) => `${id}@${parentId}`;
 
+/** Buffers the records of a MutationObserver and emits them as mutation events. */
+export type MutationBuffer = {
+  freeze(): void;
+  unfreeze(): void;
+  isFrozen(): boolean;
+  lock(): void;
+  unlock(): void;
+  processMutations(mutations: mutationRecord[]): void;
+};
+
 /**
  * controls behaviour of a MutationObserver
  */
-export default class MutationBuffer {
-  private frozen = false;
-  private locked = false;
+export default function createMutationBuffer(
+  options: MutationBufferParam,
+): MutationBuffer {
+  const {
+    mutationCb,
+    blockClass,
+    blockSelector,
+    maskTextClass,
+    maskTextSelector,
+    maskInputOptions,
+    maskTextFn,
+    maskInputFn,
+    keepIframeSrcFn,
+    slimDOMOptions,
+    doc,
+    mirror,
+    iframeManager,
+    stylesheetManager,
+    shadowDomManager,
+    processedNodeManager,
+  } = options;
+
+  let frozen = false;
+  let locked = false;
 
   /** The latest text of each node whose text changed, in order of first change. */
-  private texts = new Map<Node, string | null>();
-  private attributes: attributeCursor[] = [];
-  private attributeMap = new WeakMap<Node, attributeCursor>();
-  private removes: removedNodeMutation[] = [];
-  private mapRemoves: Node[] = [];
+  let texts = new Map<Node, string | null>();
+  let attributes: attributeCursor[] = [];
+  let attributeMap = new WeakMap<Node, attributeCursor>();
+  let removes: removedNodeMutation[] = [];
+  let mapRemoves: Node[] = [];
 
-  private movedMap: Record<string, true> = {};
+  let movedMap: Record<string, true> = {};
 
   /**
    * the browser MutationObserver emits multiple mutations after
@@ -64,69 +95,15 @@ export default class MutationBuffer {
    * this also causes newly added nodes will not be serialized with id ASAP,
    * which means all the id related calculation should be lazy too.
    */
-  private addedSet = new Set<Node>();
-  private movedSet = new Set<Node>();
-  private droppedSet = new Set<Node>();
-  private removesSubTreeCache = new Set<Node>();
+  let addedSet = new Set<Node>();
+  let movedSet = new Set<Node>();
+  let droppedSet = new Set<Node>();
+  let removesSubTreeCache = new Set<Node>();
 
-  private mutationCb!: observerParam['mutationCb'];
-  private blockClass!: observerParam['blockClass'];
-  private blockSelector!: observerParam['blockSelector'];
-  private maskTextClass!: observerParam['maskTextClass'];
-  private maskTextSelector!: observerParam['maskTextSelector'];
-  private maskInputOptions!: observerParam['maskInputOptions'];
-  private maskTextFn: observerParam['maskTextFn'];
-  private maskInputFn: observerParam['maskInputFn'];
-  private keepIframeSrcFn!: observerParam['keepIframeSrcFn'];
-  private slimDOMOptions!: observerParam['slimDOMOptions'];
-  private doc!: observerParam['doc'];
-  private mirror!: observerParam['mirror'];
+  let unattachedDoc: Document | undefined;
 
-  // managers: convenience references to per-recording singletons
-  private iframeManager!: observerParam['iframeManager'];
-  private stylesheetManager!: observerParam['stylesheetManager'];
-  private shadowDomManager!: observerParam['shadowDomManager'];
-  private processedNodeManager!: observerParam['processedNodeManager'];
-
-  private unattachedDoc!: HTMLDocument;
-
-  private options!: MutationBufferParam;
-
-  public init(options: MutationBufferParam) {
-    // Keep the options as fields too, for shorter access.
-    Object.assign(this, options);
-    this.options = options;
-  }
-
-  public freeze() {
-    this.frozen = true;
-  }
-
-  public unfreeze() {
-    this.frozen = false;
-    this.emit();
-  }
-
-  public isFrozen() {
-    return this.frozen;
-  }
-
-  public lock() {
-    this.locked = true;
-  }
-
-  public unlock() {
-    this.locked = false;
-    this.emit();
-  }
-
-  public processMutations = (mutations: mutationRecord[]) => {
-    mutations.forEach(this.processMutation); // adds mutations to the buffer
-    this.emit(); // clears buffer if not locked/frozen
-  };
-
-  public emit = () => {
-    if (this.frozen || this.locked) {
+  const emit = () => {
+    if (frozen || locked) {
       return;
     }
 
@@ -136,20 +113,20 @@ export default class MutationBuffer {
     const adds: addedNodeMutation[] = [];
     const addedIds = new Set<number>();
 
-    for (const n of this.mapRemoves) {
-      this.mirror.removeNodeFromMap(n);
+    for (const n of mapRemoves) {
+      mirror.removeNodeFromMap(n);
     }
-    this.mapRemoves = [];
+    mapRemoves = [];
 
-    for (const n of this.movedSet) {
+    for (const n of movedSet) {
       const parentNode = dom.parentNode(n);
       if (
-        this.removesSubTreeCache.has(parentNode as Node) &&
-        !this.movedSet.has(parentNode as Node)
+        removesSubTreeCache.has(parentNode as Node) &&
+        !movedSet.has(parentNode as Node)
       ) {
         continue;
       }
-      this.addedSet.add(n);
+      addedSet.add(n);
     }
 
     let n: Node | null = null;
@@ -158,16 +135,16 @@ export default class MutationBuffer {
     let nextSibling: Node | null = null;
     let ancestorBad = false;
     const missingParents = new Set<Node>();
-    const iter = this.addedSet.values();
+    const iter = addedSet.values();
     let curr = iter.next();
-    while (this.addedSet.size) {
-      if (n !== null && this.addedSet.has(dom.previousSibling(n) as Node)) {
+    while (addedSet.size) {
+      if (n !== null && addedSet.has(dom.previousSibling(n) as Node)) {
         // reuse parentNode, parentId, ancestorBad
         nextSibling = n; // n is a good next sibling
         n = dom.previousSibling(n) as Node;
       } else {
-        if (!this.addedSet.has(curr.value as Node)) {
-          // having the `iter` here rather than picking directly from this.addedSet
+        if (!addedSet.has(curr.value as Node)) {
+          // having the `iter` here rather than picking directly from addedSet
           // ensures we don't get caught re-traversing 'tombstones' in the Set
           // (we reuse curr in multiple iterations until it's ancestors and nextSiblings are serialized)
           curr = iter.next();
@@ -177,7 +154,7 @@ export default class MutationBuffer {
         // eslint-disable-next-line no-constant-condition
         while (true) {
           parentNode = dom.parentNode(n);
-          if (this.addedSet.has(parentNode as Node)) {
+          if (addedSet.has(parentNode as Node)) {
             // start at top of added tree so as not to serialize children before their parents (parentId requirement)
             n = parentNode as Node;
             continue;
@@ -195,16 +172,16 @@ export default class MutationBuffer {
             ancestorBad = true;
           } else {
             ancestorBad =
-              isSelfOrAncestorInSet(this.droppedSet, parentNode) ||
-              this.removesSubTreeCache.has(parentNode);
+              isSelfOrAncestorInSet(droppedSet, parentNode) ||
+              removesSubTreeCache.has(parentNode);
 
-            if (ancestorBad && isSelfOrAncestorInSet(this.movedSet, n)) {
+            if (ancestorBad && isSelfOrAncestorInSet(movedSet, n)) {
               // not bad, just moved
               ancestorBad = false;
             }
           }
 
-          if (this.addedSet.has(dom.lastChild(parentNode) as Node)) {
+          if (addedSet.has(dom.lastChild(parentNode) as Node)) {
             // jump instead of crawling nextSibling to nextSibling
             n = dom.lastChild(parentNode) as Node;
             nextSibling = null;
@@ -212,7 +189,7 @@ export default class MutationBuffer {
             // eslint-disable-next-line no-constant-condition
             while (true) {
               nextSibling = dom.nextSibling(n);
-              if (this.addedSet.has(nextSibling as Node)) {
+              if (addedSet.has(nextSibling as Node)) {
                 // keep going as we can't serialize a node before it's next sibling (nextId requirement)
                 n = nextSibling as Node;
                 continue;
@@ -222,8 +199,8 @@ export default class MutationBuffer {
           }
 
           parentId = isShadowRoot(parentNode)
-            ? this.mirror.getId(getShadowHost(n))
-            : this.mirror.getId(parentNode);
+            ? mirror.getId(getShadowHost(n))
+            : mirror.getId(parentNode);
 
           // If the node is the direct child of a shadow root, we treat the shadow host as its parent node.
           if (
@@ -231,20 +208,20 @@ export default class MutationBuffer {
             parentNode.nodeType === Node.DOCUMENT_FRAGMENT_NODE
           ) {
             const shadowHost = dom.host(parentNode as ShadowRoot);
-            parentId = this.mirror.getId(shadowHost);
+            parentId = mirror.getId(shadowHost);
           }
         }
       }
 
-      this.addedSet.delete(n); // don't re-iterate
+      addedSet.delete(n); // don't re-iterate
 
       if (!parentNode || parentId === -1) {
         missingParents.add(n); // ensure any added child nodes can also early-out
         continue;
       } else if (ancestorBad) {
-        // it's possible we could unify missingParents and this.droppedSet
+        // it's possible we could unify missingParents and droppedSet
         // but would need to check the subtleties
-        this.droppedSet.add(n);
+        droppedSet.add(n);
         continue;
       }
 
@@ -261,10 +238,10 @@ export default class MutationBuffer {
         }
       }
 
-      let nextId = nextSibling ? this.mirror.getId(nextSibling) : null;
+      let nextId = nextSibling ? mirror.getId(nextSibling) : null;
       while (nextId === IGNORED_NODE) {
         nextSibling = nextSibling && dom.nextSibling(nextSibling);
-        nextId = nextSibling && this.mirror.getId(nextSibling);
+        nextId = nextSibling && mirror.getId(nextSibling);
       }
       if (nextId === -1) {
         // sibling not included in addedNodes, but
@@ -277,27 +254,24 @@ export default class MutationBuffer {
         continue;
       }
       const sn = serializeNodeWithId(n, {
-        ...this.options,
+        ...options,
         skipChild: true,
         newlyAddedElement: true,
         onSerialize: (currentN) => {
-          if (isSerializedIframe(currentN, this.mirror)) {
-            this.iframeManager.addIframe(currentN as HTMLIFrameElement);
+          if (isSerializedIframe(currentN, mirror)) {
+            iframeManager.addIframe(currentN as HTMLIFrameElement);
           }
           if (hasShadowRoot(n as Node)) {
             // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            this.shadowDomManager.addShadowRoot(
-              dom.shadowRoot(n as Node)!,
-              this.doc,
-            );
+            shadowDomManager.addShadowRoot(dom.shadowRoot(n as Node)!, doc);
           }
         },
         onIframeLoad: (iframe, childSn) => {
-          this.iframeManager.attachIframe(iframe, childSn);
-          this.shadowDomManager.observeAttachShadow(iframe);
+          iframeManager.attachIframe(iframe, childSn);
+          shadowDomManager.observeAttachShadow(iframe);
         },
         onStylesheetLoad: (_link, childSn) => {
-          this.stylesheetManager.attachLinkElement(childSn);
+          stylesheetManager.attachLinkElement(childSn);
         },
         cssCaptured,
       });
@@ -312,22 +286,22 @@ export default class MutationBuffer {
     }
 
     const payload = {
-      texts: Array.from(this.texts, ([n, value]) => {
+      texts: Array.from(texts, ([n, value]) => {
         const parent = dom.parentNode(n);
         if (parent && (parent as Element).tagName === 'TEXTAREA') {
           // the node is being ignored as it isn't in the mirror, so shift mutation to attributes on parent textarea
-          this.genTextAreaValueMutation(parent as HTMLTextAreaElement);
+          genTextAreaValueMutation(parent as HTMLTextAreaElement);
         }
         return {
-          id: this.mirror.getId(n),
+          id: mirror.getId(n),
           value,
         };
       })
         // no need to include them on added elements, as they have just been serialized with up to date attribubtes
         .filter((text) => !addedIds.has(text.id))
         // text mutation's id was not in the mirror map means the target node has been removed
-        .filter((text) => this.mirror.has(text.id)),
-      attributes: this.attributes
+        .filter((text) => mirror.has(text.id)),
+      attributes: attributes
         .map((attribute) => {
           const { attributes } = attribute;
           if (typeof attributes.style === 'string') {
@@ -347,28 +321,28 @@ export default class MutationBuffer {
             }
           }
           return {
-            id: this.mirror.getId(attribute.node),
+            id: mirror.getId(attribute.node),
             attributes: attributes,
           };
         })
         // no need to include them on added elements, as they have just been serialized with up to date attribubtes
         .filter((attribute) => !addedIds.has(attribute.id))
         // attribute mutation's id was not in the mirror map means the target node has been removed
-        .filter((attribute) => this.mirror.has(attribute.id)),
-      removes: this.removes,
+        .filter((attribute) => mirror.has(attribute.id)),
+      removes,
       adds,
     };
     // reset, also when everything was filtered out, so that stale cursors
     // and the nodes they hold don't carry over to the next batch
-    this.texts = new Map();
-    this.attributes = [];
-    this.attributeMap = new WeakMap<Node, attributeCursor>();
-    this.removes = [];
-    this.addedSet = new Set<Node>();
-    this.movedSet = new Set<Node>();
-    this.droppedSet = new Set<Node>();
-    this.removesSubTreeCache = new Set<Node>();
-    this.movedMap = {};
+    texts = new Map();
+    attributes = [];
+    attributeMap = new WeakMap<Node, attributeCursor>();
+    removes = [];
+    addedSet = new Set<Node>();
+    movedSet = new Set<Node>();
+    droppedSet = new Set<Node>();
+    removesSubTreeCache = new Set<Node>();
+    movedMap = {};
 
     // payload may be empty if the mutations happened in some blocked elements
     if (
@@ -377,38 +351,43 @@ export default class MutationBuffer {
       payload.removes.length ||
       payload.adds.length
     ) {
-      this.mutationCb(payload);
+      mutationCb(payload);
     }
   };
 
-  private genTextAreaValueMutation = (textarea: HTMLTextAreaElement) => {
-    let item = this.attributeMap.get(textarea);
+  /** Returns the attribute cursor of `node`, adding one if there is none. */
+  const attributeCursorOf = (node: Node): attributeCursor => {
+    let item = attributeMap.get(node);
     if (!item) {
       item = {
-        node: textarea,
+        node,
         attributes: {},
         styleDiff: {},
         _unchangedStyles: {},
       };
-      this.attributes.push(item);
-      this.attributeMap.set(textarea, item);
+      attributes.push(item);
+      attributeMap.set(node, item);
     }
+    return item;
+  };
+
+  const genTextAreaValueMutation = (textarea: HTMLTextAreaElement) => {
     const value = Array.from(
       dom.childNodes(textarea),
       (cn) => dom.textContent(cn) || '',
     ).join('');
-    item.attributes.value = maskInputValue({
+    attributeCursorOf(textarea).attributes.value = maskInputValue({
       element: textarea,
-      maskInputOptions: this.maskInputOptions,
+      maskInputOptions,
       tagName: textarea.tagName,
       type: getInputType(textarea),
       value,
-      maskInputFn: this.maskInputFn,
+      maskInputFn,
     });
   };
 
-  private processMutation = (m: mutationRecord) => {
-    if (isIgnored(m.target, this.mirror, this.slimDOMOptions)) {
+  const processMutation = (m: mutationRecord) => {
+    if (isIgnored(m.target, mirror, slimDOMOptions)) {
       return;
     }
     switch (m.type) {
@@ -416,21 +395,21 @@ export default class MutationBuffer {
         const value = dom.textContent(m.target);
 
         if (
-          !isBlocked(m.target, this.blockClass, this.blockSelector, false) &&
+          !isBlocked(m.target, blockClass, blockSelector, false) &&
           value !== m.oldValue
         ) {
           // Each record of a node reads its current text, so later
           // records of the same node in this batch replace the entry.
-          this.texts.set(
+          texts.set(
             m.target,
             needMaskingText(
               m.target,
-              this.maskTextClass,
-              this.maskTextSelector,
+              maskTextClass,
+              maskTextSelector,
               true, // checkAncestors
             ) && value
-              ? this.maskTextFn
-                ? this.maskTextFn(value, closestElementOfNode(m.target))
+              ? maskTextFn
+                ? maskTextFn(value, closestElementOfNode(m.target))
                 : value.replace(/[\S]/g, '*')
               : value,
           );
@@ -448,25 +427,24 @@ export default class MutationBuffer {
 
           value = maskInputValue({
             element: target,
-            maskInputOptions: this.maskInputOptions,
+            maskInputOptions,
             tagName: target.tagName,
             type,
             value,
-            maskInputFn: this.maskInputFn,
+            maskInputFn,
           });
         }
         if (
-          isBlocked(m.target, this.blockClass, this.blockSelector, false) ||
+          isBlocked(m.target, blockClass, blockSelector, false) ||
           value === m.oldValue
         ) {
           return;
         }
 
-        let item = this.attributeMap.get(m.target);
         if (
           tagNameLower === 'iframe' &&
           attributeName === 'src' &&
-          !this.keepIframeSrcFn(value as string)
+          !keepIframeSrcFn(value as string)
         ) {
           if (!(target as HTMLIFrameElement).contentDocument) {
             // we can't record it directly as we can't see into it
@@ -476,16 +454,7 @@ export default class MutationBuffer {
             return;
           }
         }
-        if (!item) {
-          item = {
-            node: m.target,
-            attributes: {},
-            styleDiff: {},
-            _unchangedStyles: {},
-          };
-          this.attributes.push(item);
-          this.attributeMap.set(m.target, item);
-        }
+        const item = attributeCursorOf(m.target);
 
         // Keep this property on inputs that used to be password inputs
         // This is used to ensure we do not unmask value when using e.g. a "Show password" type button
@@ -500,23 +469,22 @@ export default class MutationBuffer {
         if (!ignoreAttribute(tagNameLower, attributeName, value)) {
           // overwrite attribute if the mutations was triggered in same time
           item.attributes[attributeName] = transformAttribute(
-            this.doc,
+            doc,
             tagNameLower,
             toLowerCase(attributeName),
             value,
           );
           if (attributeName === 'style') {
-            if (!this.unattachedDoc) {
+            if (!unattachedDoc) {
               try {
                 // avoid upsetting original document from a Content Security point of view
-                this.unattachedDoc =
-                  document.implementation.createHTMLDocument();
+                unattachedDoc = document.implementation.createHTMLDocument();
               } catch (e) {
                 // fallback to more direct method
-                this.unattachedDoc = this.doc;
+                unattachedDoc = doc;
               }
             }
-            const old = this.unattachedDoc.createElement('span');
+            const old = unattachedDoc.createElement('span');
             if (m.oldValue) {
               old.setAttribute('style', m.oldValue);
             }
@@ -557,47 +525,43 @@ export default class MutationBuffer {
         /**
          * Parent is blocked, ignore all child mutations
          */
-        if (isBlocked(m.target, this.blockClass, this.blockSelector, true))
-          return;
+        if (isBlocked(m.target, blockClass, blockSelector, true)) return;
 
         if ((m.target as Element).tagName === 'TEXTAREA') {
           // children would be ignored in genAdds as they aren't in the mirror
-          this.genTextAreaValueMutation(m.target as HTMLTextAreaElement);
+          genTextAreaValueMutation(m.target as HTMLTextAreaElement);
           return; // any removedNodes won't have been in mirror either
         }
 
-        m.addedNodes.forEach((n) => this.genAdds(n, m.target));
+        m.addedNodes.forEach((n) => genAdds(n, m.target));
         if (!m.removedNodes.length) break;
         const targetIsShadowRoot = isShadowRoot(m.target);
-        const parentId = this.mirror.getId(
+        const parentId = mirror.getId(
           targetIsShadowRoot ? dom.host(m.target) : m.target,
         );
         m.removedNodes.forEach((n) => {
           if (!inDom(n)) {
-            this.shadowDomManager.removeShadowRootsIn(n);
+            shadowDomManager.removeShadowRootsIn(n);
           }
-          const nodeId = this.mirror.getId(n);
-          if (nodeId === -1 || isIgnored(n, this.mirror, this.slimDOMOptions)) {
+          const nodeId = mirror.getId(n);
+          if (nodeId === -1 || isIgnored(n, mirror, slimDOMOptions)) {
             return;
           }
           // removed node has not been serialized yet, just remove it from the Set
-          if (this.addedSet.has(n)) {
-            deepDelete(this.addedSet, n);
-            this.droppedSet.add(n);
-          } else if (isAncestorRemoved(m.target, this.mirror)) {
+          if (addedSet.has(n)) {
+            deepDelete(addedSet, n);
+            droppedSet.add(n);
+          } else if (isAncestorRemoved(m.target, mirror)) {
             /**
              * If parent id was not in the mirror map any more, it
              * means the parent node has already been removed. So
              * the node is also removed which we do not need to track
              * and replay.
              */
-          } else if (
-            this.movedSet.has(n) &&
-            this.movedMap[moveKey(nodeId, parentId)]
-          ) {
-            deepDelete(this.movedSet, n);
+          } else if (movedSet.has(n) && movedMap[moveKey(nodeId, parentId)]) {
+            deepDelete(movedSet, n);
           } else {
-            this.removes.push({
+            removes.push({
               parentId,
               id: nodeId,
               isShadow:
@@ -605,9 +569,9 @@ export default class MutationBuffer {
                   ? true
                   : undefined,
             });
-            processRemoves(n, this.removesSubTreeCache);
+            processRemoves(n, removesSubTreeCache);
           }
-          this.mapRemoves.push(n);
+          mapRemoves.push(n);
         });
         break;
       }
@@ -619,43 +583,66 @@ export default class MutationBuffer {
   /**
    * Make sure you check if `n`'s parent is blocked before calling this function
    * */
-  private genAdds = (n: Node, target?: Node) => {
+  const genAdds = (n: Node, target?: Node) => {
     // this node was already recorded in other buffer, ignore it
-    if (this.processedNodeManager.inOtherBuffer(n, this)) return;
+    if (processedNodeManager.inOtherBuffer(n, buffer)) return;
 
     // if n is added to set, there is no need to travel it and its' children again
-    if (this.addedSet.has(n) || this.movedSet.has(n)) return;
+    if (addedSet.has(n) || movedSet.has(n)) return;
 
-    if (this.mirror.hasNode(n)) {
-      if (isIgnored(n, this.mirror, this.slimDOMOptions)) {
+    if (mirror.hasNode(n)) {
+      if (isIgnored(n, mirror, slimDOMOptions)) {
         return;
       }
-      this.movedSet.add(n);
+      movedSet.add(n);
       let targetId: number | null = null;
-      if (target && this.mirror.hasNode(target)) {
-        targetId = this.mirror.getId(target);
+      if (target && mirror.hasNode(target)) {
+        targetId = mirror.getId(target);
       }
       if (targetId && targetId !== -1) {
-        this.movedMap[moveKey(this.mirror.getId(n), targetId)] = true;
+        movedMap[moveKey(mirror.getId(n), targetId)] = true;
       }
     } else {
-      this.addedSet.add(n);
-      this.droppedSet.delete(n);
+      addedSet.add(n);
+      droppedSet.delete(n);
     }
 
     // if this node is blocked `serializeNode` will turn it into a placeholder element
     // but we have to remove it's children otherwise they will be added as placeholders too
-    if (!isBlocked(n, this.blockClass, this.blockSelector, false)) {
-      dom.childNodes(n).forEach((childN) => this.genAdds(childN));
+    if (!isBlocked(n, blockClass, blockSelector, false)) {
+      dom.childNodes(n).forEach((childN) => genAdds(childN));
       if (hasShadowRoot(n)) {
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         dom.childNodes(dom.shadowRoot(n)!).forEach((childN) => {
-          this.processedNodeManager.add(childN, this);
-          this.genAdds(childN, n);
+          processedNodeManager.add(childN, buffer);
+          genAdds(childN, n);
         });
       }
     }
   };
+
+  const buffer: MutationBuffer = {
+    freeze() {
+      frozen = true;
+    },
+    unfreeze() {
+      frozen = false;
+      emit();
+    },
+    isFrozen: () => frozen,
+    lock() {
+      locked = true;
+    },
+    unlock() {
+      locked = false;
+      emit();
+    },
+    processMutations(mutations) {
+      mutations.forEach(processMutation); // adds mutations to the buffer
+      emit(); // clears buffer if not locked/frozen
+    },
+  };
+  return buffer;
 }
 
 /**

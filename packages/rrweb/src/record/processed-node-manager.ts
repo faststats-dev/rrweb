@@ -1,4 +1,4 @@
-import type MutationBuffer from './mutation';
+import type { MutationBuffer } from './mutation';
 
 /**
  * Keeps a log of nodes that could show up in multiple mutation buffer but shouldn't be handled twice.
