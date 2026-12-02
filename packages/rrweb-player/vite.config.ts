@@ -8,7 +8,6 @@ import {
 } from 'vite';
 import config from '../../vite.config.default';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import sveltePreprocess from 'svelte-preprocess';
 import { emitDts, EmitDtsConfig } from 'svelte2tsx';
 import { createRequire } from 'node:module';
 import { copyFileSync } from 'node:fs';
@@ -66,14 +65,34 @@ function viteSvelteDts(): Plugin {
   };
 }
 
-const sveltePlugins = svelte({
-  preprocess: [sveltePreprocess({ typescript: true })],
-}) as Plugin[];
+/**
+ * Since 5.59, compiled Svelte components import `svelte/internal/init-operations`,
+ * which reads `window` as soon as the module is evaluated. The player bundles
+ * the Svelte runtime, so importing it without a DOM (e.g. during SSR) would
+ * throw. Only initialize the DOM operations when there is a DOM to render into.
+ */
+function guardSvelteDomInit(): Plugin {
+  const call = 'init_operations();';
+  return {
+    name: 'guard-svelte-dom-init',
+    transform(code, id) {
+      const file = id.split('?')[0].replaceAll('\\', '/');
+      if (!file.endsWith('/svelte/src/internal/init-operations.js')) return;
+      if (!code.includes(call)) {
+        this.error(`expected \`${call}\` in ${id}; update this plugin`);
+      }
+      return code.replace(call, `if (typeof window !== 'undefined') ${call}`);
+    },
+  };
+}
+
+// Compiler options and preprocessing come from svelte.config.js
+const sveltePlugins = svelte() as Plugin[];
 const baseConfig = config(
   path.resolve(__dirname, 'src/main.ts'),
   'rrwebPlayer',
   {
-    plugins: [viteSvelteDts(), ...sveltePlugins],
+    plugins: [viteSvelteDts(), guardSvelteDomInit(), ...sveltePlugins],
     umdExport: 'default',
   },
 );

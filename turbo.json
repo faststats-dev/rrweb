@@ -16,7 +16,6 @@
         "build/**",
         "umd/**",
         "dist/**",
-        ".svelte-kit/**",
         "types/**"
       ]
     },
