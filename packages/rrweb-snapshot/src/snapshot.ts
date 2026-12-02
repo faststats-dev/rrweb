@@ -305,6 +305,19 @@ export function needMaskingText(
   return false;
 }
 
+/** Calls `listener` when `el` loads, or after `timeout` ms if it has not loaded by then. */
+function onLoadOrTimeout(
+  el: HTMLElement,
+  listener: () => unknown,
+  timeout: number,
+) {
+  const timer = setTimeout(listener, timeout);
+  el.addEventListener('load', () => {
+    clearTimeout(timer);
+    listener();
+  });
+}
+
 // https://stackoverflow.com/a/36155560
 function onceIframeLoaded(
   iframeEl: HTMLIFrameElement,
@@ -315,9 +328,6 @@ function onceIframeLoaded(
   if (!win) {
     return;
   }
-  // document is loading
-  let fired = false;
-
   let readyState: DocumentReadyState;
   try {
     readyState = win.document.readyState;
@@ -325,17 +335,8 @@ function onceIframeLoaded(
     return;
   }
   if (readyState !== 'complete') {
-    const timer = setTimeout(() => {
-      if (!fired) {
-        listener();
-        fired = true;
-      }
-    }, iframeLoadTimeout);
-    iframeEl.addEventListener('load', () => {
-      clearTimeout(timer);
-      fired = true;
-      listener();
-    });
+    // document is loading
+    onLoadOrTimeout(iframeEl, listener, iframeLoadTimeout);
     return;
   }
   // check blank frame for Chrome
@@ -358,28 +359,12 @@ function onceStylesheetLoaded(
   listener: () => unknown,
   styleSheetLoadTimeout: number,
 ) {
-  let fired = false;
-  let styleSheetLoaded: StyleSheet | null;
   try {
-    styleSheetLoaded = link.sheet;
+    if (link.sheet) return;
   } catch (error) {
     return;
   }
-
-  if (styleSheetLoaded) return;
-
-  const timer = setTimeout(() => {
-    if (!fired) {
-      listener();
-      fired = true;
-    }
-  }, styleSheetLoadTimeout);
-
-  link.addEventListener('load', () => {
-    clearTimeout(timer);
-    fired = true;
-    listener();
-  });
+  onLoadOrTimeout(link, listener, styleSheetLoadTimeout);
 }
 
 /** Options of {@link serializeNodeWithId}. */
