@@ -46,12 +46,12 @@
     "package.json"
   ],
   "devDependencies": {
-    "@types/cssom": "^0.4.1",
-    "@types/cssstyle": "^2.2.1",
-    "@types/nwsapi": "^2.2.2",
+    "@types/cssom": "^0.4.3",
+    "@types/cssstyle": "^2.2.4",
+    "@types/nwsapi": "^2.2.7",
     "jsdom": "^16.7.0",
     "typescript": "^6.0.3",
-    "vite": "^8.3.6",
+    "vite": "^8.4.1",
     "vite-plugin-dts": "^3.9.1",
     "vitest": "^5.1.2"
   },
