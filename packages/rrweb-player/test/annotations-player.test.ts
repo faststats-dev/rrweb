@@ -4,7 +4,7 @@ import { pack } from '@rrweb/packer';
 import { tick } from 'svelte';
 import { EventType, IncrementalSource } from '@rrweb/types';
 import type { eventWithTime } from '@rrweb/types';
-import Player from '../src/Player.svelte';
+import Player from '../src/main';
 import * as annotations from '../src/annotations';
 
 const start = 1700000000000;
@@ -402,15 +402,35 @@ describe('player annotations', () => {
       const player = await mount({ showCaptions });
       player.goto(2100, false);
       await tick();
-      const updates = vi.spyOn(player.$$, 'update');
+      // DOM rendered by Player itself, i.e. not by Controller or the Replayer.
+      const playerMutations: MutationRecord[] = [];
+      const observer = new MutationObserver((records) => {
+        playerMutations.push(
+          ...records.filter(
+            (record) =>
+              !(
+                record.target instanceof Element
+                  ? record.target
+                  : record.target.parentElement
+              )?.closest('.rr-controller, .rr-player__frame'),
+          ),
+        );
+      });
+      observer.observe(target, {
+        attributes: true,
+        characterData: true,
+        childList: true,
+        subtree: true,
+      });
       const lookups = vi.spyOn(annotations, 'getActiveCaption');
       player.play();
       lookups.mockClear();
       await vi.advanceTimersByTimeAsync(1000);
       await tick();
-      expect(updates).not.toHaveBeenCalled();
+      playerMutations.push(...observer.takeRecords());
+      observer.disconnect();
+      expect(playerMutations).toEqual([]);
       expect(lookups).not.toHaveBeenCalled();
-      updates.mockRestore();
       lookups.mockRestore();
     },
   );
