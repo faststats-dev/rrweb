@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { eventWithTime } from '@faststats-internal/rrweb-types';
 import { getRecordSequentialIdPlugin } from '../src';
 
-const event = () => ({ type: 5, data: {}, timestamp: 1 } as eventWithTime);
+const event = () => ({ type: 5, data: {}, timestamp: 1 }) as eventWithTime;
 
 function ids(
   plugin: ReturnType<typeof getRecordSequentialIdPlugin>,
