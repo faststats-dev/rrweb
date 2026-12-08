@@ -1,6 +1,6 @@
 {
-  "name": "@rrweb/browser-client",
-  "version": "2.4.2",
+  "name": "@faststats-internal/rrweb-browser-client",
+  "version": "0.0.1",
   "publishConfig": {
     "access": "public"
   },
@@ -27,13 +27,13 @@
     "check-types": "tsc -noEmit",
     "prepublish": "tsc -noEmit && vite build"
   },
-  "homepage": "https://github.com/rrweb-io/rrweb/tree/main/packages/browser-client#readme",
+  "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/browser-client#readme",
   "bugs": {
-    "url": "https://github.com/rrweb-io/rrweb/issues"
+    "url": "https://github.com/faststats-dev/rrweb/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rrweb-io/rrweb.git",
+    "url": "git+https://github.com/faststats-dev/rrweb.git",
     "directory": "packages/browser-client"
   },
   "license": "MIT",
@@ -67,11 +67,11 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@rrweb/record": "^2.4.2",
-    "@rrweb/rrweb-plugin-sequential-id-record": "^2.4.2",
-    "@rrweb/types": "^2.4.2",
-    "@rrweb/utils": "^2.4.2",
-    "rrweb": "^2.4.2",
+    "@faststats-internal/rrweb-record": "^0.0.1",
+    "@faststats-internal/rrweb-plugin-sequential-id-record": "^0.0.1",
+    "@faststats-internal/rrweb-types": "^0.0.1",
+    "@faststats-internal/rrweb-utils": "^0.0.1",
+    "@faststats-internal/rrweb": "^0.0.1",
     "websocket-ts": "^2.2.1"
   }
 }

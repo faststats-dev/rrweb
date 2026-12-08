@@ -8,8 +8,8 @@ import type {
   listenerHandler,
   eventWithTime,
   mutationData,
-} from '@rrweb/types';
-import { EventType, IncrementalSource } from '@rrweb/types';
+} from '@faststats-internal/rrweb-types';
+import { EventType, IncrementalSource } from '@faststats-internal/rrweb-types';
 import {
   assertSnapshot,
   getServerURL,

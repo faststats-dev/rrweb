@@ -45,7 +45,7 @@ jobs:
 
       - name: Check rrweb wrapper changesets
         if: github.event_name == 'pull_request'
-        run: yarn changeset:sync --check --since "refs/remotes/origin/$BASE_BRANCH"
+        run: bun run changeset:sync --check --since "refs/remotes/origin/$BASE_BRANCH"
         env:
           BASE_BRANCH: ${{ github.base_ref }}
 

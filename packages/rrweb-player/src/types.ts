@@ -1,5 +1,5 @@
-import type { eventWithTime } from '@rrweb/types';
-import type { Replayer, playerConfig } from '@rrweb/replay';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
+import type { Replayer, playerConfig } from '@faststats-internal/rrweb-replay';
 
 export type RRwebPlayerOptions = {
   target: HTMLElement;

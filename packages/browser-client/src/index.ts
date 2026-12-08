@@ -1,7 +1,7 @@
-import { record } from '@rrweb/record';
-import { getRecordSequentialIdPlugin } from '@rrweb/rrweb-plugin-sequential-id-record';
+import { record } from '@faststats-internal/rrweb-record';
+import { getRecordSequentialIdPlugin } from '@faststats-internal/rrweb-plugin-sequential-id-record';
 
-import { EventType } from '@rrweb/types';
+import { EventType } from '@faststats-internal/rrweb-types';
 import type {
   RecordPlugin,
   annotationData,
@@ -9,9 +9,9 @@ import type {
   customEvent,
   eventWithTime,
   listenerHandler,
-} from '@rrweb/types';
-import { nowTimestamp } from '@rrweb/utils';
-import type { recordOptions } from 'rrweb';
+} from '@faststats-internal/rrweb-types';
+import { nowTimestamp } from '@faststats-internal/rrweb-utils';
+import type { recordOptions } from '@faststats-internal/rrweb';
 
 import {
   ArrayQueue,

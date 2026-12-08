@@ -8,8 +8,13 @@ import {
   mouseInteractionData,
   event,
   pluginEvent,
-} from '@rrweb/types';
-import * as puppeteer from 'puppeteer';
+} from '@faststats-internal/rrweb-types';
+import {
+  chromium,
+  type Frame,
+  type LaunchOptions,
+  type Page,
+} from 'playwright';
 import * as path from 'path';
 import * as http from 'http';
 import * as url from 'url';

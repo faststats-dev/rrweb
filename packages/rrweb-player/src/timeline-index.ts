@@ -1,5 +1,5 @@
-import { EventType } from '@rrweb/types';
-import type { eventWithTime } from '@rrweb/types';
+import { EventType } from '@faststats-internal/rrweb-types';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
 import { parseAnnotation } from './annotations';
 import type { Caption } from './annotations';
 import { isUserInteraction } from './utils';

@@ -1,6 +1,6 @@
 {
-  "name": "@rrweb/types",
-  "version": "2.4.2",
+  "name": "@faststats-internal/rrweb-types",
+  "version": "0.0.1",
   "publishConfig": {
     "access": "public"
   },
@@ -17,31 +17,32 @@
     "check-types": "tsc -noEmit",
     "prepublish": "tsc -noEmit && vite build"
   },
-  "homepage": "https://github.com/rrweb-io/rrweb/tree/main/packages/@rrweb/types#readme",
+  "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/types#readme",
   "bugs": {
-    "url": "https://github.com/rrweb-io/rrweb/issues"
+    "url": "https://github.com/faststats-dev/rrweb/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rrweb-io/rrweb.git",
+    "url": "git+https://github.com/faststats-dev/rrweb.git",
     "directory": "packages/types"
   },
   "license": "MIT",
   "type": "module",
-  "main": "./dist/types.umd.cjs",
-  "module": "./dist/types.js",
-  "unpkg": "./dist/types.umd.cjs",
-  "jsdelivr": "./umd/types.js",
+  "sideEffects": false,
+  "main": "./dist/rrweb-types.cjs",
+  "module": "./dist/rrweb-types.js",
+  "unpkg": "./dist/rrweb-types.umd.cjs",
+  "jsdelivr": "./umd/rrweb-types.js",
   "typings": "dist/index.d.ts",
   "exports": {
     ".": {
       "import": {
         "types": "./dist/index.d.ts",
-        "default": "./dist/types.js"
+        "default": "./dist/rrweb-types.js"
       },
       "require": {
         "types": "./dist/index.d.cts",
-        "default": "./dist/types.umd.cjs"
+        "default": "./dist/rrweb-types.cjs"
       }
     }
   },

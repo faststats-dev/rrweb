@@ -1,9 +1,8 @@
 import { describe, it, beforeAll, afterAll, expect } from 'vitest';
 import { stringifySnapshots } from '../../../rrweb/test/utils';
 import { createServer, ViteDevServer } from 'vite';
-import * as puppeteer from 'puppeteer';
-import type { Browser, Page } from 'puppeteer';
-import type { eventWithTime } from '@rrweb/types';
+import type { BrowserContext, Frame, Page } from 'playwright';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
 
 export async function launchPuppeteer(
   options?: Parameters<(typeof puppeteer)['launch']>[0],

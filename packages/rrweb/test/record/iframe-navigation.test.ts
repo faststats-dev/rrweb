@@ -12,8 +12,8 @@ import {
   it,
   expect,
 } from 'vitest';
-import type { eventWithTime } from '@rrweb/types';
-import { launchPuppeteer, waitForRAF } from '../utils';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
+import { launchBrowser, waitForFrame, waitForRAF } from '../utils';
 
 type TestWindow = Window & {
   rrweb: typeof import('../../src');

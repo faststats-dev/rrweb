@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { eventWithTime } from '@rrweb/types';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
 import { getRecordSequentialIdPlugin } from '../src';
 
 const event = () => ({ type: 5, data: {}, timestamp: 1 } as eventWithTime);

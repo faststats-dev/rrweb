@@ -14,7 +14,11 @@ import {
   startServer,
   waitForRAF,
 } from '../utils';
-import { EventType, eventWithTime, listenerHandler } from '@rrweb/types';
+import {
+  EventType,
+  eventWithTime,
+  listenerHandler,
+} from '@faststats-internal/rrweb-types';
 import { recordOptions } from '../../src/types';
 
 interface IWindow extends Window {

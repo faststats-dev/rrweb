@@ -1,6 +1,6 @@
 {
-  "name": "rrweb",
-  "version": "2.4.2",
+  "name": "@faststats-internal/rrweb",
+  "version": "0.0.1",
   "description": "record and replay the web",
   "scripts": {
     "prepack": "npm run build",
@@ -28,7 +28,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+ssh://git@github.com/rrweb-io/rrweb.git",
+    "url": "git+https://github.com/faststats-dev/rrweb.git",
     "directory": "packages/rrweb"
   },
   "keywords": [
@@ -65,9 +65,9 @@
   "author": "rrweb Core Team <maintainers@rrweb.com>",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/rrweb-io/rrweb/issues"
+    "url": "https://github.com/faststats-dev/rrweb/issues"
   },
-  "homepage": "https://github.com/rrweb-io/rrweb#readme",
+  "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/rrweb#readme",
   "devDependencies": {
     "@types/dom-mediacapture-transform": "0.1.4",
     "@types/inquirer": "^8.2.13",
@@ -87,11 +87,11 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@rrweb/types": "^2.4.2",
-    "@rrweb/utils": "^2.4.2",
+    "@faststats-internal/rrweb-types": "^0.0.1",
+    "@faststats-internal/rrweb-utils": "^0.0.1",
     "@xstate/fsm": "^1.4.0",
     "mitt": "^3.0.0",
-    "rrdom": "^2.4.2",
-    "rrweb-snapshot": "^2.4.2"
+    "@faststats-internal/rrweb-dom": "^0.0.1",
+    "@faststats-internal/rrweb-snapshot": "^0.0.1"
   }
 }

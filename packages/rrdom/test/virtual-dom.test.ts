@@ -6,7 +6,7 @@ import * as path from 'path';
 import * as puppeteer from 'puppeteer';
 import { vi } from 'vitest';
 import { JSDOM } from 'jsdom';
-import { buildNodeWithSN, Mirror } from 'rrweb-snapshot';
+import { buildNodeWithSN, Mirror } from '@faststats-internal/rrweb-snapshot';
 import {
   cdataNode,
   commentNode,
@@ -16,7 +16,7 @@ import {
   NodeType,
   NodeType as RRNodeType,
   textNode,
-} from '@rrweb/types';
+} from '@faststats-internal/rrweb-types';
 import {
   buildFromDom,
   buildFromNode,
@@ -242,7 +242,7 @@ describe('RRDocument for browser environment', () => {
         args: ['--no-sandbox', '--disable-setuid-sandbox'],
       });
       code = fs.readFileSync(
-        path.resolve(__dirname, '../dist/rrdom.umd.cjs'),
+        path.resolve(__dirname, '../dist/rrweb-dom.umd.cjs'),
         'utf8',
       );
     });

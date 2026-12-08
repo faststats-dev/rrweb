@@ -5,7 +5,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as puppeteer from 'puppeteer';
 import { vi, MockInstance } from 'vitest';
-import { createMirror, Mirror as NodeMirror } from 'rrweb-snapshot';
+import { createMirror, Mirror as NodeMirror } from '@faststats-internal/rrweb-snapshot';
 import {
   buildFromDom,
   getDefaultSN,
@@ -26,12 +26,12 @@ import type {
   serializedNodeWithId,
   canvasMutationData,
   styleSheetRuleData,
-} from '@rrweb/types';
+} from '@faststats-internal/rrweb-types';
 import {
   NodeType as RRNodeType,
   EventType,
   IncrementalSource,
-} from '@rrweb/types';
+} from '@faststats-internal/rrweb-types';
 
 const elementSn = {
   type: RRNodeType.Element,
@@ -1452,7 +1452,7 @@ describe('diff algorithm for rrdom', () => {
 
       try {
         const code = fs.readFileSync(
-          path.resolve(__dirname, '../dist/rrdom.umd.cjs'),
+          path.resolve(__dirname, '../dist/rrweb-dom.umd.cjs'),
           'utf8',
         );
         await page.evaluate(code);

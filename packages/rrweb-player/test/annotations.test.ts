@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EventType } from '@rrweb/types';
-import type { eventWithTime } from '@rrweb/types';
+import { EventType } from '@faststats-internal/rrweb-types';
+import type { eventWithTime } from '@faststats-internal/rrweb-types';
 import {
   getActiveCaption,
   parseAnnotationEvent,

@@ -1,6 +1,6 @@
 {
-  "name": "@rrweb/record",
-  "version": "2.4.2",
+  "name": "@faststats-internal/rrweb-record",
+  "version": "0.0.1",
   "publishConfig": {
     "access": "public"
   },
@@ -20,31 +20,32 @@
     "check-types": "tsc -noEmit",
     "prepublish": "tsc -noEmit && vite build"
   },
-  "homepage": "https://github.com/rrweb-io/rrweb/tree/main/packages/@rrweb/record#readme",
+  "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/record#readme",
   "bugs": {
-    "url": "https://github.com/rrweb-io/rrweb/issues"
+    "url": "https://github.com/faststats-dev/rrweb/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rrweb-io/rrweb.git",
+    "url": "git+https://github.com/faststats-dev/rrweb.git",
     "directory": "packages/record"
   },
   "license": "MIT",
   "type": "module",
-  "main": "./dist/record.cjs",
-  "module": "./dist/record.js",
-  "unpkg": "./dist/record.umd.cjs",
-  "jsdelivr": "./umd/record.js",
+  "sideEffects": false,
+  "main": "./dist/rrweb-record.cjs",
+  "module": "./dist/rrweb-record.js",
+  "unpkg": "./dist/rrweb-record.umd.cjs",
+  "jsdelivr": "./umd/rrweb-record.js",
   "typings": "dist/index.d.ts",
   "exports": {
     ".": {
       "import": {
         "types": "./dist/index.d.ts",
-        "default": "./dist/record.js"
+        "default": "./dist/rrweb-record.js"
       },
       "require": {
         "types": "./dist/index.d.cts",
-        "default": "./dist/record.cjs"
+        "default": "./dist/rrweb-record.cjs"
       }
     }
   },
@@ -54,12 +55,13 @@
     "package.json"
   ],
   "devDependencies": {
+    "@faststats-internal/rrweb": "^0.0.1",
     "vite": "^8.4.6",
     "vitest": "^5.1.2",
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "@rrweb/types": "^2.4.2",
-    "rrweb": "^2.4.2"
+    "@faststats-internal/rrweb-types": "^0.0.1",
+    "@faststats-internal/rrweb-utils": "^0.0.1"
   }
 }

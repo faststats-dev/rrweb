@@ -1,6 +1,6 @@
 {
-  "name": "@rrweb/utils",
-  "version": "2.4.2",
+  "name": "@faststats-internal/rrweb-utils",
+  "version": "0.0.1",
   "publishConfig": {
     "access": "public"
   },
@@ -17,31 +17,32 @@
     "check-types": "tsc -noEmit",
     "prepublish": "npm run build"
   },
-  "homepage": "https://github.com/rrweb-io/rrweb/tree/main/packages/@rrweb/utils#readme",
+  "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/utils#readme",
   "bugs": {
-    "url": "https://github.com/rrweb-io/rrweb/issues"
+    "url": "https://github.com/faststats-dev/rrweb/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rrweb-io/rrweb.git",
+    "url": "git+https://github.com/faststats-dev/rrweb.git",
     "directory": "packages/utils"
   },
   "license": "MIT",
   "type": "module",
-  "main": "./dist/utils.umd.cjs",
-  "module": "./dist/utils.js",
-  "unpkg": "./dist/utils.umd.cjs",
-  "jsdelivr": "./umd/utils.js",
+  "sideEffects": false,
+  "main": "./dist/rrweb-utils.cjs",
+  "module": "./dist/rrweb-utils.js",
+  "unpkg": "./dist/rrweb-utils.umd.cjs",
+  "jsdelivr": "./umd/rrweb-utils.js",
   "typings": "dist/index.d.ts",
   "exports": {
     ".": {
       "import": {
         "types": "./dist/index.d.ts",
-        "default": "./dist/utils.js"
+        "default": "./dist/rrweb-utils.js"
       },
       "require": {
         "types": "./dist/index.d.cts",
-        "default": "./dist/utils.umd.cjs"
+        "default": "./dist/rrweb-utils.cjs"
       }
     }
   },

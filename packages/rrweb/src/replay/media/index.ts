@@ -1,9 +1,15 @@
-import type { Emitter } from '@rrweb/types';
-import { MediaInteractions, ReplayerEvents } from '@rrweb/types';
-import type { RRMediaElement } from 'rrdom';
+import type { Emitter } from '@faststats-internal/rrweb-types';
+import {
+  MediaInteractions,
+  ReplayerEvents,
+} from '@faststats-internal/rrweb-types';
+import type { RRMediaElement } from '@faststats-internal/rrweb-dom';
 import type { createPlayerService, createSpeedService } from '../machine';
-import type { Mirror } from 'rrweb-snapshot';
-import type { mediaInteractionData, mediaAttributes } from '@rrweb/types';
+import type { Mirror } from '@faststats-internal/rrweb-snapshot';
+import type {
+  mediaInteractionData,
+  mediaAttributes,
+} from '@faststats-internal/rrweb-types';
 
 type MediaState = {
   isPlaying: boolean;

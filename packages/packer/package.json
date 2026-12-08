@@ -1,6 +1,6 @@
 {
-  "name": "@rrweb/packer",
-  "version": "2.4.2",
+  "name": "@faststats-internal/rrweb-packer",
+  "version": "0.0.1",
   "publishConfig": {
     "access": "public"
   },
@@ -19,13 +19,13 @@
     "check-types": "tsc -noEmit",
     "prepublish": "tsc -noEmit && vite build"
   },
-  "homepage": "https://github.com/rrweb-io/rrweb/tree/main/packages/@rrweb/packer#readme",
+  "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/packer#readme",
   "bugs": {
-    "url": "https://github.com/rrweb-io/rrweb/issues"
+    "url": "https://github.com/faststats-dev/rrweb/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rrweb-io/rrweb.git",
+    "url": "git+https://github.com/faststats-dev/rrweb.git",
     "directory": "packages/packer"
   },
   "license": "MIT",
@@ -80,6 +80,6 @@
   },
   "dependencies": {
     "fflate": "^0.8.3",
-    "@rrweb/types": "^2.4.2"
+    "@faststats-internal/rrweb-types": "^0.0.1"
   }
 }

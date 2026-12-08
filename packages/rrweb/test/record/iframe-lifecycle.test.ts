@@ -8,8 +8,8 @@ import {
   IncrementalSource,
   type eventWithTime,
   type listenerHandler,
-} from '@rrweb/types';
-import { launchPuppeteer, waitForRAF } from '../utils';
+} from '@faststats-internal/rrweb-types';
+import { launchBrowser, waitForRAF } from '../utils';
 
 interface ISuite {
   code: string;

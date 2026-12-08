@@ -1,6 +1,6 @@
 {
-  "name": "@rrweb/rrweb-plugin-console-replay",
-  "version": "2.4.2",
+  "name": "@faststats-internal/rrweb-plugin-console-replay",
+  "version": "0.0.1",
   "description": "",
   "type": "module",
   "main": "./dist/rrweb-plugin-console-replay.umd.cjs",
@@ -33,7 +33,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rrweb-io/rrweb.git",
+    "url": "git+https://github.com/faststats-dev/rrweb.git",
     "directory": "packages/plugins/rrweb-plugin-console-replay"
   },
   "keywords": [
@@ -45,16 +45,20 @@
   "author": "rrweb Core Team <maintainers@rrweb.com>",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/rrweb-io/rrweb/issues"
+    "url": "https://github.com/faststats-dev/rrweb/issues"
   },
-  "homepage": "https://github.com/rrweb-io/rrweb#readme",
+  "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/plugins/rrweb-plugin-console-replay#readme",
   "devDependencies": {
-    "@rrweb/rrweb-plugin-console-record": "^2.4.2",
-    "rrweb": "^2.4.2",
+    "@faststats-internal/rrweb-utils": "^0.0.1",
+    "@faststats-internal/rrweb-types": "^0.0.1",
+    "@faststats-internal/rrweb-plugin-console-record": "^0.0.1",
+    "@faststats-internal/rrweb": "^0.0.1",
     "typescript": "^6.0.3",
     "vite": "^8.4.6"
   },
   "peerDependencies": {
-    "rrweb": "^2.1.1"
+    "@faststats-internal/rrweb-utils": "^0.0.1",
+    "@faststats-internal/rrweb-types": "^0.0.1",
+    "@faststats-internal/rrweb": "^0.0.1"
   }
 }

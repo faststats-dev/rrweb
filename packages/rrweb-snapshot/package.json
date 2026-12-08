@@ -1,6 +1,6 @@
 {
-  "name": "rrweb-snapshot",
-  "version": "2.4.2",
+  "name": "@faststats-internal/rrweb-snapshot",
+  "version": "0.0.1",
   "description": "rrweb's component to take a snapshot of DOM, aka DOM serializer",
   "scripts": {
     "prepack": "npm run build",
@@ -19,7 +19,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rrweb-io/rrweb.git",
+    "url": "git+https://github.com/faststats-dev/rrweb.git",
     "directory": "packages/rrweb-snapshot"
   },
   "keywords": [
@@ -56,9 +56,9 @@
   "author": "rrweb Core Team <maintainers@rrweb.com>",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/rrweb-io/rrweb/issues"
+    "url": "https://github.com/faststats-dev/rrweb/issues"
   },
-  "homepage": "https://github.com/rrweb-io/rrweb/tree/main/packages/rrweb-snapshot#readme",
+  "homepage": "https://github.com/faststats-dev/rrweb/tree/faststats/packages/rrweb-snapshot#readme",
   "devDependencies": {
     "@types/jsdom": "^20.0.1",
     "@types/node": "^18.19.130",
@@ -70,8 +70,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@rrweb/types": "^2.3.1",
-    "@rrweb/utils": "^2.3.1",
-    "postcss": "^8.5.32"
+    "@faststats-internal/rrweb-types": "^0.0.1",
+    "@faststats-internal/rrweb-utils": "^0.0.1"
   }
 }
