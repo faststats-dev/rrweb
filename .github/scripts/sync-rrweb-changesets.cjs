@@ -5,7 +5,9 @@ const parse = require('@changesets/parse').default;
 
 function updateChangeset(source, changedFiles) {
   const { releases } = parse(source);
-  const rrweb = releases.find((release) => release.name === 'rrweb');
+  const rrweb = releases.find(
+    (release) => release.name === '@faststats-internal/rrweb',
+  );
   if (!rrweb || rrweb.type === 'none') return source;
 
   const newline = source.includes('\r\n') ? '\r\n' : '\n';
@@ -19,9 +21,15 @@ function updateChangeset(source, changedFiles) {
               file.startsWith('packages/rrweb-snapshot/src/snapshot')) ||
             (name === 'replay' &&
               file.startsWith('packages/rrweb-snapshot/src/rebuild')),
-        ) && !releases.some((release) => release.name === `@rrweb/${name}`),
+        ) &&
+        !releases.some(
+          (release) => release.name === `@faststats-internal/rrweb-${name}`,
+        ),
     )
-    .map((name) => ({ name: `@rrweb/${name}`, type: rrweb.type }));
+    .map((name) => ({
+      name: `@faststats-internal/rrweb-${name}`,
+      type: rrweb.type,
+    }));
   if (!additions.length) return source;
 
   const header = [...releases, ...additions]
@@ -111,7 +119,7 @@ if (require.main === module) {
     });
     if (check && updated.length) {
       console.error(
-        `Run yarn changeset:sync to add missing rrweb wrapper releases:\n${updated.join(
+        `Run bun run changeset:sync to add missing rrweb wrapper releases:\n${updated.join(
           '\n',
         )}`,
       );
