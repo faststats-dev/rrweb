@@ -51,13 +51,7 @@ const defaultNetworkOptions: NetworkRecordOptions = {
 };
 
 type networkCallback = (data: NetworkData) => void;
-
-const isNavigationTiming = (
-  entry: PerformanceEntry,
-): entry is PerformanceNavigationTiming => entry.entryType === 'navigation';
-const isResourceTiming = (
-  entry: PerformanceEntry,
-): entry is PerformanceResourceTiming => entry.entryType === 'resource';
+type NetworkOptions = Required<NetworkRecordOptions>;
 
 type ObservedPerformanceEntry = (
   | PerformanceNavigationTiming
@@ -66,187 +60,101 @@ type ObservedPerformanceEntry = (
   responseStatus?: number;
 };
 
-function getPerformanceEntryInitiatorType(
-  entry: ObservedPerformanceEntry,
-): NetworkInitiatorType {
-  return isNavigationTiming(entry)
-    ? 'navigation'
-    : (entry.initiatorType as NetworkInitiatorType);
-}
-
-function shouldRecordPerformanceEntry(
-  entry: PerformanceEntry,
-  options: Required<NetworkRecordOptions>,
-): entry is ObservedPerformanceEntry {
-  return (
-    (isNavigationTiming(entry) || isResourceTiming(entry)) &&
-    options.initiatorTypes.includes(getPerformanceEntryInitiatorType(entry))
-  );
-}
+// Reading a response ends at these limits, as some are endless streams.
+const MAX_RESPONSE_LENGTH = 1_000_000;
+const MAX_RESPONSE_TIME = 10_000;
 
 function initPerformanceObserver(
   cb: networkCallback,
   win: IWindow,
-  options: Required<NetworkRecordOptions>,
-) {
-  if (options.recordInitialRequests) {
-    const initialPerformanceEntries = win.performance
-      .getEntries()
-      .filter((entry): entry is ObservedPerformanceEntry =>
-        shouldRecordPerformanceEntry(entry, options),
-      );
-    cb({
-      requests: initialPerformanceEntries.map((entry) => ({
-        initiatorType: getPerformanceEntryInitiatorType(entry),
+  options: NetworkOptions,
+): listenerHandler {
+  const toRequests = (entries: PerformanceEntryList): NetworkRequest[] =>
+    (entries as ObservedPerformanceEntry[])
+      .filter(({ entryType }) => /^(navigation|resource)$/.test(entryType))
+      .map((entry) => ({
+        initiatorType:
+          entry.entryType === 'navigation'
+            ? 'navigation'
+            : (entry.initiatorType as NetworkInitiatorType),
+        status: entry.responseStatus,
+        startTime: entry.startTime,
+        endTime: entry.responseEnd,
         duration: entry.duration,
         entryType: entry.entryType,
         name: entry.name,
-        status: 'responseStatus' in entry ? entry.responseStatus : undefined,
-        startTime: entry.startTime,
-        endTime: entry.responseEnd,
-      })),
+      }))
+      .filter(({ initiatorType }) =>
+        options.initiatorTypes.includes(initiatorType),
+      );
+
+  if (options.recordInitialRequests) {
+    cb({
+      requests: toRequests(win.performance.getEntries()),
       isInitial: true,
     });
   }
   const observer = new win.PerformanceObserver((entries) => {
-    const shouldRecordViaPerformanceObserver = (
-      entry: ObservedPerformanceEntry,
-    ) =>
-      options.recordBody || options.recordHeaders
-        ? entry.initiatorType !== 'xmlhttprequest' &&
-          entry.initiatorType !== 'fetch'
-        : true;
-    const performanceEntries = entries
-      .getEntries()
-      .filter(
-        (entry): entry is ObservedPerformanceEntry =>
-          shouldRecordPerformanceEntry(entry, options) &&
-          shouldRecordViaPerformanceObserver(entry),
+    let requests = toRequests(entries.getEntries());
+    // The observers of XMLHttpRequest and fetch record these.
+    if (options.recordBody || options.recordHeaders)
+      requests = requests.filter(
+        ({ initiatorType }) =>
+          initiatorType !== 'xmlhttprequest' && initiatorType !== 'fetch',
       );
-    cb({
-      requests: performanceEntries.map((entry) => ({
-        initiatorType: getPerformanceEntryInitiatorType(entry),
-        status: 'responseStatus' in entry ? entry.responseStatus : undefined,
-        startTime: entry.startTime,
-        endTime: entry.responseEnd,
-        duration: entry.duration,
-        entryType: entry.entryType,
-        name: entry.name,
-      })),
-    });
+    cb({ requests });
   });
   observer.observe({ entryTypes: ['navigation', 'resource'] });
-  return () => {
-    observer.disconnect();
-  };
+  return () => observer.disconnect();
 }
 
 function shouldRecordHeaders(
   type: 'request' | 'response',
-  recordHeaders: NetworkRecordOptions['recordHeaders'],
-) {
-  return (
-    !!recordHeaders &&
-    (typeof recordHeaders === 'boolean' || recordHeaders[type])
+  { recordHeaders }: NetworkOptions,
+): boolean {
+  return typeof recordHeaders === 'object'
+    ? recordHeaders[type]
+    : recordHeaders;
+}
+
+function contentTypeOf(headers: NetworkHeaders): string {
+  const name = Object.keys(headers).find(
+    (key) => key.toLowerCase() === 'content-type',
   );
+  return name ? headers[name] : '';
 }
 
 function shouldRecordBody(
   type: 'request' | 'response',
-  recordBody: NetworkRecordOptions['recordBody'],
+  { recordBody }: NetworkOptions,
   headers: NetworkHeaders,
-  url?: string | URL | RequestInfo,
-) {
-  function matchesContentType(contentTypes: string[]) {
-    const contentTypeHeader = Object.keys(headers).find(
-      (key) => key.toLowerCase() === 'content-type',
-    );
-    const contentType = contentTypeHeader && headers[contentTypeHeader];
-    return contentTypes.some((ct) => contentType?.includes(ct));
-  }
-  if (isBlobUrl(url)) return false;
-  if (!recordBody) return false;
-  if (typeof recordBody === 'boolean') return true;
-  if (Array.isArray(recordBody)) return matchesContentType(recordBody);
-  const recordBodyType = recordBody[type];
-  if (typeof recordBodyType === 'boolean') return recordBodyType;
-  return matchesContentType(recordBodyType);
-}
-
-function isRequest(value: unknown): value is Request {
-  if (typeof Request === 'undefined') {
-    return false;
-  }
-  if (value instanceof Request) {
-    return true;
-  }
-  try {
-    return Object.prototype.toString.call(value) === '[object Request]';
-  } catch {
-    return false;
-  }
-}
-
-function isBlobUrl(url?: string | URL | RequestInfo) {
-  try {
-    if (typeof url === 'string') {
-      return url.startsWith('blob:');
-    }
-    if (url instanceof URL) {
-      return url.protocol === 'blob:';
-    }
-    if (isRequest(url)) {
-      return isBlobUrl(url.url);
-    }
-  } catch {
-    //
-  }
-  return false;
-}
-
-function isReadableStreamBody(
-  body: unknown,
-): body is ReadableStream<Uint8Array> {
-  return (
-    typeof body === 'object' &&
-    body !== null &&
-    typeof (body as ReadableStream<Uint8Array>).getReader === 'function' &&
-    typeof (body as ReadableStream<Uint8Array>).tee === 'function'
-  );
+  url: string,
+): boolean {
+  if (url.startsWith('blob:')) return false;
+  const types =
+    typeof recordBody === 'object' && !Array.isArray(recordBody)
+      ? recordBody[type]
+      : recordBody;
+  return Array.isArray(types)
+    ? types.some((contentType) => contentTypeOf(headers).includes(contentType))
+    : types;
 }
 
 function stringifyFormData(body: FormData) {
   const searchParams = new URLSearchParams();
   body.forEach((value, key) => {
-    searchParams.append(
-      key,
-      typeof File !== 'undefined' && value instanceof File
-        ? value.name
-        : String(value),
-    );
+    searchParams.append(key, value instanceof File ? value.name : value);
   });
   return searchParams.toString();
 }
 
-function readXhrBody(
-  body: Document | XMLHttpRequestBodyInit | unknown | null | undefined,
-): NetworkBody {
-  if (body === undefined || body === null) {
-    return null;
-  }
-  if (typeof body === 'string') {
-    return body;
-  }
-  if (body instanceof URLSearchParams) {
-    return body.toString();
-  }
-  if (typeof FormData !== 'undefined' && body instanceof FormData) {
-    return stringifyFormData(body);
-  }
-  if (typeof Document !== 'undefined' && body instanceof Document) {
-    return body.textContent;
-  }
-  if (typeof Blob !== 'undefined' && body instanceof Blob) {
+function readXhrBody(body: unknown): NetworkBody {
+  if (body === undefined || body === null) return null;
+  if (typeof body === 'string') return body;
+  if (body instanceof URLSearchParams) return body.toString();
+  if (body instanceof FormData) return stringifyFormData(body);
+  if (body instanceof Document) return body.textContent;
+  if (body instanceof Blob) {
     return `[rrweb/network] Cannot synchronously read body of type ${body.constructor.name}`;
   }
   if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) {
@@ -259,274 +167,231 @@ function readXhrBody(
   }
 }
 
-async function readFetchBody(requestOrResponse: Request | Response) {
-  return new Promise<NetworkBody>((resolve) => {
-    const timeout = setTimeout(
-      () => resolve('[rrweb/network] Timeout while reading body'),
-      500,
-    );
-    try {
-      requestOrResponse
-        .clone()
-        .text()
-        .then(
-          (text) => resolve(text),
-          (error: unknown) =>
-            resolve(`[rrweb/network] Failed to read body: ${String(error)}`),
-        )
-        .finally(() => clearTimeout(timeout));
-    } catch {
-      clearTimeout(timeout);
-      resolve('[rrweb/network] Failed to read body');
-    }
-  });
+function isRequest(value: unknown): value is Request {
+  return Object.prototype.toString.call(value) === '[object Request]';
 }
 
-async function getRequestPerformanceEntry(
-  win: IWindow,
-  initiatorType: string,
-  url: string,
-  after?: number,
-  before?: number,
-  attempt = 0,
-): Promise<PerformanceResourceTiming | null> {
-  if (attempt > 10) {
-    return null;
+function isReadableStream(body: unknown): boolean {
+  return Object.prototype.toString.call(body) === '[object ReadableStream]';
+}
+
+const failedToRead = (error: unknown) =>
+  `[rrweb/network] Failed to read body: ${String(error)}`;
+
+/**
+ * Reads a copy of a response, up to a limit. Copies it before returning, so
+ * that the page can use the response right away.
+ */
+async function readResponse(response: Response): Promise<NetworkBody> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const reader = response.clone().body?.getReader();
+    if (!reader) return '';
+    let text = '';
+    let truncated = false;
+    const truncate = () => {
+      truncated = true;
+      // Otherwise the browser keeps on buffering what the copy doesn't read.
+      reader.cancel().catch(() => undefined);
+    };
+    timer = setTimeout(truncate, MAX_RESPONSE_TIME);
+    const decoder = new TextDecoder();
+    while (!truncated) {
+      const { done, value } = await reader.read();
+      text += decoder.decode(value, { stream: !done });
+      if (done) break;
+      if (text.length > MAX_RESPONSE_LENGTH) truncate();
+    }
+    return truncated
+      ? `${text.slice(0, MAX_RESPONSE_LENGTH)}[rrweb/network] Truncated body`
+      : text;
+  } catch (error) {
+    return failedToRead(error);
+  } finally {
+    clearTimeout(timer);
   }
-  const urlPerformanceEntries = win.performance.getEntriesByName(
-    url,
-  ) as PerformanceResourceTiming[];
-  const performanceEntry = findLast(
-    urlPerformanceEntries,
-    (entry) =>
-      isResourceTiming(entry) &&
-      entry.initiatorType === initiatorType &&
-      (!after || entry.startTime >= after) &&
-      (!before || entry.startTime <= before),
-  );
-  if (!performanceEntry) {
-    await new Promise((resolve) => setTimeout(resolve, 50 * attempt));
-    return getRequestPerformanceEntry(
-      win,
-      initiatorType,
-      url,
-      after,
-      before,
-      attempt + 1,
-    );
-  }
-  return performanceEntry;
 }
 
 function initXhrObserver(
   cb: networkCallback,
   win: IWindow,
-  options: Required<NetworkRecordOptions>,
+  options: NetworkOptions,
 ): listenerHandler {
-  if (!options.initiatorTypes.includes('xmlhttprequest')) {
-    return () => {
-      //
-    };
-  }
-  const recordRequestHeaders = shouldRecordHeaders(
-    'request',
-    options.recordHeaders,
-  );
-  const recordResponseHeaders = shouldRecordHeaders(
-    'response',
-    options.recordHeaders,
-  );
-  return overrideFunction(win.XMLHttpRequest.prototype, 'open', {
-    apply(open, xhr: XMLHttpRequest, args) {
-      // First, so that it throws its own error if the arguments are invalid.
-      const result = Reflect.apply(open, xhr, args) as unknown;
-      const [method, url] = args as [string, string | URL];
-      const req = {
-        method,
-        url: new URL(url, win.document?.baseURI).href,
-      };
-      const networkRequest: Partial<NetworkRequest> = {};
-      let after: number | undefined;
-      let before: number | undefined;
-      const requestHeaders: NetworkHeaders = {};
-      const restoreSetRequestHeader = overrideFunction(
-        xhr,
-        'setRequestHeader',
-        {
-          apply(setRequestHeader, _xhr, args) {
-            const [header, value] = args as [string, string];
-            requestHeaders[header] = value;
-            return Reflect.apply(setRequestHeader, xhr, args) as unknown;
-          },
-        },
-      );
-      if (recordRequestHeaders) {
-        networkRequest.requestHeaders = requestHeaders;
-      }
-      const restoreSend = overrideFunction(xhr, 'send', {
-        apply(send, _xhr, args) {
-          if (
-            shouldRecordBody('request', options.recordBody, requestHeaders, url)
-          ) {
-            networkRequest.requestBody = readXhrBody(
-              args[0] as Parameters<typeof readXhrBody>[0],
-            );
-          }
-          after = win.performance.now();
-          return Reflect.apply(send, xhr, args) as unknown;
-        },
-      });
-      const onReadyStateChange = () => {
-        if (xhr.readyState !== xhr.DONE) {
-          return;
-        }
-        // The page may use the same XMLHttpRequest for another request.
-        xhr.removeEventListener('readystatechange', onReadyStateChange);
-        restoreSetRequestHeader();
-        restoreSend();
-        before = win.performance.now();
-        const responseHeaders: NetworkHeaders = {};
-        const rawHeaders = xhr.getAllResponseHeaders();
-        const headers = rawHeaders.trim().split(/[\r\n]+/);
-        headers.forEach((line) => {
-          const parts = line.split(': ');
-          const header = parts.shift();
-          const value = parts.join(': ');
-          if (header) {
-            responseHeaders[header] = value;
-          }
-        });
-        if (recordResponseHeaders) {
-          networkRequest.responseHeaders = responseHeaders;
-        }
-        if (
-          shouldRecordBody('response', options.recordBody, responseHeaders, url)
-        ) {
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-          networkRequest.responseBody = readXhrBody(xhr.response);
-        }
-        getRequestPerformanceEntry(
-          win,
-          'xmlhttprequest',
-          req.url,
-          after,
-          before,
-        )
-          .then((entry) => {
-            if (!entry) {
-              // https://github.com/rrweb-io/rrweb/pull/1105#issuecomment-1953808336
-              const requests = prepareRequestWithoutPerformance(
-                req,
-                networkRequest,
-              );
-              cb({ requests });
-              return;
-            }
+  const opened = new WeakMap<
+    XMLHttpRequest,
+    { method: string; name: string; headers: NetworkHeaders }
+  >();
+  const prototype = win.XMLHttpRequest.prototype;
 
-            const requests = prepareRequest(
-              entry,
-              method,
-              xhr.status,
-              networkRequest,
-            );
-            cb({ requests });
-          })
-          .catch(() => {
-            //
-          });
-      };
-      xhr.addEventListener('readystatechange', onReadyStateChange);
-      return result;
-    },
-  });
+  const restores = [
+    overrideFunction(prototype, 'open', {
+      apply(open, xhr: XMLHttpRequest, args) {
+        // First, so that it throws its own error if the arguments are invalid.
+        const result = Reflect.apply(open, xhr, args) as unknown;
+        const [method, url] = args as [string, string | URL];
+        opened.set(xhr, {
+          method,
+          name: new URL(url, win.document?.baseURI).href,
+          headers: {},
+        });
+        return result;
+      },
+    }),
+    overrideFunction(prototype, 'setRequestHeader', {
+      apply(setRequestHeader, xhr: XMLHttpRequest, args) {
+        const [header, value] = args as [string, string];
+        const request = opened.get(xhr);
+        if (request) request.headers[header] = value;
+        return Reflect.apply(setRequestHeader, xhr, args) as unknown;
+      },
+    }),
+    overrideFunction(prototype, 'send', {
+      apply(send, xhr: XMLHttpRequest, args) {
+        const request = opened.get(xhr);
+        if (request) observe(xhr, request, args[0]);
+        return Reflect.apply(send, xhr, args) as unknown;
+      },
+    }),
+  ];
+
+  function observe(
+    xhr: XMLHttpRequest,
+    {
+      method,
+      name,
+      headers,
+    }: { method: string; name: string; headers: NetworkHeaders },
+    body: unknown,
+  ) {
+    const request: NetworkRequest = {
+      name,
+      method,
+      initiatorType: 'xmlhttprequest',
+      entryType: 'resource',
+    };
+    if (shouldRecordHeaders('request', options))
+      request.requestHeaders = headers;
+    if (shouldRecordBody('request', options, headers, name))
+      request.requestBody = readXhrBody(body);
+    const startTime = win.performance.now();
+
+    const onReadyStateChange = () => {
+      if (xhr.readyState !== xhr.DONE) return;
+      // The page may use the same XMLHttpRequest for another request.
+      xhr.removeEventListener('readystatechange', onReadyStateChange);
+      const endTime = win.performance.now();
+      const responseHeaders: NetworkHeaders = {};
+      for (const line of xhr
+        .getAllResponseHeaders()
+        .trim()
+        .split(/[\r\n]+/)) {
+        const [header, ...value] = line.split(': ');
+        if (header) responseHeaders[header] = value.join(': ');
+      }
+      if (shouldRecordHeaders('response', options))
+        request.responseHeaders = responseHeaders;
+      if (shouldRecordBody('response', options, responseHeaders, name))
+        request.responseBody = readXhrBody(xhr.response);
+      cb({
+        requests: [
+          {
+            ...request,
+            status: xhr.status,
+            startTime,
+            endTime,
+            duration: endTime - startTime,
+          },
+        ],
+      });
+    };
+    xhr.addEventListener('readystatechange', onReadyStateChange);
+  }
+
+  return () => restores.forEach((restore) => restore());
 }
 
 function initFetchObserver(
   cb: networkCallback,
   win: IWindow,
-  options: Required<NetworkRecordOptions>,
+  options: NetworkOptions,
 ): listenerHandler {
-  if (!options.initiatorTypes.includes('fetch')) {
-    return () => {
-      //
-    };
-  }
-  const recordRequestHeaders = shouldRecordHeaders(
-    'request',
-    options.recordHeaders,
-  );
-  const recordResponseHeaders = shouldRecordHeaders(
-    'response',
-    options.recordHeaders,
-  );
   return overrideFunction(win, 'fetch', {
-    async apply(target, _this, args) {
-      const originalFetch = target as unknown as typeof fetch;
-      const [url, init] = args as Parameters<typeof fetch>;
-      const req = new Request(url, init);
-      let res: Response | undefined;
-      const networkRequest: Partial<NetworkRequest> = {};
-      let after: number | undefined;
-      let before: number | undefined;
+    // Returns the promise of the original, so that recording never delays it.
+    apply(target, thisArg, args) {
+      const [input, init] = args as Parameters<typeof fetch>;
+      let req: Request;
       try {
-        const requestHeaders: NetworkHeaders = {};
-        req.headers.forEach((value, header) => {
-          requestHeaders[header] = value;
-        });
-        if (recordRequestHeaders) {
-          networkRequest.requestHeaders = requestHeaders;
-        }
-        if (
-          !isReadableStreamBody(init?.body) &&
-          shouldRecordBody('request', options.recordBody, requestHeaders, url)
-        ) {
-          networkRequest.requestBody = await readFetchBody(req);
-        }
-        after = win.performance.now();
-        res = isRequest(url)
-          ? await originalFetch(req)
-          : await originalFetch(url, init);
-        before = win.performance.now();
-        const responseHeaders: NetworkHeaders = {};
-        res.headers.forEach((value, header) => {
-          responseHeaders[header] = value;
-        });
-        if (recordResponseHeaders) {
-          networkRequest.responseHeaders = responseHeaders;
-        }
-        if (
-          shouldRecordBody('response', options.recordBody, responseHeaders, url)
-        ) {
-          networkRequest.responseBody = await readFetchBody(res);
-        }
-        return res;
-      } finally {
-        getRequestPerformanceEntry(win, 'fetch', req.url, after, before)
-          .then((entry) => {
-            if (!entry) {
-              // https://github.com/rrweb-io/rrweb/pull/1105#issuecomment-1953808336
-              const requests = prepareRequestWithoutPerformance(
-                req,
-                networkRequest,
-              );
-              cb({ requests });
-              return;
-            }
-
-            const requests = prepareRequest(
-              entry,
-              req.method,
-              res?.status,
-              networkRequest,
-            );
-            cb({ requests });
-          })
-          .catch(() => {
-            //
-          });
+        req = new Request(input, init);
+      } catch {
+        // Rejects with an error for the invalid arguments.
+        return Reflect.apply(target, thisArg, args) as unknown;
       }
+      const request: NetworkRequest = {
+        name: req.url,
+        method: req.method,
+        initiatorType: 'fetch',
+        entryType: 'resource',
+      };
+      const headersOf = ({ headers }: Request | Response) =>
+        Object.fromEntries(headers.entries());
+      const requestHeaders = headersOf(req);
+      if (shouldRecordHeaders('request', options))
+        request.requestHeaders = requestHeaders;
+      const requestBody =
+        !isReadableStream(init?.body) &&
+        shouldRecordBody('request', options, requestHeaders, req.url)
+          ? req.clone().text().catch(failedToRead)
+          : undefined;
+
+      const startTime = win.performance.now();
+      const response = Reflect.apply(
+        target,
+        thisArg,
+        // The body of a Request given as input has moved to `req`.
+        isRequest(input) ? [req] : args,
+      ) as Promise<Response>;
+
+      const record = async (res?: Response) => {
+        if (res) {
+          request.status = res.status;
+          const responseHeaders = headersOf(res);
+          if (shouldRecordHeaders('response', options))
+            request.responseHeaders = responseHeaders;
+          if (
+            shouldRecordBody('response', options, responseHeaders, req.url) &&
+            // stays open for as long as the page listens
+            !contentTypeOf(responseHeaders).includes('text/event-stream')
+          )
+            request.responseBody = await readResponse(res);
+        }
+        const endTime = win.performance.now();
+        if (requestBody) request.requestBody = await requestBody;
+        cb({
+          requests: [
+            { ...request, startTime, endTime, duration: endTime - startTime },
+          ],
+        });
+      };
+      Promise.resolve(response)
+        .then(record, () => record())
+        .catch(() => undefined);
+      return response;
     },
   });
+}
+
+/** Removes the user name and password, if any. */
+function withoutCredentials(url: string): string {
+  if (!url.includes('@')) return url;
+  try {
+    const parsed = new URL(url);
+    if (!parsed.username && !parsed.password) return url;
+    parsed.username = '';
+    parsed.password = '';
+    return parsed.href;
+  } catch {
+    return url;
+  }
 }
 
 function initNetworkObserver(
@@ -534,94 +399,40 @@ function initNetworkObserver(
   win: IWindow, // top window or in an iframe
   options: NetworkRecordOptions,
 ): listenerHandler {
-  if (!('performance' in win)) {
-    return () => {
-      //
-    };
-  }
-  const networkOptions = (
-    options
-      ? Object.assign({}, defaultNetworkOptions, options)
-      : defaultNetworkOptions
-  ) as Required<NetworkRecordOptions>;
+  const networkOptions = {
+    ...defaultNetworkOptions,
+    ...options,
+  } as NetworkOptions;
+  const { initiatorTypes, recordBody, recordHeaders, transformRequestFn } =
+    networkOptions;
 
+  let stopped = false;
   const cb: networkCallback = (data) => {
+    if (stopped) return;
     const requests = data.requests
-      .map((request) => networkOptions.transformRequestFn(request))
+      .map((request) =>
+        transformRequestFn({
+          ...request,
+          name: withoutCredentials(request.name),
+        }),
+      )
       .filter(Boolean) as NetworkRequest[];
 
     if (requests.length > 0 || data.isInitial) {
       callback({ ...data, requests });
     }
   };
-  const performanceObserver = initPerformanceObserver(cb, win, networkOptions);
-  let xhrObserver: listenerHandler = () => {
-    //
-  };
-  let fetchObserver: listenerHandler = () => {
-    //
-  };
-  if (networkOptions.recordHeaders || networkOptions.recordBody) {
-    xhrObserver = initXhrObserver(cb, win, networkOptions);
-    fetchObserver = initFetchObserver(cb, win, networkOptions);
+  const handlers = [initPerformanceObserver(cb, win, networkOptions)];
+  if (recordHeaders || recordBody) {
+    if (initiatorTypes.includes('xmlhttprequest'))
+      handlers.push(initXhrObserver(cb, win, networkOptions));
+    if (initiatorTypes.includes('fetch'))
+      handlers.push(initFetchObserver(cb, win, networkOptions));
   }
   return () => {
-    performanceObserver();
-    xhrObserver();
-    fetchObserver();
+    stopped = true;
+    handlers.forEach((handler) => handler());
   };
-}
-
-function prepareRequest(
-  entry: PerformanceResourceTiming,
-  method: string | undefined,
-  status: number | undefined,
-  networkRequest: Partial<NetworkRequest>,
-): NetworkRequest[] {
-  const request: NetworkRequest = {
-    method,
-    initiatorType: entry.initiatorType as NetworkInitiatorType,
-    duration: entry.duration,
-    entryType: entry.entryType,
-    name: entry.name,
-    status,
-    startTime: entry.startTime,
-    endTime: entry.responseEnd,
-    requestHeaders: networkRequest.requestHeaders,
-    requestBody: networkRequest.requestBody,
-    responseHeaders: networkRequest.responseHeaders,
-    responseBody: networkRequest.responseBody,
-  };
-
-  return [request];
-}
-
-function prepareRequestWithoutPerformance(
-  req: Pick<Request, 'url' | 'method'>,
-  networkRequest: Partial<NetworkRequest>,
-): NetworkRequest[] {
-  const request: NetworkRequest = {
-    name: req.url,
-    method: req.method,
-    requestHeaders: networkRequest.requestHeaders,
-    requestBody: networkRequest.requestBody,
-    responseHeaders: networkRequest.responseHeaders,
-    responseBody: networkRequest.responseBody,
-  };
-
-  return [request];
-}
-
-function findLast<T>(
-  array: Array<T>,
-  predicate: (value: T) => boolean,
-): T | undefined {
-  const length = array.length;
-  for (let i = length - 1; i >= 0; i -= 1) {
-    if (predicate(array[i])) {
-      return array[i];
-    }
-  }
 }
 
 export const PLUGIN_NAME = 'rrweb/network@1';

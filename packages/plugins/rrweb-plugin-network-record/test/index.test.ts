@@ -16,7 +16,6 @@ type MockWindow = {
   performance: {
     now: () => number;
     getEntries: () => PerformanceEntry[];
-    getEntriesByName: (url: string) => PerformanceResourceTiming[];
   };
   PerformanceObserver: typeof PerformanceObserver;
   XMLHttpRequest: typeof XMLHttpRequest;
@@ -70,11 +69,9 @@ async function flushMicrotasks() {
 
 function createMockWindow({
   fetchImpl = () => new Response('ok'),
-  entries = [],
   initialEntries = [],
 }: {
   fetchImpl?: typeof fetch;
-  entries?: PerformanceResourceTiming[];
   initialEntries?: PerformanceEntry[];
 } = {}): MockWindow {
   let now = 0;
@@ -134,8 +131,6 @@ function createMockWindow({
     performance: {
       now: () => now++,
       getEntries: () => initialEntries,
-      getEntriesByName: (url: string) =>
-        entries.filter((entry) => entry.name === url),
     },
     PerformanceObserver:
       MockPerformanceObserver as unknown as typeof PerformanceObserver,
@@ -152,9 +147,7 @@ describe('rrweb-plugin-network-record', () => {
   it('records the XHR method passed to open()', async () => {
     const url = 'https://example.com/api';
     const events: NetworkData[] = [];
-    const win = createMockWindow({
-      entries: [createPerformanceEntry(url, 'xmlhttprequest')],
-    });
+    const win = createMockWindow();
     const plugin = getRecordNetworkPlugin({
       recordBody: true,
       initiatorTypes: ['xmlhttprequest'],
@@ -220,32 +213,6 @@ describe('rrweb-plugin-network-record', () => {
     ).not.toThrow();
   });
 
-  it('records the XHR method when performance timing data is unavailable', async () => {
-    vi.useFakeTimers();
-    const url = 'https://example.com/api';
-    const events: NetworkData[] = [];
-    const win = createMockWindow();
-    const plugin = getRecordNetworkPlugin({
-      recordBody: true,
-      initiatorTypes: ['xmlhttprequest'],
-    });
-    const cleanup = plugin.observer(
-      (data: NetworkData) => events.push(data),
-      win,
-      plugin.options,
-    );
-
-    const xhr = new win.XMLHttpRequest();
-    xhr.open('POST', url);
-    xhr.send('{"ok":true}');
-    (xhr as unknown as { complete: () => void }).complete();
-    await vi.runAllTimersAsync();
-    await flushMicrotasks();
-    cleanup();
-
-    expect(events[0].requests[0].method).toBe('POST');
-  });
-
   it('filters initial navigation entries by initiatorTypes', () => {
     const events: NetworkData[] = [];
     const win = createMockWindow({
@@ -268,9 +235,7 @@ describe('rrweb-plugin-network-record', () => {
   it('records fetch request bodies as serializable text', async () => {
     const url = 'https://example.com/api';
     const events: NetworkData[] = [];
-    const win = createMockWindow({
-      entries: [createPerformanceEntry(url, 'fetch')],
-    });
+    const win = createMockWindow();
     const plugin = getRecordNetworkPlugin({
       recordBody: true,
       initiatorTypes: ['fetch'],
@@ -302,7 +267,6 @@ describe('rrweb-plugin-network-record', () => {
       body: 'hello',
     };
     const win = createMockWindow({
-      entries: [createPerformanceEntry(url, 'fetch')],
       fetchImpl: (input, requestInit) => {
         downstreamInput = input;
         downstreamInit = requestInit;
@@ -390,39 +354,152 @@ describe('rrweb-plugin-network-record', () => {
 
       expectTiming(events[0].requests[0]);
     });
+  });
 
-    it('for fetch requests recorded with their body', async () => {
-      // The entry must start between the mock clock's readings around the
-      // request (0, 1, 2...) to be matched to it.
-      const fetchTiming = {
-        startTime: 0.4,
-        responseEnd: 161.9,
-        duration: 161.5,
-      };
-      const url = 'https://example.com/api';
-      const events: NetworkData[] = [];
-      const win = createMockWindow({
-        entries: [createPerformanceEntry(url, 'fetch', fetchTiming)],
-      });
-      const plugin = getRecordNetworkPlugin({
-        recordBody: true,
-        initiatorTypes: ['fetch'],
-      });
-      const cleanup = plugin.observer(
-        (data: NetworkData) => events.push(data),
-        win,
-        plugin.options,
-      );
-
-      await win.fetch(url, {
-        method: 'POST',
-        headers: { 'content-type': 'text/plain' },
-        body: 'hello',
-      });
-      await flushMicrotasks();
-      cleanup();
-
-      expectTiming(events[0].requests[0], fetchTiming);
+  function recordFetch(fetchImpl: typeof fetch, recordBody = true) {
+    const requests: NetworkData['requests'] = [];
+    const win = createMockWindow({ fetchImpl });
+    const plugin = getRecordNetworkPlugin({
+      recordBody,
+      recordHeaders: true,
+      initiatorTypes: ['fetch'],
     });
+    const stop = plugin.observer(
+      (data: NetworkData) => requests.push(...data.requests),
+      win,
+      plugin.options,
+    );
+    return { win, requests, stop };
+  }
+
+  /** A response whose body the test sends. */
+  function streamingResponse(headers = {}) {
+    let controller!: ReadableStreamDefaultController<Uint8Array>;
+    const cancel = vi.fn();
+    const body = new ReadableStream<Uint8Array>({
+      start: (c) => void (controller = c),
+      cancel,
+    });
+    return {
+      response: new Response(body, { headers }),
+      send: (text: string) =>
+        controller.enqueue(new TextEncoder().encode(text)),
+      close: () => controller.close(),
+      cancel,
+    };
+  }
+
+  it('returns the promise and response of the original fetch', async () => {
+    const { response } = streamingResponse();
+    const promise = Promise.resolve(response);
+    const { win, requests } = recordFetch(() => promise);
+
+    const result = win.fetch('https://example.com/');
+    expect(result).toBe(promise);
+    expect(await result).toBe(response);
+    expect(requests).toEqual([]); // the body is still being read
+  });
+
+  it('records the status, timing and body once the response has ended', async () => {
+    const { response, send, close } = streamingResponse();
+    const { win, requests } = recordFetch(() => Promise.resolve(response));
+
+    const res = await win.fetch('https://example.com/');
+    send('a');
+    send('€');
+    close();
+    expect(await res.text()).toBe('a€');
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
+
+    const [request] = requests;
+    expect(request).toMatchObject({
+      name: 'https://example.com/',
+      initiatorType: 'fetch',
+      status: 200,
+      responseBody: 'a€',
+    });
+    const { startTime = NaN, endTime = NaN } = request;
+    expect(endTime).toBeGreaterThan(startTime);
+    expect(request.duration).toBe(endTime - startTime);
+  });
+
+  it('stops reading long responses, and lets the page read all of them', async () => {
+    const { response, send, close } = streamingResponse();
+    const { win, requests } = recordFetch(() => Promise.resolve(response));
+
+    const res = await win.fetch('https://example.com/');
+    send('x'.repeat(1_500_000));
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0].responseBody).toHaveLength(
+      1_000_000 + '[rrweb/network] Truncated body'.length,
+    );
+
+    send('y');
+    close();
+    expect(await res.text()).toHaveLength(1_500_001);
+  });
+
+  it('stops reading responses that stay open, so that they can be cancelled', async () => {
+    vi.useFakeTimers();
+    const { response, send, cancel } = streamingResponse();
+    const { win, requests } = recordFetch(() => Promise.resolve(response));
+
+    const res = await win.fetch('https://example.com/');
+    send('start');
+    void res.body?.cancel();
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(cancel).toHaveBeenCalled();
+    expect(requests[0].responseBody).toBe(
+      'start[rrweb/network] Truncated body',
+    );
+  });
+
+  it('does not read event streams', async () => {
+    const { response } = streamingResponse({
+      'content-type': 'text/event-stream; charset=utf-8',
+    });
+    const { win, requests } = recordFetch(() => Promise.resolve(response));
+
+    await win.fetch('https://example.com/');
+    await flushMicrotasks();
+    expect(requests[0].status).toBe(200);
+    expect(requests[0].responseBody).toBeUndefined();
+  });
+
+  it('records failed requests and leaves the error to the page', async () => {
+    const error = new TypeError('Failed to fetch');
+    const { win, requests } = recordFetch(() => Promise.reject(error));
+
+    await expect(win.fetch('https://example.com/')).rejects.toBe(error);
+    await flushMicrotasks();
+    expect(requests).toMatchObject([
+      { name: 'https://example.com/', method: 'GET' },
+    ]);
+  });
+
+  it('records nothing after it was stopped', async () => {
+    const { win, requests, stop } = recordFetch(() =>
+      Promise.resolve(new Response('ok')),
+    );
+    const response = win.fetch('https://example.com/');
+    stop();
+    await response;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(requests).toEqual([]);
+  });
+
+  it('leaves credentials out of recorded URLs', () => {
+    const events: NetworkData[] = [];
+    const url = 'https://user:pass@example.com/a@b';
+    const plugin = getRecordNetworkPlugin({ recordInitialRequests: true });
+    plugin.observer(
+      (data: NetworkData) => events.push(data),
+      createMockWindow({
+        initialEntries: [createPerformanceEntry(url, 'img' as 'fetch')],
+      }),
+      plugin.options,
+    );
+    expect(events[0].requests[0].name).toBe('https://example.com/a@b');
   });
 });
