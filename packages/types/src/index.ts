@@ -293,18 +293,9 @@ export type SamplingStrategy = Partial<{
 }>;
 
 export interface ICrossOriginIframeMirror {
-  getId(
-    iframe: HTMLIFrameElement,
-    remoteId: number,
-    parentToRemoteMap?: Map<number, number>,
-    remoteToParentMap?: Map<number, number>,
-  ): number;
+  getId(iframe: HTMLIFrameElement, remoteId: number): number;
   getIds(iframe: HTMLIFrameElement, remoteId: number[]): number[];
-  getRemoteId(
-    iframe: HTMLIFrameElement,
-    parentId: number,
-    map?: Map<number, number>,
-  ): number;
+  getRemoteId(iframe: HTMLIFrameElement, parentId: number): number;
   getRemoteIds(iframe: HTMLIFrameElement, parentId: number[]): number[];
   reset(iframe?: HTMLIFrameElement): void;
 }
@@ -336,10 +327,6 @@ export type mutationRecord = Readonly<{
   attributeName: string | null;
 }>;
 
-export type textCursor = {
-  node: Node;
-  value: string | null;
-};
 export type textMutation = {
   id: number;
   value: string | null;
@@ -351,14 +338,6 @@ export type styleOMValue = {
 
 export type styleValueWithPriority = [string, string];
 
-export type attributeCursor = {
-  node: Node;
-  attributes: {
-    [key: string]: string | styleOMValue | null;
-  };
-  styleDiff: styleOMValue;
-  _unchangedStyles: styleOMValue;
-};
 export type attributeMutation = {
   id: number;
   attributes: {

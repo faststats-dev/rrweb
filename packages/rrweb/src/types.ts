@@ -4,8 +4,8 @@ import type {
   SlimDOMOptions,
   MaskInputFn,
   MaskTextFn,
+  SerializeOptions,
 } from '@faststats-internal/rrweb-snapshot';
-import type { IframeManager } from './record/iframe-manager';
 import type { ShadowDomManager } from './record/shadow-dom-manager';
 import type { Replayer } from './replay';
 import type { RRNode } from '@faststats-internal/rrweb-dom';
@@ -100,6 +100,9 @@ export type observerParam = {
   styleDeclarationCb: styleDeclarationCallback;
   canvasMutationCb: canvasMutationCallback;
   fontCb: fontCallback;
+  onSerialize: (n: Node) => void;
+  onIframeLoad: NonNullable<SerializeOptions['onIframeLoad']>;
+  onStylesheetLoad: NonNullable<SerializeOptions['onStylesheetLoad']>;
   sampling: SamplingStrategy;
   recordDOM: boolean;
   recordCanvas: boolean;
@@ -110,7 +113,6 @@ export type observerParam = {
   dataURLOptions: DataURLOptions;
   doc: Document;
   mirror: Mirror;
-  iframeManager: IframeManager;
   stylesheetManager: StylesheetManager;
   shadowDomManager: ShadowDomManager;
   processedNodeManager: ProcessedNodeManager;
@@ -125,26 +127,15 @@ export type observerParam = {
 export type MutationBufferParam = Pick<
   observerParam,
   | 'mutationCb'
-  | 'blockClass'
-  | 'blockSelector'
-  | 'maskTextClass'
-  | 'maskTextSelector'
-  | 'inlineStylesheet'
-  | 'maskInputOptions'
-  | 'maskTextFn'
-  | 'maskInputFn'
   | 'keepIframeSrcFn'
-  | 'recordCanvas'
-  | 'inlineImages'
-  | 'slimDOMOptions'
-  | 'dataURLOptions'
-  | 'doc'
-  | 'mirror'
-  | 'iframeManager'
-  | 'stylesheetManager'
+  | 'maskInputOptions'
   | 'shadowDomManager'
   | 'processedNodeManager'
->;
+> &
+  Omit<
+    SerializeOptions,
+    'skipChild' | 'newlyAddedElement' | 'needsMask' | 'cssCaptured'
+  >;
 
 export type ReplayPlugin = {
   handler?: (

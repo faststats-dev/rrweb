@@ -4,31 +4,35 @@ import {
   IGNORED_NODE,
   ignoreAttribute,
   isShadowRoot,
+  maskText,
   needMaskingText,
   maskInputValue,
   isNativeShadowDom,
-  getInputType,
   canSeeIntoSrcdoc,
   toLowerCase,
 } from '@faststats-internal/rrweb-snapshot';
 import type { MutationBufferParam } from '../types';
 import type {
   mutationRecord,
-  attributeCursor,
+  attributeMutation,
   removedNodeMutation,
   addedNodeMutation,
+  styleOMValue,
 } from '@faststats-internal/rrweb-types';
 import {
   isBlocked,
   isAncestorRemoved,
   isIgnored,
-  hasShadowRoot,
-  isSerializedIframe,
   inDom,
-  getShadowHost,
   closestElementOfNode,
 } from '../utils';
 import * as dom from '@faststats-internal/rrweb-utils';
+
+type AttributeCursor = {
+  attributes: attributeMutation['attributes'];
+  styleDiff: styleOMValue;
+  unchangedStyles: styleOMValue;
+};
 
 const moveKey = (id: number, parentId: number) => `${id}@${parentId}`;
 
@@ -36,7 +40,6 @@ const moveKey = (id: number, parentId: number) => `${id}@${parentId}`;
 export type MutationBuffer = {
   freeze(): void;
   unfreeze(): void;
-  isFrozen(): boolean;
   lock(): void;
   unlock(): void;
   processMutations: (mutations: mutationRecord[]) => void;
@@ -54,15 +57,11 @@ export default function createMutationBuffer(
     blockSelector,
     maskTextClass,
     maskTextSelector,
-    maskInputOptions,
     maskTextFn,
-    maskInputFn,
     keepIframeSrcFn,
     slimDOMOptions,
     doc,
     mirror,
-    iframeManager,
-    stylesheetManager,
     shadowDomManager,
     processedNodeManager,
   } = options;
@@ -71,13 +70,12 @@ export default function createMutationBuffer(
   let locked = false;
 
   /** The latest text of each node whose text changed, in order of first change. */
-  let texts = new Map<Node, string | null>();
-  let attributes: attributeCursor[] = [];
-  let attributeMap = new WeakMap<Node, attributeCursor>();
+  const texts = new Map<Node, string | null>();
+  const attributes = new Map<Node, AttributeCursor>();
   let removes: removedNodeMutation[] = [];
-  let mapRemoves: Node[] = [];
-
-  let movedMap: Record<string, true> = {};
+  const mapRemoves = new Set<Node>();
+  /** The {@link moveKey}s of the moved nodes. */
+  const moves = new Set<string>();
 
   /**
    * the browser MutationObserver emits multiple mutations after
@@ -96,10 +94,10 @@ export default function createMutationBuffer(
    * this also causes newly added nodes will not be serialized with id ASAP,
    * which means all the id related calculation should be lazy too.
    */
-  let addedSet = new Set<Node>();
-  let movedSet = new Set<Node>();
-  let droppedSet = new Set<Node>();
-  let removesSubTreeCache = new Set<Node>();
+  const addedSet = new Set<Node>();
+  const movedSet = new Set<Node>();
+  const droppedSet = new Set<Node>();
+  const removedTrees = new Set<Node>();
 
   const emit = () => {
     if (frozen || locked) {
@@ -115,12 +113,12 @@ export default function createMutationBuffer(
     for (const n of mapRemoves) {
       mirror.removeNodeFromMap(n);
     }
-    mapRemoves = [];
+    mapRemoves.clear();
 
     for (const n of movedSet) {
       const parentNode = dom.parentNode(n);
       if (
-        removesSubTreeCache.has(parentNode as Node) &&
+        removedTrees.has(parentNode as Node) &&
         !movedSet.has(parentNode as Node)
       ) {
         continue;
@@ -137,10 +135,11 @@ export default function createMutationBuffer(
     const iter = addedSet.values();
     let curr = iter.next();
     while (addedSet.size) {
-      if (n !== null && addedSet.has(dom.previousSibling(n) as Node)) {
+      const previousSibling: Node | null = n && dom.previousSibling(n);
+      if (previousSibling && addedSet.has(previousSibling)) {
         // reuse parentNode, parentId, ancestorBad
         nextSibling = n; // n is a good next sibling
-        n = dom.previousSibling(n) as Node;
+        n = previousSibling;
       } else {
         if (!addedSet.has(curr.value as Node)) {
           // having the `iter` here rather than picking directly from addedSet
@@ -149,66 +148,45 @@ export default function createMutationBuffer(
           curr = iter.next();
         }
         n = curr.value as Node;
-
-        // eslint-disable-next-line no-constant-condition
-        while (true) {
+        parentNode = dom.parentNode(n);
+        while (parentNode && addedSet.has(parentNode)) {
+          // start at top of added tree so as not to serialize children before their parents (parentId requirement)
+          n = parentNode;
           parentNode = dom.parentNode(n);
-          if (addedSet.has(parentNode as Node)) {
-            // start at top of added tree so as not to serialize children before their parents (parentId requirement)
-            n = parentNode as Node;
-            continue;
-          }
-          break;
         }
 
-        if (missingParents.has(parentNode as Node)) {
+        if (parentNode && missingParents.has(parentNode)) {
           parentNode = null;
         } else if (parentNode) {
           // we have a new parentNode for a 'row' of DOM children
           // perf: we reuse these calculations across all child nodes
+          ancestorBad =
+            !inDom(parentNode) ||
+            ((isSelfOrAncestorInSet(droppedSet, parentNode) ||
+              removedTrees.has(parentNode)) &&
+              // not bad if just moved
+              !isSelfOrAncestorInSet(movedSet, n));
 
-          if (!inDom(parentNode)) {
-            ancestorBad = true;
-          } else {
-            ancestorBad =
-              isSelfOrAncestorInSet(droppedSet, parentNode) ||
-              removesSubTreeCache.has(parentNode);
-
-            if (ancestorBad && isSelfOrAncestorInSet(movedSet, n)) {
-              // not bad, just moved
-              ancestorBad = false;
-            }
-          }
-
-          if (addedSet.has(dom.lastChild(parentNode) as Node)) {
+          const lastChild = dom.lastChild(parentNode);
+          if (lastChild && addedSet.has(lastChild)) {
             // jump instead of crawling nextSibling to nextSibling
-            n = dom.lastChild(parentNode) as Node;
+            n = lastChild;
             nextSibling = null;
           } else {
-            // eslint-disable-next-line no-constant-condition
-            while (true) {
+            nextSibling = dom.nextSibling(n);
+            while (nextSibling && addedSet.has(nextSibling)) {
+              // keep going as we can't serialize a node before it's next sibling (nextId requirement)
+              n = nextSibling;
               nextSibling = dom.nextSibling(n);
-              if (addedSet.has(nextSibling as Node)) {
-                // keep going as we can't serialize a node before it's next sibling (nextId requirement)
-                n = nextSibling as Node;
-                continue;
-              }
-              break;
             }
           }
 
-          parentId = isShadowRoot(parentNode)
-            ? mirror.getId(getShadowHost(n))
-            : mirror.getId(parentNode);
-
           // If the node is the direct child of a shadow root, we treat the shadow host as its parent node.
-          if (
-            parentId === -1 &&
+          parentId = mirror.getId(
             parentNode.nodeType === Node.DOCUMENT_FRAGMENT_NODE
-          ) {
-            const shadowHost = dom.host(parentNode as ShadowRoot);
-            parentId = mirror.getId(shadowHost);
-          }
+              ? dom.host(parentNode as ShadowRoot)
+              : parentNode,
+          );
         }
       }
 
@@ -256,21 +234,6 @@ export default function createMutationBuffer(
         ...options,
         skipChild: true,
         newlyAddedElement: true,
-        onSerialize: (currentN) => {
-          if (isSerializedIframe(currentN, mirror)) {
-            iframeManager.addIframe(currentN as HTMLIFrameElement);
-          }
-          if (hasShadowRoot(n as Node)) {
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            shadowDomManager.addShadowRoot(dom.shadowRoot(n as Node)!, doc);
-          }
-        },
-        onIframeLoad: (iframe, childSn) => {
-          iframeManager.attachIframe(iframe, childSn);
-        },
-        onStylesheetLoad: (_link, childSn) => {
-          stylesheetManager.attachLinkElement(childSn);
-        },
         cssCaptured,
       });
       if (sn) {
@@ -283,6 +246,10 @@ export default function createMutationBuffer(
       }
     }
 
+    // Added elements have just been serialized with up to date texts and
+    // attributes. A node that is not in the mirror has been removed.
+    const isCurrent = ({ id }: { id: number }) =>
+      !addedIds.has(id) && mirror.has(id);
     const payload = {
       texts: Array.from(texts, ([n, value]) => {
         const parent = dom.parentNode(n);
@@ -290,83 +257,43 @@ export default function createMutationBuffer(
           // the node is being ignored as it isn't in the mirror, so shift mutation to attributes on parent textarea
           genTextAreaValueMutation(parent as HTMLTextAreaElement);
         }
-        return {
-          id: mirror.getId(n),
-          value,
-        };
-      })
-        // no need to include them on added elements, as they have just been serialized with up to date attribubtes
-        .filter((text) => !addedIds.has(text.id))
-        // text mutation's id was not in the mirror map means the target node has been removed
-        .filter((text) => mirror.has(text.id)),
-      attributes: attributes
-        .map((attribute) => {
-          const { attributes } = attribute;
-          if (typeof attributes.style === 'string') {
-            const diffAsStr = JSON.stringify(attribute.styleDiff);
-            const unchangedAsStr = JSON.stringify(attribute._unchangedStyles);
-            // check if the style diff is actually shorter than the regular string based mutation
-            // (which was the whole point of #464 'compact style mutation').
-            if (diffAsStr.length < attributes.style.length) {
-              // also: CSSOM fails badly when var() is present on shorthand properties, so only proceed with
-              // the compact style mutation if these have all been accounted for
-              if (
-                (diffAsStr + unchangedAsStr).split('var(').length ===
-                attributes.style.split('var(').length
-              ) {
-                attributes.style = attribute.styleDiff;
-              }
-            }
-          }
-          return {
-            id: mirror.getId(attribute.node),
-            attributes: attributes,
-          };
-        })
-        // no need to include them on added elements, as they have just been serialized with up to date attribubtes
-        .filter((attribute) => !addedIds.has(attribute.id))
-        // attribute mutation's id was not in the mirror map means the target node has been removed
-        .filter((attribute) => mirror.has(attribute.id)),
+        return { id: mirror.getId(n), value };
+      }).filter(isCurrent),
+      attributes: Array.from(attributes, ([n, cursor]) => ({
+        id: mirror.getId(n),
+        attributes: compactStyle(cursor),
+      })).filter(isCurrent),
       removes,
       adds,
     };
     // reset, also when everything was filtered out, so that stale cursors
     // and the nodes they hold don't carry over to the next batch
-    texts = new Map();
-    attributes = [];
-    attributeMap = new WeakMap<Node, attributeCursor>();
     removes = [];
-    addedSet = new Set<Node>();
-    movedSet = new Set<Node>();
-    droppedSet = new Set<Node>();
-    removesSubTreeCache = new Set<Node>();
-    movedMap = {};
+    for (const collection of [
+      texts,
+      attributes,
+      addedSet,
+      movedSet,
+      droppedSet,
+      removedTrees,
+      moves,
+    ])
+      collection.clear();
 
     // payload may be empty if the mutations happened in some blocked elements
-    if (
-      payload.texts.length ||
-      payload.attributes.length ||
-      payload.removes.length ||
-      payload.adds.length
-    ) {
+    if (Object.values(payload).some((mutations) => mutations.length)) {
       mutationCb(payload);
     }
   };
 
   /** Returns the attribute cursor of `node`, adding one if there is none. */
-  const attributeCursorOf = (node: Node): attributeCursor => {
-    let item = attributeMap.get(node);
-    if (!item) {
-      item = {
-        node,
-        attributes: {},
-        styleDiff: {},
-        _unchangedStyles: {},
-      };
-      attributes.push(item);
-      attributeMap.set(node, item);
+  const attributeCursorOf = (node: Node): AttributeCursor => {
+    let cursor = attributes.get(node);
+    if (!cursor) {
+      cursor = { attributes: {}, styleDiff: {}, unchangedStyles: {} };
+      attributes.set(node, cursor);
     }
-    return item;
+    return cursor;
   };
 
   const genTextAreaValueMutation = (textarea: HTMLTextAreaElement) => {
@@ -374,14 +301,11 @@ export default function createMutationBuffer(
       dom.childNodes(textarea),
       (cn) => dom.textContent(cn) || '',
     ).join('');
-    attributeCursorOf(textarea).attributes.value = maskInputValue({
-      element: textarea,
-      maskInputOptions,
-      tagName: textarea.tagName,
-      type: getInputType(textarea),
+    attributeCursorOf(textarea).attributes.value = maskInputValue(
+      textarea,
       value,
-      maskInputFn,
-    });
+      options,
+    );
   };
 
   const processMutation = (m: mutationRecord) => {
@@ -400,15 +324,14 @@ export default function createMutationBuffer(
           // records of the same node in this batch replace the entry.
           texts.set(
             m.target,
-            needMaskingText(
-              m.target,
-              maskTextClass,
-              maskTextSelector,
-              true, // checkAncestors
-            ) && value
-              ? maskTextFn
-                ? maskTextFn(value, closestElementOfNode(m.target))
-                : value.replace(/[\S]/g, '*')
+            value &&
+              needMaskingText(
+                m.target,
+                maskTextClass,
+                maskTextSelector,
+                true, // checkAncestors
+              )
+              ? maskText(value, closestElementOfNode(m.target), maskTextFn)
               : value,
           );
         }
@@ -421,16 +344,7 @@ export default function createMutationBuffer(
         let value = (m.target as HTMLElement).getAttribute(attributeName);
 
         if (attributeName === 'value') {
-          const type = getInputType(target);
-
-          value = maskInputValue({
-            element: target,
-            maskInputOptions,
-            tagName: target.tagName,
-            type,
-            value,
-            maskInputFn,
-          });
+          value = maskInputValue(target, value, options);
         }
         if (
           isBlocked(m.target, blockClass, blockSelector, false) ||
@@ -441,35 +355,27 @@ export default function createMutationBuffer(
 
         if (
           tagNameLower === 'iframe' &&
-          (attributeName === 'srcdoc' || attributeName === 'src') &&
-          canSeeIntoSrcdoc(target as HTMLIFrameElement)
+          (attributeName === 'srcdoc' || attributeName === 'src')
         ) {
+          const iframe = target as HTMLIFrameElement;
           // we record its document instead, with blocking and masking applied
           // the browser ignores src next to srcdoc, but replay would load it
-          return;
-        }
-        if (
-          tagNameLower === 'iframe' &&
-          attributeName === 'srcdoc' &&
-          value === null &&
-          target.hasAttribute('src') &&
-          (target as HTMLIFrameElement).contentDocument
-        ) {
-          // the browser loads src now, which we left out until here
-          attributeName = 'src';
-          value = (target as HTMLIFrameElement).src;
-        }
-        if (
-          tagNameLower === 'iframe' &&
-          attributeName === 'src' &&
-          !keepIframeSrcFn(value as string)
-        ) {
-          if (!(target as HTMLIFrameElement).contentDocument) {
+          if (canSeeIntoSrcdoc(iframe)) return;
+          if (
+            attributeName === 'srcdoc' &&
+            value === null &&
+            iframe.hasAttribute('src') &&
+            iframe.contentDocument
+          ) {
+            // the browser loads src now, which we left out until here
+            attributeName = 'src';
+            value = iframe.src;
+          }
+          if (attributeName === 'src' && !keepIframeSrcFn(value as string)) {
+            if (iframe.contentDocument) return;
             // we can't record it directly as we can't see into it
             // preserve the src attribute so a decision can be taken at replay time
             attributeName = 'rr_src';
-          } else {
-            return;
           }
         }
         const item = attributeCursorOf(m.target);
@@ -484,7 +390,7 @@ export default function createMutationBuffer(
           target.setAttribute('data-rr-is-password', 'true');
         }
 
-        if (!ignoreAttribute(tagNameLower, attributeName, value)) {
+        if (!ignoreAttribute(tagNameLower, attributeName)) {
           // overwrite attribute if the mutations was triggered in same time
           item.attributes[attributeName] = transformAttribute(
             doc,
@@ -493,39 +399,13 @@ export default function createMutationBuffer(
             value,
           );
           if (attributeName === 'style') {
-            const old = doc.createElement('span');
-            if (m.oldValue) {
-              old.style.cssText = m.oldValue;
-            }
-            for (const pname of Array.from(target.style)) {
-              const newValue = target.style.getPropertyValue(pname);
-              const newPriority = target.style.getPropertyPriority(pname);
-              if (
-                newValue !== old.style.getPropertyValue(pname) ||
-                newPriority !== old.style.getPropertyPriority(pname)
-              ) {
-                if (newPriority === '') {
-                  item.styleDiff[pname] = newValue;
-                } else {
-                  item.styleDiff[pname] = [newValue, newPriority];
-                }
-              } else {
-                // for checking
-                item._unchangedStyles[pname] = [newValue, newPriority];
-              }
-            }
-            for (const pname of Array.from(old.style)) {
-              if (target.style.getPropertyValue(pname) === '') {
-                // "if not set, returns the empty string"
-                item.styleDiff[pname] = false; // delete
-              }
-            }
+            const oldStyle = doc.createElement('span').style;
+            if (m.oldValue) oldStyle.cssText = m.oldValue;
+            diffStyle(oldStyle, target.style, item);
           } else if (attributeName === 'open' && target.tagName === 'DIALOG') {
-            if (target.matches('dialog:modal')) {
-              item.attributes['rr_open_mode'] = 'modal';
-            } else {
-              item.attributes['rr_open_mode'] = 'non-modal';
-            }
+            item.attributes['rr_open_mode'] = target.matches('dialog:modal')
+              ? 'modal'
+              : 'non-modal';
           }
         }
         break;
@@ -567,20 +447,19 @@ export default function createMutationBuffer(
              * the node is also removed which we do not need to track
              * and replay.
              */
-          } else if (movedSet.has(n) && movedMap[moveKey(nodeId, parentId)]) {
+          } else if (movedSet.has(n) && moves.has(moveKey(nodeId, parentId))) {
             deepDelete(movedSet, n);
           } else {
             removes.push({
               parentId,
               id: nodeId,
               isShadow:
-                targetIsShadowRoot && isNativeShadowDom(m.target)
-                  ? true
-                  : undefined,
+                (targetIsShadowRoot && isNativeShadowDom(m.target)) ||
+                undefined,
             });
-            processRemoves(n, removesSubTreeCache);
+            addTree(removedTrees, n);
           }
-          mapRemoves.push(n);
+          mapRemoves.add(n);
         });
         break;
       }
@@ -604,12 +483,8 @@ export default function createMutationBuffer(
         return;
       }
       movedSet.add(n);
-      let targetId: number | null = null;
       if (target && mirror.hasNode(target)) {
-        targetId = mirror.getId(target);
-      }
-      if (targetId && targetId !== -1) {
-        movedMap[moveKey(mirror.getId(n), targetId)] = true;
+        moves.add(moveKey(mirror.getId(n), mirror.getId(target)));
       }
     } else {
       addedSet.add(n);
@@ -620,9 +495,9 @@ export default function createMutationBuffer(
     // but we have to remove it's children otherwise they will be added as placeholders too
     if (!isBlocked(n, blockClass, blockSelector, false)) {
       dom.childNodes(n).forEach((childN) => genAdds(childN));
-      if (hasShadowRoot(n)) {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        dom.childNodes(dom.shadowRoot(n)!).forEach((childN) => {
+      const shadowRoot = dom.shadowRoot(n);
+      if (shadowRoot) {
+        dom.childNodes(shadowRoot).forEach((childN) => {
           processedNodeManager.add(childN, buffer);
           genAdds(childN, n);
         });
@@ -635,10 +510,10 @@ export default function createMutationBuffer(
       frozen = true;
     },
     unfreeze() {
+      if (!frozen) return;
       frozen = false;
       emit();
     },
-    isFrozen: () => frozen,
     lock() {
       locked = true;
     },
@@ -654,43 +529,70 @@ export default function createMutationBuffer(
   return buffer;
 }
 
-/**
- * Some utils to handle the mutation observer DOM records.
- * It should be more clear to extend the native data structure
- * like Set and Map, but currently Typescript does not support
- * that.
- */
 function deepDelete(addsSet: Set<Node>, n: Node) {
   addsSet.delete(n);
   dom.childNodes(n).forEach((childN) => deepDelete(addsSet, childN));
 }
 
-function processRemoves(n: Node, cache: Set<Node>) {
-  const queue = [n];
-
-  while (queue.length) {
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    const next = queue.pop()!;
-    if (cache.has(next)) continue;
-    cache.add(next);
-    dom.childNodes(next).forEach((n) => queue.push(n));
-  }
-
-  return;
+function addTree(set: Set<Node>, n: Node) {
+  if (set.has(n)) return;
+  set.add(n);
+  dom.childNodes(n).forEach((childN) => addTree(set, childN));
 }
 
 function isSelfOrAncestorInSet(set: Set<Node>, n: Node): boolean {
   if (set.size === 0) return false;
-  return _isSelfOrAncestorInSet(set, n);
+  for (let node: Node | null = n; node; node = dom.parentNode(node)) {
+    if (set.has(node)) return true;
+  }
+  return false;
 }
 
-function _isSelfOrAncestorInSet(set: Set<Node>, n: Node): boolean {
-  if (set.has(n)) {
-    return true;
+/** Adds the differences between two styles to a cursor. */
+function diffStyle(
+  oldStyle: CSSStyleDeclaration,
+  style: CSSStyleDeclaration,
+  { styleDiff, unchangedStyles }: AttributeCursor,
+) {
+  for (const name of Array.from(style)) {
+    const value = style.getPropertyValue(name);
+    const priority = style.getPropertyPriority(name);
+    if (
+      value === oldStyle.getPropertyValue(name) &&
+      priority === oldStyle.getPropertyPriority(name)
+    ) {
+      unchangedStyles[name] = [value, priority]; // for checking
+    } else {
+      styleDiff[name] = priority === '' ? value : [value, priority];
+    }
   }
-  const parent = dom.parentNode(n);
-  if (!parent) {
-    return false;
+  for (const name of Array.from(oldStyle)) {
+    if (style.getPropertyValue(name) === '') {
+      // "if not set, returns the empty string"
+      styleDiff[name] = false; // delete
+    }
   }
-  return _isSelfOrAncestorInSet(set, parent);
+}
+
+/** Returns the attributes, with only the changed styles if that is shorter. */
+function compactStyle({
+  attributes,
+  styleDiff,
+  unchangedStyles,
+}: AttributeCursor): AttributeCursor['attributes'] {
+  const { style } = attributes;
+  if (typeof style === 'string') {
+    const diff = JSON.stringify(styleDiff);
+    const count = (css: string) => css.split('var(').length;
+    if (
+      // (which was the whole point of #464 'compact style mutation').
+      diff.length < style.length &&
+      // also: CSSOM fails badly when var() is present on shorthand properties, so only proceed with
+      // the compact style mutation if these have all been accounted for
+      count(diff + JSON.stringify(unchangedStyles)) === count(style)
+    ) {
+      attributes.style = styleDiff;
+    }
+  }
+  return attributes;
 }

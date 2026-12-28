@@ -10,7 +10,6 @@ import {
   getWindowWidth,
   getWindowHeight,
   getWindowScroll,
-  hasShadowRoot,
   isSerializedIframe,
   nowTimestamp,
 } from '../utils';
@@ -23,6 +22,7 @@ import {
   IncrementalSource,
   type incrementalData,
   type listenerHandler,
+  type serializedNodeWithId,
 } from '@faststats-internal/rrweb-types';
 import type { CrossOriginIframeMessageEventContent } from '../types';
 import { createIframeManager } from './iframe-manager';
@@ -144,11 +144,7 @@ function recordImpl<T = eventWithTime>(
       // we've got a user initiated event so if we've been frozen we first need
       // to apply all DOM changes that have been buffering during paused state
       canvasManager.unfreeze();
-      // Check each one, as unfreezing one can trigger a checkout that gets here
-      // again, and its snapshot needs the changes of all others applied.
-      mutationBuffers.forEach((buf) => {
-        if (buf.isFrozen()) buf.unfreeze();
-      });
+      mutationBuffers.forEach((buf) => buf.unfreeze());
     }
 
     if (passEmitsToParent) {
@@ -194,7 +190,6 @@ function recordImpl<T = eventWithTime>(
       data: { source, ...data } as incrementalData,
     });
   const wrappedMutationEmit = incremental(IncrementalSource.Mutation);
-  const wrappedScrollEmit = incremental(IncrementalSource.Scroll);
   const wrappedCanvasMutationEmit = incremental(
     IncrementalSource.CanvasMutation,
   );
@@ -204,12 +199,32 @@ function recordImpl<T = eventWithTime>(
     adoptedStyleSheetCb: incremental(IncrementalSource.AdoptedStyleSheet),
   });
 
+  // Observers of same-origin iframe documents, stopped when the document unloads.
+  const iframeObservers = new Map<Document, listenerHandler>();
   const iframeManager = createIframeManager({
     mirror,
     mutationCb: wrappedMutationEmit,
-    stylesheetManager: stylesheetManager,
+    stylesheetManager,
     recordCrossOriginIframes,
     wrappedEmit,
+    onAttach(iframeEl) {
+      try {
+        const doc = iframeEl.contentDocument!;
+        // Iframes are attached again on every full snapshot, but each document needs to be observed only once.
+        if (!iframeObservers.has(doc)) iframeObservers.set(doc, observe(doc));
+      } catch (error) {
+        // TODO: handle internal error
+        console.warn(error);
+      }
+    },
+    onUnload(doc) {
+      const stopObserving = iframeObservers.get(doc);
+      if (!stopObserving) return;
+      iframeObservers.delete(doc);
+      stopObserving();
+      shadowDomManager.removeShadowRootsIn(doc);
+      mirror.removeNodeFromMap(doc);
+    },
   });
 
   /**
@@ -240,6 +255,8 @@ function recordImpl<T = eventWithTime>(
 
   // Options of the full snapshot, the observers and the shadow DOM manager.
   const sharedOptions = {
+    mutationCb: wrappedMutationEmit,
+    scrollCb: incremental(IncrementalSource.Scroll),
     blockClass,
     blockSelector,
     maskTextClass,
@@ -253,19 +270,23 @@ function recordImpl<T = eventWithTime>(
     inlineImages,
     sampling,
     slimDOMOptions,
-    iframeManager,
     stylesheetManager,
     keepIframeSrcFn,
     processedNodeManager,
     mirror,
+    onSerialize(n: Node) {
+      if (isSerializedIframe(n, mirror))
+        iframeManager.addIframe(n as HTMLIFrameElement);
+      const shadowRoot = dom.shadowRoot(n);
+      if (shadowRoot) shadowDomManager.addShadowRoot(shadowRoot);
+    },
+    onIframeLoad: iframeManager.attachIframe,
+    onStylesheetLoad(_link: HTMLLinkElement, childSn: serializedNodeWithId) {
+      stylesheetManager.attachLinkElement(childSn);
+    },
   };
 
-  const shadowDomManager = createShadowDomManager({
-    mutationCb: wrappedMutationEmit,
-    scrollCb: wrappedScrollEmit,
-    bypassOptions: sharedOptions,
-    mirror,
-  });
+  const shadowDomManager = createShadowDomManager(sharedOptions);
 
   takeFullSnapshotImpl = (isCheckout = false) => {
     if (!recordDOM) {
@@ -294,21 +315,6 @@ function recordImpl<T = eventWithTime>(
       ...sharedOptions,
       maskAllInputs: maskInputOptions,
       slimDOM: slimDOMOptions,
-      onSerialize: (n) => {
-        if (isSerializedIframe(n, mirror)) {
-          iframeManager.addIframe(n as HTMLIFrameElement);
-        }
-        if (hasShadowRoot(n)) {
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-          shadowDomManager.addShadowRoot(dom.shadowRoot(n)!, document);
-        }
-      },
-      onIframeLoad: (iframe, childSn) => {
-        iframeManager.attachIframe(iframe, childSn);
-      },
-      onStylesheetLoad: (_linkEl, childSn) => {
-        stylesheetManager.attachLinkElement(childSn);
-      },
     });
 
     if (!node) {
@@ -334,74 +340,49 @@ function recordImpl<T = eventWithTime>(
     );
   };
 
-  try {
-    const handlers: listenerHandler[] = [];
-
-    const observe = (doc: Document) => {
-      return callbackWrapper(initObservers)({
-        mutationCb: wrappedMutationEmit,
-        mousemoveCb: (positions, source) =>
+  const observe = (doc: Document) =>
+    callbackWrapper(initObservers)({
+      mousemoveCb: (positions, source) =>
+        wrappedEmit({
+          type: EventType.IncrementalSnapshot,
+          data: {
+            source,
+            positions,
+          },
+        }),
+      mouseInteractionCb: incremental(IncrementalSource.MouseInteraction),
+      viewportResizeCb: incremental(IncrementalSource.ViewportResize),
+      inputCb: incremental(IncrementalSource.Input),
+      mediaInteractionCb: incremental(IncrementalSource.MediaInteraction),
+      styleSheetRuleCb: incremental(IncrementalSource.StyleSheetRule),
+      styleDeclarationCb: incremental(IncrementalSource.StyleDeclaration),
+      canvasMutationCb: wrappedCanvasMutationEmit,
+      fontCb: incremental(IncrementalSource.Font),
+      selectionCb: incremental(IncrementalSource.Selection),
+      ...sharedOptions,
+      ignoreClass,
+      ignoreSelector,
+      recordDOM,
+      userTriggeredOnInput,
+      collectFonts,
+      doc,
+      shadowDomManager,
+      ignoreCSSAttributes,
+      plugins: plugins.map((plugin) => ({
+        plugin,
+        callback: (payload: unknown) =>
           wrappedEmit({
-            type: EventType.IncrementalSnapshot,
+            type: EventType.Plugin,
             data: {
-              source,
-              positions,
+              plugin: plugin.name,
+              payload,
             },
           }),
-        mouseInteractionCb: incremental(IncrementalSource.MouseInteraction),
-        scrollCb: wrappedScrollEmit,
-        viewportResizeCb: incremental(IncrementalSource.ViewportResize),
-        inputCb: incremental(IncrementalSource.Input),
-        mediaInteractionCb: incremental(IncrementalSource.MediaInteraction),
-        styleSheetRuleCb: incremental(IncrementalSource.StyleSheetRule),
-        styleDeclarationCb: incremental(IncrementalSource.StyleDeclaration),
-        canvasMutationCb: wrappedCanvasMutationEmit,
-        fontCb: incremental(IncrementalSource.Font),
-        selectionCb: incremental(IncrementalSource.Selection),
-        ...sharedOptions,
-        ignoreClass,
-        ignoreSelector,
-        recordDOM,
-        userTriggeredOnInput,
-        collectFonts,
-        doc,
-        shadowDomManager,
-        ignoreCSSAttributes,
-        plugins: plugins.map((plugin) => ({
-          plugin,
-          callback: (payload: unknown) =>
-            wrappedEmit({
-              type: EventType.Plugin,
-              data: {
-                plugin: plugin.name,
-                payload,
-              },
-            }),
-        })),
-      });
-    };
+      })),
+    });
 
-    // Observers of same-origin iframe documents, stopped when the document unloads.
-    const iframeObservers = new Map<Document, listenerHandler>();
-    iframeManager.addLoadListener((iframeEl) => {
-      try {
-        const doc = iframeEl.contentDocument!;
-        // Iframes are attached again on every full snapshot, but each document needs to be observed only once.
-        if (iframeObservers.has(doc)) return;
-        iframeObservers.set(doc, observe(doc));
-      } catch (error) {
-        // TODO: handle internal error
-        console.warn(error);
-      }
-    });
-    iframeManager.addUnloadListener((doc) => {
-      const stopObserving = iframeObservers.get(doc);
-      if (!stopObserving) return;
-      iframeObservers.delete(doc);
-      stopObserving();
-      shadowDomManager.removeShadowRootsIn(doc);
-      mirror.removeNodeFromMap(doc);
-    });
+  try {
+    const handlers: listenerHandler[] = [];
 
     const init = () => {
       takeFullSnapshotImpl();

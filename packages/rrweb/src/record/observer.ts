@@ -1,5 +1,4 @@
 import {
-  type MaskInputOptions,
   maskInputValue,
   Mirror,
   getInputType,
@@ -54,16 +53,8 @@ const stopAll = (handlers: listenerHandler[]): listenerHandler =>
 export const mutationBuffers = new Set<MutationBuffer>();
 
 function getEventTarget(event: Event): EventTarget | null {
-  try {
-    const path = event.composedPath();
-    if (path.length) {
-      return path[0];
-    }
-  } catch {
-    // fallback to `event.target` below
-  }
-
-  return event && event.target;
+  // The events mocked by the input observer have no composedPath.
+  return event.composedPath?.()[0] || event.target;
 }
 
 export function initMutationObserver(
@@ -359,88 +350,54 @@ function initInputObserver({
   recordDOM,
 }: observerParam): listenerHandler {
   function eventHandler(event: Event) {
-    let target = getEventTarget(event) as HTMLElement | null;
-    const userTriggered = event.isTrusted;
+    let target = getEventTarget(event) as HTMLInputElement | null;
 
     /**
      * If a site changes the value 'selected' of an option element, the value of its select element changes as well.
      * We can treat this change as a value change of the select element the option belongs to.
      */
-    if (target && target.tagName === 'OPTION') {
-      target = target.closest('select');
-    }
-    const tagName = target && target.tagName;
+    if (target?.tagName === 'OPTION')
+      target = target.closest('select') as never;
     if (
       !target ||
-      !tagName ||
-      !INPUT_TAGS.includes(tagName) ||
-      isBlocked(target, blockClass, blockSelector, true)
-    ) {
-      return;
-    }
-
-    if (
+      !INPUT_TAGS.includes(target.tagName) ||
+      isBlocked(target, blockClass, blockSelector, true) ||
       target.classList.contains(ignoreClass) ||
       (ignoreSelector && target.matches(ignoreSelector))
     ) {
       return;
     }
-    let text = (target as HTMLInputElement).value;
-    let isChecked = false;
-    const type: Lowercase<string> = getInputType(target) || '';
-
-    if (type === 'radio' || type === 'checkbox') {
-      isChecked = (target as HTMLInputElement).checked;
-    } else if (
-      maskInputOptions[tagName.toLowerCase() as keyof MaskInputOptions] ||
-      maskInputOptions[type as keyof MaskInputOptions]
-    ) {
-      text = maskInputValue({
-        element: target,
-        maskInputOptions,
-        tagName,
-        type,
-        value: text,
-        maskInputFn,
-      });
-    }
-    cbWithDedup(
-      target,
-      userTriggeredOnInput
-        ? { text, isChecked, userTriggered }
-        : { text, isChecked },
-    );
+    const { value, name } = target;
+    const type = getInputType(target);
+    const isToggle = type === 'radio' || type === 'checkbox';
+    const isChecked = isToggle && target.checked;
+    const text = isToggle
+      ? value
+      : maskInputValue(target, value, { maskInputOptions, maskInputFn });
+    cbWithDedup(target, text, isChecked, event.isTrusted);
     // if a radio was checked
     // the other radios with the same name attribute will be unchecked.
-    const name: string | undefined = (target as HTMLInputElement).name;
     if (type === 'radio' && name && isChecked) {
-      doc.getElementsByName(name).forEach((el) => {
-        if (el !== target && (el as HTMLInputElement).type === 'radio') {
-          const text = (el as HTMLInputElement).value;
-          cbWithDedup(
-            el,
-            userTriggeredOnInput
-              ? { text, isChecked: !isChecked, userTriggered: false }
-              : { text, isChecked: !isChecked },
-          );
-        }
-      });
+      (doc.getElementsByName(name) as NodeListOf<HTMLInputElement>).forEach(
+        (el) => {
+          if (el !== target && el.type === 'radio')
+            cbWithDedup(el, el.value, false, false);
+        },
+      );
     }
   }
-  function cbWithDedup(target: EventTarget, v: inputValue) {
-    const lastInputValue = lastInputValueMap.get(target);
-    if (
-      !lastInputValue ||
-      lastInputValue.text !== v.text ||
-      lastInputValue.isChecked !== v.isChecked
-    ) {
-      lastInputValueMap.set(target, v);
-      const id = mirror.getId(target as Node);
-      inputCb({
-        ...v,
-        id,
-      });
-    }
+  function cbWithDedup(
+    target: HTMLInputElement,
+    text: string,
+    isChecked: boolean,
+    userTriggered: boolean,
+  ) {
+    const last = lastInputValueMap.get(target);
+    if (last && last.text === text && last.isChecked === isChecked) return;
+    const value: inputValue = { text, isChecked };
+    if (userTriggeredOnInput) value.userTriggered = userTriggered;
+    lastInputValueMap.set(target, value);
+    inputCb({ ...value, id: mirror.getId(target) });
   }
   const wrappedEventHandler = callbackWrapper(eventHandler);
   const events = sampling.input === 'last' ? ['change'] : ['input', 'change'];
@@ -860,15 +817,14 @@ function initAttachShadowObserver(
       // For shadow dom elements that aren't in the document yet,
       // we start monitoring them once their shadow dom host is appended to the document.
       const shadowRoot = dom.shadowRoot(host);
-      if (shadowRoot && inDom(host))
-        shadowDomManager.addShadowRoot(shadowRoot, dom.ownerDocument(host)!);
+      if (shadowRoot && inDom(host)) shadowDomManager.addShadowRoot(shadowRoot);
       return result;
     },
   });
 }
 
 export function initObservers(o: observerParam): listenerHandler {
-  const currentWindow = o.doc.defaultView; // basically document.window
+  const currentWindow = o.doc.defaultView;
   if (!currentWindow) return noop;
 
   const handlers: listenerHandler[] = [];

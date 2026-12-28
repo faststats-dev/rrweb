@@ -1,13 +1,9 @@
 import type { ICrossOriginIframeMirror } from '@faststats-internal/rrweb-types';
 
-type IdMaps = WeakMap<HTMLIFrameElement, Map<number, number>>;
-
-/** Returns the map of `iframe` in `maps`, adding an empty one if there is none. */
-function mapOf(maps: IdMaps, iframe: HTMLIFrameElement): Map<number, number> {
-  let map = maps.get(iframe);
-  if (!map) maps.set(iframe, (map = new Map<number, number>()));
-  return map;
-}
+type IdMaps = {
+  ids: Map<number, number>;
+  remoteIds: Map<number, number>;
+};
 
 /**
  * Maps the ids of nodes in cross-origin iframes, which each number their
@@ -16,55 +12,39 @@ function mapOf(maps: IdMaps, iframe: HTMLIFrameElement): Map<number, number> {
 export default function createCrossOriginIframeMirror(
   generateIdFn: () => number,
 ): ICrossOriginIframeMirror {
-  let iframeIdToRemoteIdMap: IdMaps = new WeakMap();
-  let iframeRemoteIdToIdMap: IdMaps = new WeakMap();
+  let mapsOfIframes = new WeakMap<HTMLIFrameElement, IdMaps>();
 
-  const getId: ICrossOriginIframeMirror['getId'] = (
-    iframe,
-    remoteId,
-    idToRemoteMap = mapOf(iframeIdToRemoteIdMap, iframe),
-    remoteToIdMap = mapOf(iframeRemoteIdToIdMap, iframe),
-  ) => {
-    let id = idToRemoteMap.get(remoteId);
+  const mapsOf = (iframe: HTMLIFrameElement): IdMaps => {
+    let maps = mapsOfIframes.get(iframe);
+    if (!maps) {
+      maps = { ids: new Map(), remoteIds: new Map() };
+      mapsOfIframes.set(iframe, maps);
+    }
+    return maps;
+  };
+
+  const getId = (iframe: HTMLIFrameElement, remoteId: number) => {
+    const { ids, remoteIds } = mapsOf(iframe);
+    let id = ids.get(remoteId);
     if (!id) {
       id = generateIdFn();
-      idToRemoteMap.set(remoteId, id);
-      remoteToIdMap.set(id, remoteId);
+      ids.set(remoteId, id);
+      remoteIds.set(id, remoteId);
     }
     return id;
   };
 
-  const getRemoteId: ICrossOriginIframeMirror['getRemoteId'] = (
-    iframe,
-    id,
-    map = mapOf(iframeRemoteIdToIdMap, iframe),
-  ) => {
-    if (typeof id !== 'number') return id;
-    return map.get(id) || -1;
-  };
+  const getRemoteId = (iframe: HTMLIFrameElement, id: number) =>
+    typeof id === 'number' ? mapsOf(iframe).remoteIds.get(id) || -1 : id;
 
   return {
     getId,
-    getIds(iframe, remoteIds) {
-      const idToRemoteIdMap = mapOf(iframeIdToRemoteIdMap, iframe);
-      const remoteIdToIdMap = mapOf(iframeRemoteIdToIdMap, iframe);
-      return remoteIds.map((id) =>
-        getId(iframe, id, idToRemoteIdMap, remoteIdToIdMap),
-      );
-    },
+    getIds: (iframe, remoteIds) => remoteIds.map((id) => getId(iframe, id)),
     getRemoteId,
-    getRemoteIds(iframe, ids) {
-      const remoteIdToIdMap = mapOf(iframeRemoteIdToIdMap, iframe);
-      return ids.map((id) => getRemoteId(iframe, id, remoteIdToIdMap));
-    },
+    getRemoteIds: (iframe, ids) => ids.map((id) => getRemoteId(iframe, id)),
     reset(iframe) {
-      if (!iframe) {
-        iframeIdToRemoteIdMap = new WeakMap();
-        iframeRemoteIdToIdMap = new WeakMap();
-        return;
-      }
-      iframeIdToRemoteIdMap.delete(iframe);
-      iframeRemoteIdToIdMap.delete(iframe);
+      if (iframe) mapsOfIframes.delete(iframe);
+      else mapsOfIframes = new WeakMap();
     },
   };
 }

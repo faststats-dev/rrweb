@@ -243,6 +243,11 @@ export function contains(n: Node, other: Node): boolean {
   return getUntaintedMethod('Node', n, 'contains')(other);
 }
 
+/** Whether a node is in a document, also when it is inside shadow roots. */
+export function isConnected(n: Node): boolean {
+  return getUntaintedAccessor('Node', n, 'isConnected');
+}
+
 export function getRootNode(n: Node): Node {
   return getUntaintedMethod('Node', n, 'getRootNode')();
 }

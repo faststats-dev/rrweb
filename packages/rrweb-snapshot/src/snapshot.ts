@@ -22,9 +22,10 @@ import {
   isElement,
   isShadowRoot,
   maskInputValue,
+  maskText,
+  matchesClassOrSelector,
   isNativeShadowDom,
   stringifyStylesheet,
-  getInputType,
   canSeeIntoSrcdoc,
   toLowerCase,
   extractFileExtension,
@@ -43,7 +44,8 @@ export function genId(): number {
 }
 
 function getValidTagName(element: HTMLElement): Lowercase<string> {
-  if (element instanceof HTMLFormElement) {
+  if (typeof element.tagName !== 'string') {
+    // the form has a field with the name `tagName`
     return 'form';
   }
 
@@ -206,61 +208,10 @@ export function transformAttribute(
 export function ignoreAttribute(
   tagName: Lowercase<string>,
   name: string,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _value: unknown,
 ): boolean {
   return (
     ['video', 'audio'].includes(tagName) && toLowerCase(name) === 'autoplay'
   );
-}
-
-export function _isBlockedElement(
-  element: HTMLElement,
-  blockClass: string | RegExp,
-  blockSelector: string | null,
-): boolean {
-  try {
-    if (typeof blockClass === 'string') {
-      if (element.classList.contains(blockClass)) {
-        return true;
-      }
-    } else {
-      for (let eIndex = element.classList.length; eIndex--;) {
-        const className = element.classList[eIndex];
-        if (blockClass.test(className)) {
-          return true;
-        }
-      }
-    }
-    if (blockSelector) {
-      return element.matches(blockSelector);
-    }
-  } catch (e) {
-    //
-  }
-
-  return false;
-}
-
-export function classMatchesRegex(
-  node: Node | null,
-  regex: RegExp,
-  checkAncestors: boolean,
-): boolean {
-  if (!node) return false;
-  if (node.nodeType !== node.ELEMENT_NODE) {
-    if (!checkAncestors) return false;
-    return classMatchesRegex(dom.parentNode(node), regex, checkAncestors);
-  }
-
-  for (let eIndex = (node as HTMLElement).classList.length; eIndex--;) {
-    const className = (node as HTMLElement).classList[eIndex];
-    if (regex.test(className)) {
-      return true;
-    }
-  }
-  if (!checkAncestors) return false;
-  return classMatchesRegex(dom.parentNode(node), regex, checkAncestors);
 }
 
 export function needMaskingText(
@@ -269,41 +220,16 @@ export function needMaskingText(
   maskTextSelector: string | null,
   checkAncestors: boolean,
 ): boolean {
-  let el: Element;
-  if (isElement(node)) {
-    el = node;
-    if (!dom.childNodes(el).length) {
-      // optimisation: we can avoid any of the below checks on leaf elements
-      // as masking is applied to child text nodes only
-      return false;
-    }
-  } else if (dom.parentElement(node) === null) {
-    // should warn? maybe a text node isn't attached to a parent node yet?
-    return false;
-  } else {
-    el = dom.parentElement(node)!;
-  }
-  try {
-    if (typeof maskTextClass === 'string') {
-      if (checkAncestors) {
-        if (el.closest(`.${maskTextClass}`)) return true;
-      } else {
-        if (el.classList.contains(maskTextClass)) return true;
-      }
-    } else {
-      if (classMatchesRegex(el, maskTextClass, checkAncestors)) return true;
-    }
-    if (maskTextSelector) {
-      if (checkAncestors) {
-        if (el.closest(maskTextSelector)) return true;
-      } else {
-        if (el.matches(maskTextSelector)) return true;
-      }
-    }
-  } catch (e) {
-    //
-  }
-  return false;
+  const el = isElement(node) ? node : dom.parentElement(node);
+  // optimisation: we can avoid any of the below checks on leaf elements
+  // as masking is applied to child text nodes only
+  if (!el || (el === node && !dom.childNodes(el).length)) return false;
+  return matchesClassOrSelector(
+    el,
+    maskTextClass,
+    maskTextSelector,
+    checkAncestors,
+  );
 }
 
 /** Calls `listener` when `el` loads, or after `timeout` ms if it has not loaded by then. */
@@ -415,18 +341,14 @@ function serializeNode(
   const rootId = getRootId(options.doc, options.mirror);
   switch (n.nodeType) {
     case n.DOCUMENT_NODE:
-      if ((n as Document).compatMode !== 'CSS1Compat') {
-        return {
-          type: NodeType.Document,
-          childNodes: [],
-          compatMode: (n as Document).compatMode, // probably "BackCompat"
-        };
-      } else {
-        return {
-          type: NodeType.Document,
-          childNodes: [],
-        };
-      }
+      return {
+        type: NodeType.Document,
+        childNodes: [],
+        // probably "BackCompat"
+        ...((n as Document).compatMode !== 'CSS1Compat' && {
+          compatMode: (n as Document).compatMode,
+        }),
+      };
     case n.DOCUMENT_TYPE_NODE:
       return {
         type: NodeType.DocumentType,
@@ -488,9 +410,7 @@ function serializeTextNode(
     }
   }
   if (!isStyle && !isScript && textContent && needsMask) {
-    textContent = maskTextFn
-      ? maskTextFn(textContent, dom.parentElement(n))
-      : textContent.replace(/[\S]/g, '*');
+    textContent = maskText(textContent, dom.parentElement(n), maskTextFn);
   }
 
   return {
@@ -511,20 +431,19 @@ function serializeElementNode(
     blockSelector,
     inlineStylesheet,
     maskInputOptions = {},
-    maskInputFn,
     dataURLOptions = {},
     inlineImages,
     recordCanvas,
     keepIframeSrcFn,
     newlyAddedElement,
   } = options;
-  const needBlock = _isBlockedElement(n, blockClass, blockSelector);
+  const needBlock = matchesClassOrSelector(n, blockClass, blockSelector, false);
   const tagName = getValidTagName(n);
   let attributes: attributes = {};
   const len = n.attributes.length;
   for (let i = 0; i < len; i++) {
     const attr = n.attributes[i];
-    if (!ignoreAttribute(tagName, attr.name, attr.value)) {
+    if (!ignoreAttribute(tagName, attr.name)) {
       attributes[attr.name] = transformAttribute(
         doc,
         tagName,
@@ -565,14 +484,7 @@ function serializeElementNode(
       attributes.type !== 'button' &&
       value
     ) {
-      attributes.value = maskInputValue({
-        element: n,
-        type: getInputType(n),
-        tagName,
-        value,
-        maskInputOptions,
-        maskInputFn,
-      });
+      attributes.value = maskInputValue(n, value, options);
     } else if (checked) {
       attributes.checked = checked;
     }
@@ -598,34 +510,21 @@ function serializeElementNode(
 
   // canvas image data
   if (tagName === 'canvas' && recordCanvas) {
-    if ((n as ICanvas).__context === '2d') {
+    const canvas = n as ICanvas;
+    const { type, quality } = dataURLOptions;
+    if (canvas.__context === '2d') {
       // only record this on 2d canvas
-      if (!is2DCanvasBlank(n as HTMLCanvasElement)) {
-        attributes.rr_dataURL = (n as HTMLCanvasElement).toDataURL(
-          dataURLOptions.type,
-          dataURLOptions.quality,
-        );
-      }
+      if (!is2DCanvasBlank(canvas))
+        attributes.rr_dataURL = canvas.toDataURL(type, quality);
     } else if (!('__context' in n)) {
       // context is unknown, better not call getContext to trigger it
-      const canvasDataURL = (n as HTMLCanvasElement).toDataURL(
-        dataURLOptions.type,
-        dataURLOptions.quality,
-      );
-
-      // create blank canvas of same dimensions
+      const dataURL = canvas.toDataURL(type, quality);
       const blankCanvas = doc.createElement('canvas');
-      blankCanvas.width = (n as HTMLCanvasElement).width;
-      blankCanvas.height = (n as HTMLCanvasElement).height;
-      const blankCanvasDataURL = blankCanvas.toDataURL(
-        dataURLOptions.type,
-        dataURLOptions.quality,
-      );
-
+      blankCanvas.width = canvas.width;
+      blankCanvas.height = canvas.height;
       // no need to save dataURL if it's the same as blank canvas
-      if (canvasDataURL !== blankCanvasDataURL) {
-        attributes.rr_dataURL = canvasDataURL;
-      }
+      if (dataURL !== blankCanvas.toDataURL(type, quality))
+        attributes.rr_dataURL = dataURL;
     }
   }
   // save image offline
@@ -672,15 +571,15 @@ function serializeElementNode(
   }
   // media elements
   if (['audio', 'video'].includes(tagName)) {
-    const mediaAttributes = attributes as mediaAttributes;
-    mediaAttributes.rr_mediaState = (n as HTMLMediaElement).paused
-      ? 'paused'
-      : 'played';
-    mediaAttributes.rr_mediaCurrentTime = (n as HTMLMediaElement).currentTime;
-    mediaAttributes.rr_mediaPlaybackRate = (n as HTMLMediaElement).playbackRate;
-    mediaAttributes.rr_mediaMuted = (n as HTMLMediaElement).muted;
-    mediaAttributes.rr_mediaLoop = (n as HTMLMediaElement).loop;
-    mediaAttributes.rr_mediaVolume = (n as HTMLMediaElement).volume;
+    const media = n as HTMLMediaElement;
+    Object.assign(attributes, {
+      rr_mediaState: media.paused ? 'paused' : 'played',
+      rr_mediaCurrentTime: media.currentTime,
+      rr_mediaPlaybackRate: media.playbackRate,
+      rr_mediaMuted: media.muted,
+      rr_mediaLoop: media.loop,
+      rr_mediaVolume: media.volume,
+    } satisfies mediaAttributes);
   }
   // Scroll
   if (!newlyAddedElement) {
@@ -739,14 +638,8 @@ function serializeElementNode(
   };
 }
 
-function lowerIfExists(
-  maybeAttr: string | number | boolean | undefined | null,
-): string {
-  if (maybeAttr === undefined || maybeAttr === null) {
-    return '';
-  } else {
-    return (maybeAttr as string).toLowerCase();
-  }
+function lowerIfExists(maybeAttr: attributes[string] | undefined): string {
+  return String(maybeAttr ?? '').toLowerCase();
 }
 
 /**
@@ -866,8 +759,6 @@ export function serializeNodeWithId(
 ): serializedNodeWithId | null {
   const {
     mirror,
-    blockClass,
-    blockSelector,
     maskTextClass,
     maskTextSelector,
     skipChild,
@@ -898,7 +789,7 @@ export function serializeNodeWithId(
     return null;
   }
 
-  let id: number | undefined;
+  let id: number;
   if (mirror.hasNode(n)) {
     // Reuse the previous id
     id = mirror.getId(n);
@@ -906,7 +797,7 @@ export function serializeNodeWithId(
     slimDOMExcluded(_serializedNode, slimDOMOptions) ||
     (!preserveWhiteSpace &&
       _serializedNode.type === NodeType.Text &&
-      !_serializedNode.textContent.replace(/^\s+|\s+$/gm, '').length)
+      !_serializedNode.textContent.trim())
   ) {
     id = IGNORED_NODE;
   } else {
@@ -921,25 +812,20 @@ export function serializeNodeWithId(
     return null; // slimDOM
   }
 
-  if (onSerialize) {
-    onSerialize(n);
-  }
-  let recordChild = !skipChild;
-  if (serializedNode.type === NodeType.Element) {
-    recordChild = recordChild && !serializedNode.needBlock;
+  onSerialize?.(n);
+
+  const element = serializedNode.type === NodeType.Element && serializedNode;
+  const needBlock = element && element.needBlock;
+  const shadowRoot = element && dom.shadowRoot(n);
+  if (element) {
     // this property was not needed in replay side
-    delete serializedNode.needBlock;
-    const shadowRootEl = dom.shadowRoot(n);
-    if (shadowRootEl && isNativeShadowDom(shadowRootEl))
-      serializedNode.isShadowHost = true;
-  }
-  if (
-    serializedNode.type === NodeType.Element &&
-    serializedNode.tagName === 'head' &&
-    slimDOMOptions.headWhitespace
-    // would impede performance: || getComputedStyle(n)['white-space'] === 'normal'
-  ) {
-    preserveWhiteSpace = false;
+    delete element.needBlock;
+    if (shadowRoot && isNativeShadowDom(shadowRoot))
+      element.isShadowHost = true;
+    if (element.tagName === 'head' && slimDOMOptions.headWhitespace) {
+      // would impede performance: || getComputedStyle(n)['white-space'] === 'normal'
+      preserveWhiteSpace = false;
+    }
   }
   // Options for the children, and for the document of an iframe or the
   // stylesheet of a link once loaded.
@@ -952,40 +838,27 @@ export function serializeNodeWithId(
     cssCaptured,
   });
   if (
-    (serializedNode.type === NodeType.Document ||
-      serializedNode.type === NodeType.Element) &&
-    recordChild
+    (serializedNode.type === NodeType.Document || element) &&
+    !skipChild &&
+    !needBlock
   ) {
-    const isElementNode = serializedNode.type === NodeType.Element;
     const forChildren = childOptions(
-      isElementNode && typeof serializedNode.attributes._cssText === 'string',
+      element && typeof element.attributes._cssText === 'string',
     );
+    const serializeChildren = (parent: Node) => {
+      for (const child of Array.from(dom.childNodes(parent))) {
+        const serializedChild = serializeNodeWithId(child, forChildren);
+        if (serializedChild) serializedNode.childNodes.push(serializedChild);
+      }
+    };
+    // value parameter in DOM reflects the correct value, so ignore childNode
     if (
-      isElementNode &&
-      serializedNode.tagName === 'textarea' &&
-      serializedNode.attributes.value !== undefined
-    ) {
-      // value parameter in DOM reflects the correct value, so ignore childNode
-    } else {
-      for (const childN of Array.from(dom.childNodes(n))) {
-        const serializedChildNode = serializeNodeWithId(childN, forChildren);
-        if (serializedChildNode) {
-          serializedNode.childNodes.push(serializedChildNode);
-        }
-      }
-    }
-
-    let shadowRootEl: ShadowRoot | null = null;
-    if (isElement(n) && (shadowRootEl = dom.shadowRoot(n))) {
-      for (const childN of Array.from(dom.childNodes(shadowRootEl))) {
-        const serializedChildNode = serializeNodeWithId(childN, forChildren);
-        if (serializedChildNode) {
-          isNativeShadowDom(shadowRootEl) &&
-            (serializedChildNode.isShadow = true);
-          serializedNode.childNodes.push(serializedChildNode);
-        }
-      }
-    }
+      !element ||
+      element.tagName !== 'textarea' ||
+      element.attributes.value === undefined
+    )
+      serializeChildren(n);
+    if (shadowRoot) serializeChildren(shadowRoot);
   }
 
   const parent = dom.parentNode(n);
@@ -993,65 +866,46 @@ export function serializeNodeWithId(
     serializedNode.isShadow = true;
   }
 
-  if (
-    serializedNode.type === NodeType.Element &&
-    serializedNode.tagName === 'iframe' &&
-    !_isBlockedElement(n as HTMLElement, blockClass, blockSelector)
-  ) {
-    if (onIframeLoad && canSeeIntoSrcdoc(n as HTMLIFrameElement)) {
+  if (element && element.tagName === 'iframe' && !needBlock) {
+    const iframe = n as HTMLIFrameElement;
+    if (onIframeLoad && canSeeIntoSrcdoc(iframe)) {
       // we record its document instead, with blocking and masking applied
-      delete serializedNode.attributes.srcdoc;
+      delete element.attributes.srcdoc;
       // the browser ignores src next to srcdoc, but replay would load it
-      delete serializedNode.attributes.src;
+      delete element.attributes.src;
     }
     onceIframeLoaded(
-      n as HTMLIFrameElement,
+      iframe,
       () => {
-        const iframeDoc = (n as HTMLIFrameElement).contentDocument;
-        if (iframeDoc && onIframeLoad) {
-          const serializedIframeNode = serializeNodeWithId(iframeDoc, {
-            ...childOptions(),
-            doc: iframeDoc,
-          });
-
-          if (serializedIframeNode) {
-            onIframeLoad(
-              n as HTMLIFrameElement,
-              serializedIframeNode as serializedElementNodeWithId,
-            );
-          }
-        }
+        const doc = iframe.contentDocument;
+        if (!doc || !onIframeLoad) return;
+        const node = serializeNodeWithId(doc, { ...childOptions(), doc });
+        if (node) onIframeLoad(iframe, node as serializedElementNodeWithId);
       },
       iframeLoadTimeout,
     );
   }
 
   // <link rel=stylesheet href=...>
-  if (
-    serializedNode.type === NodeType.Element &&
-    serializedNode.tagName === 'link' &&
-    typeof serializedNode.attributes.rel === 'string' &&
-    (serializedNode.attributes.rel === 'stylesheet' ||
-      (serializedNode.attributes.rel === 'preload' &&
-        typeof serializedNode.attributes.href === 'string' &&
-        extractFileExtension(serializedNode.attributes.href) === 'css'))
-  ) {
-    onceStylesheetLoaded(
-      n as HTMLLinkElement,
-      () => {
-        if (onStylesheetLoad) {
-          const serializedLinkNode = serializeNodeWithId(n, childOptions());
-
-          if (serializedLinkNode) {
-            onStylesheetLoad(
-              n as HTMLLinkElement,
-              serializedLinkNode as serializedElementNodeWithId,
-            );
-          }
-        }
-      },
-      stylesheetLoadTimeout,
-    );
+  if (element && element.tagName === 'link') {
+    const { rel, href } = element.attributes;
+    if (
+      rel === 'stylesheet' ||
+      (rel === 'preload' &&
+        typeof href === 'string' &&
+        extractFileExtension(href) === 'css')
+    ) {
+      const link = n as HTMLLinkElement;
+      onceStylesheetLoaded(
+        link,
+        () => {
+          const node =
+            onStylesheetLoad && serializeNodeWithId(n, childOptions());
+          if (node) onStylesheetLoad(link, node as serializedElementNodeWithId);
+        },
+        stylesheetLoadTimeout,
+      );
+    }
   }
 
   return serializedNode;

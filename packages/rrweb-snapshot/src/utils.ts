@@ -2,6 +2,7 @@ import type {
   idNodeMap,
   MaskInputFn,
   MaskInputOptions,
+  MaskTextFn,
   nodeMetaMap,
 } from './types';
 
@@ -250,35 +251,72 @@ export function createMirror(): Mirror {
   return new Mirror();
 }
 
-export function maskInputValue({
-  element,
-  maskInputOptions,
-  tagName,
-  type,
-  value,
-  maskInputFn,
-}: {
-  element: HTMLElement;
-  maskInputOptions: MaskInputOptions;
-  tagName: string;
-  type: string | null;
-  value: string | null;
-  maskInputFn?: MaskInputFn;
-}): string {
-  let text = value || '';
-  const actualType = type && toLowerCase(type);
-
+/** Masks the value of a form field if `maskInputOptions` has its tag name or type. */
+export function maskInputValue(
+  element: HTMLElement,
+  value: string | null,
+  {
+    maskInputOptions = {},
+    maskInputFn,
+  }: { maskInputOptions?: MaskInputOptions; maskInputFn?: MaskInputFn },
+): string {
+  const text = value || '';
+  const tagName = toLowerCase(element.tagName);
+  const type = getInputType(element);
   if (
-    maskInputOptions[tagName.toLowerCase() as keyof MaskInputOptions] ||
-    (actualType && maskInputOptions[actualType as keyof MaskInputOptions])
-  ) {
-    if (maskInputFn) {
-      text = maskInputFn(text, element);
-    } else {
-      text = '*'.repeat(text.length);
+    !maskInputOptions[tagName as keyof MaskInputOptions] &&
+    !(type && maskInputOptions[type as keyof MaskInputOptions])
+  )
+    return text;
+  return maskInputFn ? maskInputFn(text, element) : '*'.repeat(text.length);
+}
+
+export function maskText(
+  text: string,
+  element: HTMLElement | null,
+  maskTextFn: MaskTextFn | undefined,
+): string {
+  return maskTextFn ? maskTextFn(text, element) : text.replace(/\S/g, '*');
+}
+
+/**
+ * Whether an element, or one of its ancestors with `checkAncestors`, has a
+ * class or matches a selector. An invalid class or selector matches nothing.
+ */
+export function matchesClassOrSelector(
+  element: Element,
+  className: string | RegExp,
+  selector: string | null,
+  checkAncestors: boolean,
+): boolean {
+  const matches = (test: () => boolean) => {
+    try {
+      return test();
+    } catch {
+      return false;
     }
-  }
-  return text;
+  };
+  return (
+    matches(() => {
+      if (typeof className === 'string')
+        return checkAncestors
+          ? element.closest(`.${className}`) !== null
+          : element.classList.contains(className);
+      let el: Element | null = element;
+      do {
+        if (Array.from(el.classList).some((name) => className.test(name)))
+          return true;
+        el = dom.parentElement(el);
+      } while (el && checkAncestors);
+      return false;
+    }) ||
+    (!!selector &&
+      matches(() =>
+        checkAncestors
+          ? element.closest(selector) !== null
+          : element.matches(selector),
+      ))
+  );
 }
 
 export function toLowerCase<T extends string>(str: T): Lowercase<T> {

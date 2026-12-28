@@ -7,7 +7,6 @@ import snapshot, {
   visitSnapshot,
   cleanupSnapshot,
   needMaskingText,
-  classMatchesRegex,
   IGNORED_NODE,
   genId,
 } from './snapshot';
@@ -26,6 +25,8 @@ export {
   isShadowRoot,
   isNativeShadowDom,
   maskInputValue,
+  maskText,
+  matchesClassOrSelector,
   getInputType,
   canSeeIntoSrcdoc,
   toLowerCase,
@@ -48,7 +49,7 @@ export {
   visitSnapshot,
   cleanupSnapshot,
   needMaskingText,
-  classMatchesRegex,
   IGNORED_NODE,
   genId,
 };
+export type { SerializeOptions } from './snapshot';

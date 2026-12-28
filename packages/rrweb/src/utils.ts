@@ -15,7 +15,7 @@ import type {
 import {
   isShadowRoot,
   IGNORED_NODE,
-  classMatchesRegex,
+  matchesClassOrSelector,
 } from '@faststats-internal/rrweb-snapshot';
 import type { RRNode, RRIFrameElement } from '@faststats-internal/rrweb-dom';
 import * as dom from '@faststats-internal/rrweb-utils';
@@ -118,21 +118,12 @@ export function getWindowWidth(): number {
   );
 }
 
-/**
- * Returns the given node as an HTMLElement if it is one, otherwise the parent node as an HTMLElement
- * @param node - node to check
- * @returns HTMLElement or null
- */
-
+/** Returns the node if it is an element, otherwise its parent element. */
 export function closestElementOfNode(node: Node | null): HTMLElement | null {
-  if (!node) {
-    return null;
-  }
-  const el: HTMLElement | null =
-    node.nodeType === node.ELEMENT_NODE
-      ? (node as HTMLElement)
-      : dom.parentElement(node);
-  return el;
+  if (!node) return null;
+  return node.nodeType === node.ELEMENT_NODE
+    ? (node as HTMLElement)
+    : dom.parentElement(node);
 }
 
 /**
@@ -149,30 +140,11 @@ export function isBlocked(
   blockSelector: string | null,
   checkAncestors: boolean,
 ): boolean {
-  if (!node) {
-    return false;
-  }
   const el = closestElementOfNode(node);
-
-  if (!el) {
-    return false;
-  }
-
-  try {
-    if (typeof blockClass === 'string') {
-      if (el.classList.contains(blockClass)) return true;
-      if (checkAncestors && el.closest('.' + blockClass) !== null) return true;
-    } else {
-      if (classMatchesRegex(el, blockClass, checkAncestors)) return true;
-    }
-  } catch (e) {
-    // e
-  }
-  if (blockSelector) {
-    if (el.matches(blockSelector)) return true;
-    if (checkAncestors && el.closest(blockSelector) !== null) return true;
-  }
-  return false;
+  return (
+    !!el &&
+    matchesClassOrSelector(el, blockClass, blockSelector, checkAncestors)
+  );
 }
 
 export function isIgnored(
@@ -439,39 +411,7 @@ export class StyleSheetMirror {
   }
 }
 
-/**
- * Get the direct shadow host of a node in shadow dom. Returns null if it is not in a shadow dom.
- */
-export function getShadowHost(n: Node): Element | null {
-  if (!('getRootNode' in n)) return null;
-  const root = dom.getRootNode(n);
-  if (root?.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return null;
-  return dom.host(root as ShadowRoot) || null;
-}
-
-/**
- * Get the root shadow host of a node in nested shadow doms. Returns the node itself if it is not in a shadow dom.
- */
-export function getRootShadowHost(n: Node): Node {
-  let rootShadowHost: Node = n;
-
-  let shadowHost: Element | null;
-  // If n is in a nested shadow dom.
-  while ((shadowHost = getShadowHost(rootShadowHost)))
-    rootShadowHost = shadowHost;
-
-  return rootShadowHost;
-}
-
-export function shadowHostInDom(n: Node): boolean {
-  const doc = dom.ownerDocument(n);
-  if (!doc) return false;
-  const shadowHost = getRootShadowHost(n);
-  return dom.contains(doc, shadowHost);
-}
-
+/** Whether a node, other than a document, is in a document or a shadow root in one. */
 export function inDom(n: Node): boolean {
-  const doc = dom.ownerDocument(n);
-  if (!doc) return false;
-  return dom.contains(doc, n) || shadowHostInDom(n);
+  return dom.ownerDocument(n) !== null && dom.isConnected(n);
 }

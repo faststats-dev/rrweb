@@ -5,12 +5,11 @@ import { JSDOM } from 'jsdom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import snapshot, {
-  _isBlockedElement,
   ignoreAttribute,
   serializeNodeWithId,
 } from '../src/snapshot';
 import { elementNode, serializedNodeWithId } from '../src/types';
-import { Mirror, absolutifyURLs } from '../src/utils';
+import { Mirror, absolutifyURLs, matchesClassOrSelector } from '../src/utils';
 
 const serializeNode = (
   node: Node,
@@ -208,9 +207,9 @@ describe('absolute url to stylesheet', () => {
   });
 });
 
-describe('isBlockedElement()', () => {
+describe('matchesClassOrSelector()', () => {
   const subject = (html: string, opt: any = {}) =>
-    _isBlockedElement(render(html), 'rr-block', opt.blockSelector);
+    matchesClassOrSelector(render(html), 'rr-block', opt.blockSelector, false);
 
   const render = (html: string): HTMLElement =>
     JSDOM.fragment(html).querySelector('div')!;
@@ -231,6 +230,15 @@ describe('isBlockedElement()', () => {
     expect(
       subject('<div data-rr-block />', { blockSelector: '[data-rr-block]' }),
     ).toEqual(true);
+  });
+
+  it('still matches the selector if the class is invalid', () => {
+    const element = render('<div class="secret"><p></p></div>');
+    expect(matchesClassOrSelector(element, 'a b', '.secret', false)).toBe(true);
+    expect(
+      matchesClassOrSelector(element.firstElementChild!, '1a', '.secret', true),
+    ).toBe(true);
+    expect(matchesClassOrSelector(element, 'a b', '[', false)).toBe(false);
   });
 });
 
@@ -360,18 +368,18 @@ describe('inline images', () => {
 
 describe('ignoreAttribute()', () => {
   it('ignores autoplay on lowercase media tag names', () => {
-    expect(ignoreAttribute('video', 'autoplay', '')).toEqual(true);
-    expect(ignoreAttribute('audio', 'autoplay', '')).toEqual(true);
+    expect(ignoreAttribute('video', 'autoplay')).toEqual(true);
+    expect(ignoreAttribute('audio', 'autoplay')).toEqual(true);
   });
 
   it('ignores autoplay regardless of attribute-name case', () => {
-    expect(ignoreAttribute('video', 'AUTOPLAY', '')).toEqual(true);
-    expect(ignoreAttribute('audio', 'AutoPlay', '')).toEqual(true);
+    expect(ignoreAttribute('video', 'AUTOPLAY')).toEqual(true);
+    expect(ignoreAttribute('audio', 'AutoPlay')).toEqual(true);
   });
 
   it('does not ignore other attributes or other elements', () => {
-    expect(ignoreAttribute('video', 'src', '')).toEqual(false);
-    expect(ignoreAttribute('div', 'autoplay', '')).toEqual(false);
+    expect(ignoreAttribute('video', 'src')).toEqual(false);
+    expect(ignoreAttribute('div', 'autoplay')).toEqual(false);
   });
 });
 

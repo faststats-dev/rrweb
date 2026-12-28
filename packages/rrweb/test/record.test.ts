@@ -384,13 +384,14 @@ describe('record', function (this: ISuite) {
   });
 
   it('records same-origin iframes like the page itself', async () => {
-    await ctx.page.evaluate(async () => {
+    const ids = await ctx.page.evaluate(async () => {
       const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
       const addIframe = async () => {
         const iframe = document.createElement('iframe');
         iframe.srcdoc = `
           <style>@media all { p { color: red; } }</style>
           <p></p><video></video>
+          <div><template shadowrootmode="open"><i></i></template></div>
         `;
         document.body.appendChild(iframe);
         await new Promise((r) => iframe.addEventListener('load', r));
@@ -402,8 +403,13 @@ describe('record', function (this: ISuite) {
       const second = await addIframe();
       await wait(50);
 
+      const { mirror } = record as unknown as {
+        mirror: { getId(n: Node): number };
+      };
+      const documentIds: number[] = [];
       for (const win of [first, second]) {
         const doc = win.document;
+        documentIds.push(mirror.getId(doc));
         doc.querySelector('p')!.dispatchEvent(new win.MouseEvent('mousemove'));
         doc
           .querySelector('p')!
@@ -413,9 +419,13 @@ describe('record', function (this: ISuite) {
           .dispatchEvent(new win.Event('volumechange', { bubbles: true }));
         const media = doc.styleSheets[0].cssRules[0] as CSSMediaRule;
         (media.cssRules[0] as CSSStyleRule).style.setProperty('color', 'blue');
+        doc
+          .querySelector('div')!
+          .shadowRoot!.appendChild(doc.createElement('u'));
       }
       await wait(600); // mouse positions are sent every 500 ms
       stop();
+      return documentIds;
     });
     const data = ctx.events.flatMap((e) =>
       e.type === EventType.IncrementalSnapshot ? [e.data] : [],
@@ -434,6 +444,16 @@ describe('record', function (this: ISuite) {
       [0, 0],
       [0, 0],
     ]);
+    // Nodes added to a shadow root belong to the document of the iframe.
+    expect(
+      data.flatMap((d) =>
+        d.source === IncrementalSource.Mutation && !d.isAttachIframe
+          ? d.adds.flatMap(({ node }) =>
+              'tagName' in node && node.tagName === 'u' ? [node.rootId] : [],
+            )
+          : [],
+      ),
+    ).toEqual(ids);
   });
 
   it('records style changes of keyframes', async () => {

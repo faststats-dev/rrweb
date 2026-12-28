@@ -13,9 +13,7 @@ import {
 import { mutationBuffers } from '../../src/record/observer';
 import type { MutationBufferParam } from '../../src/types';
 
-type BypassOptions = Parameters<
-  typeof createShadowDomManager
->[0]['bypassOptions'];
+type ShadowDomOptions = Parameters<typeof createShadowDomManager>[0];
 
 function childListMutation(
   target: Node,
@@ -79,42 +77,40 @@ describe('Shadow observer lifecycle (regression)', () => {
     manager = createShadowDomManager({
       mutationCb,
       scrollCb: vi.fn(),
-      bypassOptions: {
-        blockClass: 'rr-block',
-        blockSelector: null,
-        unblockSelector: null,
-        maskAllText: false,
-        maskTextClass: 'rr-mask',
-        unmaskTextClass: null,
-        maskTextSelector: null,
-        unmaskTextSelector: null,
-        inlineStylesheet: true,
-        maskInputOptions: {},
-        maskAttributeFn: undefined,
-        maskTextFn: undefined,
-        maskInputFn: undefined,
-        keepIframeSrcFn: () => false,
-        recordCanvas: false,
-        inlineImages: false,
-        sampling: {},
-        slimDOMOptions: {},
-        dataURLOptions: {},
-        iframeManager: {
-          addIframe: vi.fn(),
-          attachIframe: vi.fn(),
-        },
-        stylesheetManager: {
-          attachLinkElement: vi.fn(),
-        },
-        canvasManager,
-        processedNodeManager: {
-          inOtherBuffer: () => false,
-          add: () => undefined,
-        },
-        ignoreCSSAttributes: new Set<string>(),
-      } as unknown as BypassOptions,
       mirror,
-    });
+      blockClass: 'rr-block',
+      blockSelector: null,
+      unblockSelector: null,
+      maskAllText: false,
+      maskTextClass: 'rr-mask',
+      unmaskTextClass: null,
+      maskTextSelector: null,
+      unmaskTextSelector: null,
+      inlineStylesheet: true,
+      maskInputOptions: {},
+      maskAttributeFn: undefined,
+      maskTextFn: undefined,
+      maskInputFn: undefined,
+      keepIframeSrcFn: () => false,
+      recordCanvas: false,
+      inlineImages: false,
+      sampling: {},
+      slimDOMOptions: {},
+      dataURLOptions: {},
+      iframeManager: {
+        addIframe: vi.fn(),
+        attachIframe: vi.fn(),
+      },
+      stylesheetManager: {
+        attachLinkElement: vi.fn(),
+      },
+      canvasManager,
+      processedNodeManager: {
+        inOtherBuffer: () => false,
+        add: () => undefined,
+      },
+      ignoreCSSAttributes: new Set<string>(),
+    } as unknown as ShadowDomOptions);
 
     buffer = createMutationBuffer({
       mutationCb: vi.fn(),
@@ -146,6 +142,10 @@ describe('Shadow observer lifecycle (regression)', () => {
         attachLinkElement: vi.fn(),
       },
       shadowDomManager: manager,
+      onSerialize: (n: Node) => {
+        const { shadowRoot } = n as Element;
+        if (shadowRoot) manager.addShadowRoot(shadowRoot);
+      },
       canvasManager: { ...canvasManager },
       processedNodeManager: {
         inOtherBuffer: () => false,

@@ -10,11 +10,11 @@ import {
 import type {
   eventWithTime,
   eventWithoutTime,
+  incrementalData,
   serializedNodeWithId,
   mutationCallBack,
   listenerHandler,
   IWindow,
-  ICrossOriginIframeMirror,
 } from '@faststats-internal/rrweb-types';
 import type { StylesheetManager } from './stylesheet-manager';
 import { on } from '../utils';
@@ -27,26 +27,28 @@ export function createIframeManager({
   stylesheetManager,
   recordCrossOriginIframes,
   wrappedEmit,
+  onAttach,
+  onUnload,
 }: {
   mirror: Mirror;
   mutationCb: mutationCallBack;
   stylesheetManager: StylesheetManager;
   recordCrossOriginIframes: boolean;
   wrappedEmit: (e: eventWithoutTime, isCheckout?: boolean) => void;
+  /** Called when the document of a same-origin iframe has been recorded. */
+  onAttach: (iframeEl: HTMLIFrameElement) => void;
+  /** Called when the document of a same-origin iframe is unloaded. */
+  onUnload: (doc: Document) => void;
 }) {
   const crossOriginIframeMap = new WeakMap<
     MessageEventSource,
     HTMLIFrameElement
   >();
   const crossOriginIframeMirror = createCrossOriginIframeMirror(genId);
-  const crossOriginIframeStyleMirror = createCrossOriginIframeMirror(
-    stylesheetManager.styleMirror.generateId.bind(
-      stylesheetManager.styleMirror,
-    ),
+  const crossOriginIframeStyleMirror = createCrossOriginIframeMirror(() =>
+    stylesheetManager.styleMirror.generateId(),
   );
   const crossOriginIframeRootIdMap = new WeakMap<HTMLIFrameElement, number>();
-  let loadListener: ((iframeEl: HTMLIFrameElement) => unknown) | undefined;
-  let unloadListener: ((doc: Document) => unknown) | undefined;
   // Windows of attached same-origin iframes, with the handler that stops listening to them.
   const attachedWindows = new Map<Window, listenerHandler>();
 
@@ -101,7 +103,7 @@ export function createIframeManager({
           if ((event as PageTransitionEvent).persisted) return;
           const doc = win.document;
           stop();
-          unloadListener?.(doc);
+          onUnload(doc);
         },
         win,
       ),
@@ -127,169 +129,129 @@ export function createIframeManager({
   });
 
   /** Replaces the ids in the given keys of `obj` with ids of this recording. */
-  function replace<T extends Record<string, unknown>>(
-    iframeMirror: ICrossOriginIframeMirror,
-    obj: T,
+  function replaceIds(
     iframeEl: HTMLIFrameElement,
-    keys: Array<keyof T>,
-  ): T {
+    obj: object,
+    keys: string[],
+    iframeMirror = crossOriginIframeMirror,
+  ) {
+    const record = obj as Record<string, unknown>;
     for (const key of keys) {
-      const value = obj[key];
+      const value = record[key];
       if (Array.isArray(value)) {
-        obj[key] = iframeMirror.getIds(
-          iframeEl,
-          value as number[],
-        ) as T[keyof T];
+        record[key] = iframeMirror.getIds(iframeEl, value as number[]);
       } else if (typeof value === 'number') {
-        obj[key] = iframeMirror.getId(iframeEl, value) as T[keyof T];
+        record[key] = iframeMirror.getId(iframeEl, value);
       }
     }
-    return obj;
   }
 
-  const replaceIds = <T extends Record<string, unknown>>(
-    obj: T,
+  /** Replaces the ids of a tree and makes its nodes belong to `rootId`. */
+  function adoptNode(
     iframeEl: HTMLIFrameElement,
-    keys: Array<keyof T>,
-  ): T => replace(crossOriginIframeMirror, obj, iframeEl, keys);
-
-  const replaceStyleIds = <T extends Record<string, unknown>>(
-    obj: T,
-    iframeEl: HTMLIFrameElement,
-    keys: Array<keyof T>,
-  ): T => replace(crossOriginIframeStyleMirror, obj, iframeEl, keys);
-
-  function replaceIdOnNode(
     node: serializedNodeWithId,
-    iframeEl: HTMLIFrameElement,
+    rootId: number | undefined,
   ) {
-    replaceIds(node, iframeEl, ['id', 'rootId']);
+    replaceIds(iframeEl, node, ['id', 'rootId']);
+    if (rootId && node.type !== NodeType.Document && !node.rootId)
+      node.rootId = rootId;
     if ('childNodes' in node) {
-      node.childNodes.forEach((child) => replaceIdOnNode(child, iframeEl));
+      node.childNodes.forEach((child) => adoptNode(iframeEl, child, rootId));
     }
   }
 
-  function patchRootIdOnNode(node: serializedNodeWithId, rootId: number) {
-    if (node.type !== NodeType.Document && !node.rootId) node.rootId = rootId;
-    if ('childNodes' in node) {
-      node.childNodes.forEach((child) => patchRootIdOnNode(child, rootId));
-    }
-  }
-
+  /** Returns the event as one of this recording, or false to drop it. */
   function transformCrossOriginEvent(
     iframeEl: HTMLIFrameElement,
     e: eventWithTime,
   ): eventWithTime | false {
     switch (e.type) {
       case EventType.FullSnapshot: {
+        const { node } = e.data;
         crossOriginIframeMirror.reset(iframeEl);
         crossOriginIframeStyleMirror.reset(iframeEl);
-        /**
-         * Replaces the original id of the iframe with a new set of unique ids
-         */
-        replaceIdOnNode(e.data.node, iframeEl);
-        const rootId = e.data.node.id;
+        const rootId = crossOriginIframeMirror.getId(iframeEl, node.id);
         crossOriginIframeRootIdMap.set(iframeEl, rootId);
-        patchRootIdOnNode(e.data.node, rootId);
+        adoptNode(iframeEl, node, rootId);
         return {
           timestamp: e.timestamp,
           type: EventType.IncrementalSnapshot,
           data: {
             source: IncrementalSource.Mutation,
-            ...attachIframeEvent(iframeEl, e.data.node),
+            ...attachIframeEvent(iframeEl, node),
           },
         };
       }
-      case EventType.Meta:
-      case EventType.Load:
-      case EventType.DomContentLoaded: {
-        return false;
-      }
       case EventType.Annotation:
-      case EventType.Plugin: {
+      case EventType.Plugin:
         return e;
-      }
-      case EventType.Custom: {
-        replaceIds(
-          e.data.payload as {
-            id?: unknown;
-            parentId?: unknown;
-            previousId?: unknown;
-            nextId?: unknown;
-          },
-          iframeEl,
-          ['id', 'parentId', 'previousId', 'nextId'],
-        );
+      case EventType.Custom:
+        if (e.data.payload)
+          replaceIds(iframeEl, e.data.payload, [
+            'id',
+            'parentId',
+            'previousId',
+            'nextId',
+          ]);
         return e;
-      }
-      case EventType.IncrementalSnapshot: {
-        switch (e.data.source) {
-          case IncrementalSource.Mutation: {
-            e.data.adds.forEach((n) => {
-              replaceIds(n, iframeEl, ['parentId', 'nextId', 'previousId']);
-              replaceIdOnNode(n.node, iframeEl);
-              const rootId = crossOriginIframeRootIdMap.get(iframeEl);
-              rootId && patchRootIdOnNode(n.node, rootId);
-            });
-            e.data.removes.forEach((n) => {
-              replaceIds(n, iframeEl, ['parentId', 'id']);
-            });
-            e.data.attributes.forEach((n) => {
-              replaceIds(n, iframeEl, ['id']);
-            });
-            e.data.texts.forEach((n) => {
-              replaceIds(n, iframeEl, ['id']);
-            });
-            return e;
-          }
-          case IncrementalSource.Drag:
-          case IncrementalSource.TouchMove:
-          case IncrementalSource.MouseMove: {
-            e.data.positions.forEach((p) => {
-              replaceIds(p, iframeEl, ['id']);
-            });
-            return e;
-          }
-          case IncrementalSource.ViewportResize: {
-            // can safely ignore these events
-            return false;
-          }
-          case IncrementalSource.MediaInteraction:
-          case IncrementalSource.MouseInteraction:
-          case IncrementalSource.Scroll:
-          case IncrementalSource.CanvasMutation:
-          case IncrementalSource.Input: {
-            replaceIds(e.data, iframeEl, ['id']);
-            return e;
-          }
-          case IncrementalSource.StyleSheetRule:
-          case IncrementalSource.StyleDeclaration: {
-            replaceIds(e.data, iframeEl, ['id']);
-            replaceStyleIds(e.data, iframeEl, ['styleId']);
-            return e;
-          }
-          case IncrementalSource.Font: {
-            // fine as-is no modification needed
-            return e;
-          }
-          case IncrementalSource.Selection: {
-            e.data.ranges.forEach((range) => {
-              replaceIds(range, iframeEl, ['start', 'end']);
-            });
-            return e;
-          }
-          case IncrementalSource.AdoptedStyleSheet: {
-            replaceIds(e.data, iframeEl, ['id']);
-            replaceStyleIds(e.data, iframeEl, ['styleIds']);
-            e.data.styles?.forEach((style) => {
-              replaceStyleIds(style, iframeEl, ['styleId']);
-            });
-            return e;
-          }
-        }
-      }
+      case EventType.IncrementalSnapshot:
+        return replaceIncrementalIds(iframeEl, e.data) && e;
+      default:
+        return false;
     }
-    return false;
+  }
+
+  /** Returns false if the data is of no use outside of the iframe. */
+  function replaceIncrementalIds(
+    iframeEl: HTMLIFrameElement,
+    data: incrementalData,
+  ): boolean {
+    switch (data.source) {
+      case IncrementalSource.Mutation: {
+        const rootId = crossOriginIframeRootIdMap.get(iframeEl);
+        data.adds.forEach((add) => {
+          replaceIds(iframeEl, add, ['parentId', 'nextId', 'previousId']);
+          adoptNode(iframeEl, add.node, rootId);
+        });
+        [...data.removes, ...data.attributes, ...data.texts].forEach((change) =>
+          replaceIds(iframeEl, change, ['parentId', 'id']),
+        );
+        return true;
+      }
+      case IncrementalSource.Drag:
+      case IncrementalSource.TouchMove:
+      case IncrementalSource.MouseMove:
+        data.positions.forEach((p) => replaceIds(iframeEl, p, ['id']));
+        return true;
+      case IncrementalSource.Selection:
+        data.ranges.forEach((range) =>
+          replaceIds(iframeEl, range, ['start', 'end']),
+        );
+        return true;
+      case IncrementalSource.StyleSheetRule:
+      case IncrementalSource.StyleDeclaration:
+      case IncrementalSource.AdoptedStyleSheet:
+        [data, ...(('styles' in data && data.styles) || [])].forEach((style) =>
+          replaceIds(
+            iframeEl,
+            style,
+            ['styleId', 'styleIds'],
+            crossOriginIframeStyleMirror,
+          ),
+        );
+      // falls through
+      case IncrementalSource.MediaInteraction:
+      case IncrementalSource.MouseInteraction:
+      case IncrementalSource.Scroll:
+      case IncrementalSource.CanvasMutation:
+      case IncrementalSource.Input:
+        replaceIds(iframeEl, data, ['id']);
+        return true;
+      case IncrementalSource.Font:
+        return true;
+      default:
+        return false;
+    }
   }
 
   return {
@@ -301,27 +263,20 @@ export function createIframeManager({
         crossOriginIframeMap.set(iframeEl.contentWindow, iframeEl);
     },
 
-    addLoadListener(cb: (iframeEl: HTMLIFrameElement) => unknown) {
-      loadListener = cb;
-    },
-
-    addUnloadListener(cb: (doc: Document) => unknown) {
-      unloadListener = cb;
-    },
-
-    attachIframe(iframeEl: HTMLIFrameElement, childSn: serializedNodeWithId) {
+    attachIframe: (
+      iframeEl: HTMLIFrameElement,
+      childSn: serializedNodeWithId,
+    ) => {
       mutationCb(attachIframeEvent(iframeEl, childSn));
 
       watchIframeWindow(iframeEl);
 
-      loadListener?.(iframeEl);
+      onAttach(iframeEl);
 
-      const adopted = iframeEl.contentDocument?.adoptedStyleSheets;
-      if (adopted && adopted.length > 0)
-        stylesheetManager.adoptStyleSheets(
-          adopted,
-          mirror.getId(iframeEl.contentDocument),
-        );
+      stylesheetManager.adoptStyleSheets(
+        iframeEl.contentDocument?.adoptedStyleSheets,
+        mirror.getId(iframeEl.contentDocument),
+      );
     },
 
     destroy() {

@@ -2,11 +2,8 @@
  * @vitest-environment jsdom
  */
 import {
-  getRootShadowHost,
   StyleSheetMirror,
   inDom,
-  shadowHostInDom,
-  getShadowHost,
   getNestedRule,
   getPositionsAndIndex,
 } from '../src/utils';
@@ -84,54 +81,35 @@ describe('Utilities for other modules', () => {
       shadowRoot.appendChild(shadowHost2);
       shadowRoot2.appendChild(div);
       // Not in Dom yet.
-      expect(getShadowHost(div)).toBe(shadowHost2);
-      expect(getRootShadowHost(div)).toBe(shadowHost);
-      expect(shadowHostInDom(div)).toBeFalsy();
       expect(inDom(div)).toBeFalsy();
 
       // Added to the Dom.
       document.body.appendChild(shadowHost);
-      expect(getShadowHost(div)).toBe(shadowHost2);
-      expect(getRootShadowHost(div)).toBe(shadowHost);
-      expect(shadowHostInDom(div)).toBeTruthy();
       expect(inDom(div)).toBeTruthy();
     });
 
     it('should get correct result given a normal node', () => {
       const div = document.createElement('div');
       // Not in Dom yet.
-      expect(getShadowHost(div)).toBeNull();
-      expect(getRootShadowHost(div)).toBe(div);
-      expect(shadowHostInDom(div)).toBeFalsy();
       expect(inDom(div)).toBeFalsy();
 
       // Added to the Dom.
       document.body.appendChild(div);
-      expect(getShadowHost(div)).toBeNull();
-      expect(getRootShadowHost(div)).toBe(div);
-      expect(shadowHostInDom(div)).toBeTruthy();
       expect(inDom(div)).toBeTruthy();
     });
 
     /**
-     * Given the textNode of a detached HTMLAnchorElement, getRootNode() will return the anchor element itself and its host property is a string.
-     * This corner case may cause an error in getRootShadowHost().
+     * getRootNode() of the text of a detached HTMLAnchorElement is the anchor, whose host property is a string.
      */
     it('should get correct result given the textNode of a detached HTMLAnchorElement', () => {
       const a = document.createElement('a');
       a.href = 'example.com';
       a.textContent = 'something';
       // Not in Dom yet.
-      expect(getShadowHost(a.childNodes[0])).toBeNull();
-      expect(getRootShadowHost(a.childNodes[0])).toBe(a.childNodes[0]);
-      expect(shadowHostInDom(a.childNodes[0])).toBeFalsy();
       expect(inDom(a.childNodes[0])).toBeFalsy();
 
       // Added to the Dom.
       document.body.appendChild(a);
-      expect(getShadowHost(a.childNodes[0])).toBeNull();
-      expect(getRootShadowHost(a.childNodes[0])).toBe(a.childNodes[0]);
-      expect(shadowHostInDom(a.childNodes[0])).toBeTruthy();
       expect(inDom(a.childNodes[0])).toBeTruthy();
     });
   });
