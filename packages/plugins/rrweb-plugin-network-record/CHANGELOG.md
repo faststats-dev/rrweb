@@ -1,5 +1,21 @@
 # @rrweb/rrweb-plugin-network-record
 
+## 0.0.5
+
+### Patch Changes
+
+- [`c52bdae`](https://github.com/faststats-dev/rrweb/commit/c52bdae3525a7f9ae9dbcde83626bee97bf57649) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Recording headers or bodies no longer gets in the way of the page:
+
+  - `fetch` returns its response right away instead of waiting up to 500 ms for each recorded body. Response bodies are read in the background, up to 1,000,000 characters or 10 seconds, and marked when truncated. Bodies of `text/event-stream` responses are not recorded.
+  - Requests always have a status, start and end time, also after the 250 entries that browsers keep. They are measured by the plugin: without its body, a `fetch` request ends when its response headers arrive.
+  - `XMLHttpRequest.open()` no longer throws for URLs with credentials, and credentials are left out of all recorded URLs.
+  - Requests that reuse an `XMLHttpRequest` are recorded once, nothing is recorded after stopping, and patches that other code made to `fetch` and `XMLHttpRequest` are kept.
+
+- Updated dependencies [[`ba7b728`](https://github.com/faststats-dev/rrweb/commit/ba7b728fe9dcdc2d62c4f4d712653ea411ccdda9), [`fca0d5d`](https://github.com/faststats-dev/rrweb/commit/fca0d5d0abca822381f601345564282f54ede76f), [`23af64f`](https://github.com/faststats-dev/rrweb/commit/23af64fa2a2c23d5e37e4e22ceb12f4f0674c5e8), [`ddc7f9e`](https://github.com/faststats-dev/rrweb/commit/ddc7f9e4bacb6f1ecab002adbb37a0a6f540e29c), [`ffb5110`](https://github.com/faststats-dev/rrweb/commit/ffb51106116744f77c585cc64486552ef459e179), [`53c532c`](https://github.com/faststats-dev/rrweb/commit/53c532c1b69b21bac4eba32d59df0f46006cebdf), [`968029b`](https://github.com/faststats-dev/rrweb/commit/968029b4f56ce4dc96be5cd81b9db952a8fb35c1), [`7712380`](https://github.com/faststats-dev/rrweb/commit/7712380492d0c26b34b6c3b1c8cd6b41bf70d420), [`feeaf13`](https://github.com/faststats-dev/rrweb/commit/feeaf1314d1447af199d58ff29ada1edf08aa8af)]:
+  - @faststats-internal/rrweb@0.0.5
+  - @faststats-internal/rrweb-utils@0.0.5
+  - @faststats-internal/rrweb-types@0.0.5
+
 ## 0.0.4
 
 ### Patch Changes

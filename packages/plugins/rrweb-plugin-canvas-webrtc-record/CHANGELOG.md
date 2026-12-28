@@ -1,5 +1,18 @@
 # @rrweb/rrweb-plugin-canvas-webrtc-record
 
+## 0.0.5
+
+### Patch Changes
+
+- [`ffb5110`](https://github.com/faststats-dev/rrweb/commit/ffb51106116744f77c585cc64486552ef459e179) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - The recorder uses less memory and time:
+
+  - It no longer keeps a serialized copy of the page. `record.mirror`, and the `nodeMirror` that plugins get, only map nodes to ids and back, without `getMeta`, `getIds` and `replace`.
+  - Canvases that are never added to the page, and the contexts and objects used to draw, are released. At most 10,000 commands are kept for a canvas that is not in the page.
+  - Calls on 2D contexts, and changes to form fields made by scripts, no longer start a timer each, and animation frames are only requested after a canvas changed.
+
+- Updated dependencies [[`ba7b728`](https://github.com/faststats-dev/rrweb/commit/ba7b728fe9dcdc2d62c4f4d712653ea411ccdda9), [`fca0d5d`](https://github.com/faststats-dev/rrweb/commit/fca0d5d0abca822381f601345564282f54ede76f), [`23af64f`](https://github.com/faststats-dev/rrweb/commit/23af64fa2a2c23d5e37e4e22ceb12f4f0674c5e8), [`ddc7f9e`](https://github.com/faststats-dev/rrweb/commit/ddc7f9e4bacb6f1ecab002adbb37a0a6f540e29c), [`ffb5110`](https://github.com/faststats-dev/rrweb/commit/ffb51106116744f77c585cc64486552ef459e179), [`53c532c`](https://github.com/faststats-dev/rrweb/commit/53c532c1b69b21bac4eba32d59df0f46006cebdf), [`968029b`](https://github.com/faststats-dev/rrweb/commit/968029b4f56ce4dc96be5cd81b9db952a8fb35c1), [`7712380`](https://github.com/faststats-dev/rrweb/commit/7712380492d0c26b34b6c3b1c8cd6b41bf70d420), [`feeaf13`](https://github.com/faststats-dev/rrweb/commit/feeaf1314d1447af199d58ff29ada1edf08aa8af)]:
+  - @faststats-internal/rrweb@0.0.5
+
 ## 0.0.4
 
 ### Patch Changes
