@@ -102,22 +102,29 @@ describe('record integration tests', function (this: ISuite) {
   });
 
   it('records the end of a touch that scrolls the page', async () => {
-    const page: puppeteer.Page = await browser.newPage();
-    await page.setViewport({
+    const page: Page = await browser.newPage();
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 400,
       height: 600,
-      hasTouch: true,
-      isMobile: true,
+      deviceScaleFactor: 1,
+      mobile: true,
     });
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     await page.goto('about:blank');
     await page.setContent(getHtml.call(this, 'empty.html'));
     await page.evaluate(() => (document.body.style.height = '3000px'));
 
     // swipe up, so the browser takes over the touch to scroll
-    await page.touchscreen.touchStart(200, 400);
-    await page.touchscreen.touchMove(200, 300);
-    await page.touchscreen.touchMove(200, 200);
-    await page.touchscreen.touchEnd();
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: y === undefined ? [] : [{ x: 200, y }],
+      });
+    await touch('touchStart', 400);
+    await touch('touchMove', 300);
+    await touch('touchMove', 200);
+    await touch('touchEnd');
     await waitForRAF(page);
 
     const snapshots = (await page.evaluate(

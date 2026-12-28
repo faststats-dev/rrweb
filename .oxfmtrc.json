@@ -5,6 +5,7 @@
   "sortPackageJson": false,
   "ignorePatterns": [
     ".changeset/README.md",
+    "packages/cli/**",
     "packages/**/test/**/*.html",
     "packages/**/test/**/*.css",
     "packages/**/test/**/__*.snapshots__/**"

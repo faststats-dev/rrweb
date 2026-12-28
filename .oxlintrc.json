@@ -14,7 +14,7 @@
     "node": true,
     "es2021": true
   },
-  "ignorePatterns": ["**/*.svelte.d.ts"],
+  "ignorePatterns": ["**/*.svelte.d.ts", "packages/cli/**"],
   "rules": {
     "tsdoc/syntax": "warn",
     "compat/compat": "error",
