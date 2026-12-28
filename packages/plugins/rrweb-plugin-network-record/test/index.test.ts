@@ -114,6 +114,14 @@ function createMockWindow({
       this.listeners.set(event, listeners);
     }
 
+    removeEventListener(event: string, listener: () => void) {
+      const listeners = this.listeners.get(event) || [];
+      this.listeners.set(
+        event,
+        listeners.filter((l) => l !== listener),
+      );
+    }
+
     complete() {
       this.readyState = this.DONE;
       for (const listener of this.listeners.get('readystatechange') || []) {
@@ -165,6 +173,51 @@ describe('rrweb-plugin-network-record', () => {
     cleanup();
 
     expect(events[0].requests[0].method).toBe('POST');
+  });
+
+  it('records each request once when an XHR is reused', async () => {
+    vi.useFakeTimers();
+    const events: NetworkData[] = [];
+    const win = createMockWindow();
+    const plugin = getRecordNetworkPlugin({
+      recordBody: true,
+      initiatorTypes: ['xmlhttprequest'],
+    });
+    plugin.observer(
+      (data: NetworkData) => events.push(data),
+      win,
+      plugin.options,
+    );
+
+    const xhr = new win.XMLHttpRequest();
+    for (const name of ['one', 'two']) {
+      xhr.open('POST', `https://example.com/${name}`);
+      xhr.send(name);
+      (xhr as unknown as { complete: () => void }).complete();
+    }
+    expect(Object.hasOwn(xhr, 'send')).toBe(false);
+    await vi.runAllTimersAsync();
+
+    expect(
+      events
+        .flatMap(({ requests }) => requests)
+        .map(({ name, requestBody }) => [name, requestBody]),
+    ).toEqual([
+      ['https://example.com/one', 'one'],
+      ['https://example.com/two', 'two'],
+    ]);
+  });
+
+  it('allows XHR URLs with credentials', () => {
+    const win = createMockWindow();
+    const plugin = getRecordNetworkPlugin({
+      recordBody: true,
+      initiatorTypes: ['xmlhttprequest'],
+    });
+    plugin.observer(() => undefined, win, plugin.options);
+    expect(() =>
+      new win.XMLHttpRequest().open('GET', 'https://user:pass@example.com/'),
+    ).not.toThrow();
   });
 
   it('records the XHR method when performance timing data is unavailable', async () => {
