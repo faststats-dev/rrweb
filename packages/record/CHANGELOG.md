@@ -1,5 +1,38 @@
 # @rrweb/record
 
+## 0.0.5
+
+### Patch Changes
+
+- [`ba7b728`](https://github.com/faststats-dev/rrweb/commit/ba7b728fe9dcdc2d62c4f4d712653ea411ccdda9) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Patch `attachShadow` once instead of again on every full snapshot, which keeps patches that other code made to it. With `recordDOM: false`, `attachShadow` and input setters are not patched. `patch` of `rrweb-utils` is replaced by `overrideFunction` and `overrideProperty`.
+
+- [`fca0d5d`](https://github.com/faststats-dev/rrweb/commit/fca0d5d0abca822381f601345564282f54ede76f) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Canvas methods that only read, such as `getImageData` and `readPixels`, are no longer patched or recorded, and `constructor` of a context is left alone. Property changes of blocked canvases are no longer recorded. Patches that other code made to canvas methods and input setters are kept when recording stops.
+
+- [`23af64f`](https://github.com/faststats-dev/rrweb/commit/23af64fa2a2c23d5e37e4e22ceb12f4f0674c5e8) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - The CSS of a stylesheet is recorded when it has an `@import` that is still loading or whose `supports()` condition does not match.
+
+- [`ddc7f9e`](https://github.com/faststats-dev/rrweb/commit/ddc7f9e4bacb6f1ecab002adbb37a0a6f540e29c) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Keep patches that other code made to stylesheet methods, `adoptedStyleSheets`, fonts and the console when recording stops, with the new `overrideProperty` and `overrideFunction` of `rrweb-utils`. `addRule` and `removeRule` keep their native behavior, `new FontFace()` is an instance of `FontFace` again with `collectFonts`, and `customElements.define` is no longer patched, so `CustomElement` events, which the replayer ignored, are no longer recorded.
+
+- [`ffb5110`](https://github.com/faststats-dev/rrweb/commit/ffb51106116744f77c585cc64486552ef459e179) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - The recorder uses less memory and time:
+
+  - It no longer keeps a serialized copy of the page. `record.mirror`, and the `nodeMirror` that plugins get, only map nodes to ids and back, without `getMeta`, `getIds` and `replace`.
+  - Canvases that are never added to the page, and the contexts and objects used to draw, are released. At most 10,000 commands are kept for a canvas that is not in the page.
+  - Calls on 2D contexts, and changes to form fields made by scripts, no longer start a timer each, and animation frames are only requested after a canvas changed.
+
+- [`53c532c`](https://github.com/faststats-dev/rrweb/commit/53c532c1b69b21bac4eba32d59df0f46006cebdf) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Record same-origin iframes like the page itself: mouse moves are no longer recorded as touch moves, media interactions are recorded, and resizing an iframe is no longer a resize of the page. Style changes of nested CSS rules in iframes, and of keyframes, are recorded with their position instead of `-1`.
+
+- [`968029b`](https://github.com/faststats-dev/rrweb/commit/968029b4f56ce4dc96be5cd81b9db952a8fb35c1) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Simplify the recorder, which also makes it smaller, and fix bugs along the way:
+
+  - Shadow roots in iframes added while recording are observed, and nodes added to shadow roots in iframes have the `rootId` of the iframe.
+  - An invalid `blockClass` or `maskTextClass` no longer disables the matching selector.
+  - `rrweb-snapshot` exports `matchesClassOrSelector` and `maskText` instead of `classMatchesRegex`, and `maskInputValue` takes the element, the value and the masking options.
+  - `ICrossOriginIframeMirror.getId` and `getRemoteId` no longer take maps.
+  - `throttleOptions` no longer has `leading`, which nothing used.
+
+- [`feeaf13`](https://github.com/faststats-dev/rrweb/commit/feeaf1314d1447af199d58ff29ada1edf08aa8af) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Values that scripts set on inputs outside of the document are no longer recorded, as they could not be replayed. When resuming after `freezePage()` triggers a checkout, all pending changes are recorded before its full snapshot instead of some again after it.
+- Updated dependencies [[`ba7b728`](https://github.com/faststats-dev/rrweb/commit/ba7b728fe9dcdc2d62c4f4d712653ea411ccdda9), [`fca0d5d`](https://github.com/faststats-dev/rrweb/commit/fca0d5d0abca822381f601345564282f54ede76f), [`ddc7f9e`](https://github.com/faststats-dev/rrweb/commit/ddc7f9e4bacb6f1ecab002adbb37a0a6f540e29c), [`ffb5110`](https://github.com/faststats-dev/rrweb/commit/ffb51106116744f77c585cc64486552ef459e179), [`968029b`](https://github.com/faststats-dev/rrweb/commit/968029b4f56ce4dc96be5cd81b9db952a8fb35c1)]:
+  - @faststats-internal/rrweb-utils@0.0.5
+  - @faststats-internal/rrweb-types@0.0.5
+
 ## 0.0.4
 
 ### Patch Changes

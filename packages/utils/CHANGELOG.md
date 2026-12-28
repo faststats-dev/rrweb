@@ -1,5 +1,21 @@
 # @rrweb/utils
 
+## 0.0.5
+
+### Patch Changes
+
+- [`ba7b728`](https://github.com/faststats-dev/rrweb/commit/ba7b728fe9dcdc2d62c4f4d712653ea411ccdda9) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Patch `attachShadow` once instead of again on every full snapshot, which keeps patches that other code made to it. With `recordDOM: false`, `attachShadow` and input setters are not patched. `patch` of `rrweb-utils` is replaced by `overrideFunction` and `overrideProperty`.
+
+- [`ddc7f9e`](https://github.com/faststats-dev/rrweb/commit/ddc7f9e4bacb6f1ecab002adbb37a0a6f540e29c) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Keep patches that other code made to stylesheet methods, `adoptedStyleSheets`, fonts and the console when recording stops, with the new `overrideProperty` and `overrideFunction` of `rrweb-utils`. `addRule` and `removeRule` keep their native behavior, `new FontFace()` is an instance of `FontFace` again with `collectFonts`, and `customElements.define` is no longer patched, so `CustomElement` events, which the replayer ignored, are no longer recorded.
+
+- [`968029b`](https://github.com/faststats-dev/rrweb/commit/968029b4f56ce4dc96be5cd81b9db952a8fb35c1) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Simplify the recorder, which also makes it smaller, and fix bugs along the way:
+
+  - Shadow roots in iframes added while recording are observed, and nodes added to shadow roots in iframes have the `rootId` of the iframe.
+  - An invalid `blockClass` or `maskTextClass` no longer disables the matching selector.
+  - `rrweb-snapshot` exports `matchesClassOrSelector` and `maskText` instead of `classMatchesRegex`, and `maskInputValue` takes the element, the value and the masking options.
+  - `ICrossOriginIframeMirror.getId` and `getRemoteId` no longer take maps.
+  - `throttleOptions` no longer has `leading`, which nothing used.
+
 ## 0.0.4
 
 No changes in this release.

@@ -1,5 +1,13 @@
 # rrweb-player
 
+## 0.0.5
+
+### Patch Changes
+
+- Updated dependencies [[`7712380`](https://github.com/faststats-dev/rrweb/commit/7712380492d0c26b34b6c3b1c8cd6b41bf70d420)]:
+  - @faststats-internal/rrweb-replay@0.0.5
+  - @faststats-internal/rrweb-packer@0.0.5
+
 ## 0.0.4
 
 ### Patch Changes

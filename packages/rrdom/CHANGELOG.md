@@ -1,5 +1,18 @@
 # rrdom
 
+## 0.0.5
+
+### Patch Changes
+
+- [`7712380`](https://github.com/faststats-dev/rrweb/commit/7712380492d0c26b34b6c3b1c8cd6b41bf70d420) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - The replayer is about 8% smaller and no longer depends on `@xstate/fsm`:
+
+  - `replayer.service` and `replayer.speedService` keep `state`, `send` and `subscribe`. They have no `start` and `stop` anymore, and their `state` only has `value`, `context` and `matches`.
+  - `NodeType` of `@faststats-internal/rrweb-dom` is a plain object without the unused `PLACEHOLDER`.
+
+- Updated dependencies [[`fca0d5d`](https://github.com/faststats-dev/rrweb/commit/fca0d5d0abca822381f601345564282f54ede76f), [`23af64f`](https://github.com/faststats-dev/rrweb/commit/23af64fa2a2c23d5e37e4e22ceb12f4f0674c5e8), [`ddc7f9e`](https://github.com/faststats-dev/rrweb/commit/ddc7f9e4bacb6f1ecab002adbb37a0a6f540e29c), [`ffb5110`](https://github.com/faststats-dev/rrweb/commit/ffb51106116744f77c585cc64486552ef459e179), [`968029b`](https://github.com/faststats-dev/rrweb/commit/968029b4f56ce4dc96be5cd81b9db952a8fb35c1)]:
+  - @faststats-internal/rrweb-snapshot@0.0.5
+  - @faststats-internal/rrweb-types@0.0.5
+
 ## 0.0.4
 
 ### Patch Changes
