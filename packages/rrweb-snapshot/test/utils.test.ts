@@ -302,6 +302,26 @@ describe('utils', () => {
       expect(stringifyStylesheet(mockSheet)).toBe('div { margin: 0; }');
     });
 
+    it('keeps the other rules if an import has no stylesheet', () => {
+      const mockSheet = {
+        cssRules: [
+          {
+            cssText: '@import url("theme.css") supports(display: nope);',
+            href: 'theme.css',
+            layerName: null,
+            media: { length: 0 },
+            supportsText: 'display: nope',
+            styleSheet: null,
+          },
+          { cssText: 'div { margin: 0; }' },
+        ],
+        href: 'https://example.com/css/main.css',
+      } as unknown as CSSStyleSheet;
+      expect(stringifyStylesheet(mockSheet)).toBe(
+        '@import url("https://example.com/css/theme.css") supports(display: nope);div { margin: 0; }',
+      );
+    });
+
     it('uses ownerNode.baseURI for inline styles', () => {
       const mockFontFaceRule = {
         cssText: `

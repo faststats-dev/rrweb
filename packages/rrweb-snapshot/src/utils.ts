@@ -66,7 +66,8 @@ declare interface CSSImportRule extends CSSRule {
   readonly href: string;
   readonly layerName: string | null;
   readonly media: MediaList;
-  readonly styleSheet: CSSStyleSheet;
+  /** null while it loads, or if its `supports()` condition does not match */
+  readonly styleSheet: CSSStyleSheet | null;
   /**
    * experimental API, currently only supported in firefox
    * https://developer.mozilla.org/en-US/docs/Web/API/CSSImportRule/supportsText
@@ -133,17 +134,16 @@ export function stringifyRule(rule: CSSRule, sheetHref: string | null): string {
       importStringified =
         // for same-origin stylesheets,
         // we can access the imported stylesheet rules directly
-        stringifyStylesheet(rule.styleSheet) ||
+        (rule.styleSheet && stringifyStylesheet(rule.styleSheet)) ||
         // work around browser issues with the raw string `@import url(...)` statement
         escapeImportStatement(rule);
     } catch (error) {
       importStringified = rule.cssText;
     }
-    if (rule.styleSheet.href) {
-      // url()s within the imported stylesheet are relative to _that_ sheet's href
-      return absolutifyURLs(importStringified, rule.styleSheet.href);
-    }
-    return importStringified;
+    // url()s within the imported stylesheet are relative to _that_ sheet's href,
+    // the url of an import without one is relative to the importing sheet
+    const href = rule.styleSheet ? rule.styleSheet.href : sheetHref;
+    return href ? absolutifyURLs(importStringified, href) : importStringified;
   } else {
     let ruleStringified = rule.cssText;
     if (isCSSStyleRule(rule) && rule.selectorText.includes(':')) {
