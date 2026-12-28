@@ -383,6 +383,83 @@ describe('record', function (this: ISuite) {
     expect(ranges[0].endOffset).toEqual(11);
   });
 
+  it('records same-origin iframes like the page itself', async () => {
+    await ctx.page.evaluate(async () => {
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const addIframe = async () => {
+        const iframe = document.createElement('iframe');
+        iframe.srcdoc = `
+          <style>@media all { p { color: red; } }</style>
+          <p></p><video></video>
+        `;
+        document.body.appendChild(iframe);
+        await new Promise((r) => iframe.addEventListener('load', r));
+        return iframe.contentWindow as Window & typeof globalThis;
+      };
+      const { record } = (window as unknown as IWindow).rrweb;
+      const first = await addIframe();
+      const stop = record({ emit: (window as unknown as IWindow).emit })!;
+      const second = await addIframe();
+      await wait(50);
+
+      for (const win of [first, second]) {
+        const doc = win.document;
+        doc.querySelector('p')!.dispatchEvent(new win.MouseEvent('mousemove'));
+        doc
+          .querySelector('p')!
+          .dispatchEvent(new win.MouseEvent('mousemove', { bubbles: true }));
+        doc
+          .querySelector('video')!
+          .dispatchEvent(new win.Event('volumechange', { bubbles: true }));
+        const media = doc.styleSheets[0].cssRules[0] as CSSMediaRule;
+        (media.cssRules[0] as CSSStyleRule).style.setProperty('color', 'blue');
+      }
+      await wait(600); // mouse positions are sent every 500 ms
+      stop();
+    });
+    const data = ctx.events.flatMap((e) =>
+      e.type === EventType.IncrementalSnapshot ? [e.data] : [],
+    );
+    const sources = data.map(({ source }) => source);
+    expect(sources).not.toContain(IncrementalSource.TouchMove);
+    const count = (source: IncrementalSource) =>
+      sources.filter((s) => s === source).length;
+    expect(count(IncrementalSource.MouseMove)).toEqual(2);
+    expect(count(IncrementalSource.MediaInteraction)).toEqual(2);
+    expect(
+      data.flatMap((d) =>
+        d.source === IncrementalSource.StyleDeclaration ? [d.index] : [],
+      ),
+    ).toEqual([
+      [0, 0],
+      [0, 0],
+    ]);
+  });
+
+  it('records style changes of keyframes', async () => {
+    await ctx.page.evaluate(() => {
+      const style = document.createElement('style');
+      style.textContent = '@keyframes k { from { top: 0 } to { top: 1px } }';
+      document.head.appendChild(style);
+      const { record } = (window as unknown as IWindow).rrweb;
+      record({ emit: (window as unknown as IWindow).emit });
+      const keyframes = style.sheet!.cssRules[0] as CSSKeyframesRule;
+      (keyframes.cssRules[1] as CSSKeyframeRule).style.setProperty(
+        'top',
+        '5px',
+      );
+    });
+    await waitForRAF(ctx.page);
+    expect(
+      ctx.events.flatMap((e) =>
+        e.type === EventType.IncrementalSnapshot &&
+        e.data.source === IncrementalSource.StyleDeclaration
+          ? [e.data.index]
+          : [],
+      ),
+    ).toEqual([[0, 1]]);
+  });
+
   it('records annotations separately from custom events and requires an active recording', async () => {
     const result = await ctx.page.evaluate(() => {
       const { record } = (window as unknown as IWindow).rrweb;
@@ -580,6 +657,29 @@ describe('record', function (this: ISuite) {
     ]);
     expect(removeRuleCount).toEqual(1);
     await assertSnapshot(ctx.events);
+  });
+
+  it('does not record the resize of an iframe as one of the page', async () => {
+    await ctx.page.evaluate(() => {
+      document.body.appendChild(document.createElement('iframe'));
+      const { record } = (window as unknown as IWindow).rrweb;
+      record({ emit: (window as unknown as IWindow).emit });
+    });
+    const resizes = () =>
+      ctx.events.filter(
+        (e) =>
+          e.type === EventType.IncrementalSnapshot &&
+          e.data.source === IncrementalSource.ViewportResize,
+      ).length;
+    await waitForTimeout(50);
+    await ctx.page.evaluate(() => {
+      document.querySelector('iframe')!.style.width = '500px';
+    });
+    await waitForTimeout(300);
+    expect(resizes()).toBe(0);
+    await ctx.page.setViewportSize({ width: 800, height: 600 });
+    await waitForTimeout(300);
+    expect(resizes()).toBeGreaterThan(0);
   });
 
   const captureNestedStylesheetRulesTest = async () => {

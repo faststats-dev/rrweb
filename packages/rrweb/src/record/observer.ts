@@ -145,14 +145,13 @@ function initMoveObserver({
         id: mirror.getId(target as Node),
         timeOffset: nowTimestamp() - timeBaseline,
       });
-      // it is possible DragEvent is undefined even on devices
-      // that support event 'drag'
+      // The type, as events of iframes are instances of their window's classes.
       wrappedCb(
-        typeof DragEvent !== 'undefined' && evt instanceof DragEvent
+        evt.type === 'drag'
           ? IncrementalSource.Drag
-          : evt instanceof MouseEvent
-            ? IncrementalSource.MouseMove
-            : IncrementalSource.TouchMove,
+          : evt.type === 'touchmove'
+            ? IncrementalSource.TouchMove
+            : IncrementalSource.MouseMove,
       );
     }),
     threshold,
@@ -317,10 +316,9 @@ export function initScrollObserver({
   return on('scroll', updatePosition, doc);
 }
 
-function initViewportResizeObserver(
-  { viewportResizeCb }: observerParam,
-  { win }: { win: IWindow },
-): listenerHandler {
+function initViewportResizeObserver({
+  viewportResizeCb,
+}: observerParam): listenerHandler {
   let lastH = -1;
   let lastW = -1;
   const updateDimension = throttle(
@@ -338,7 +336,7 @@ function initViewportResizeObserver(
     }),
     200,
   );
-  return on('resize', updateDimension, win);
+  return on('resize', updateDimension, window);
 }
 
 const INPUT_TAGS = ['INPUT', 'TEXTAREA', 'SELECT'];
@@ -493,12 +491,10 @@ function indexOfRule(rules: CSSRuleList, rule: CSSRule): number {
 function getNestedCSSRulePositions(rule: CSSRule): number[] {
   const positions: number[] = [];
   let child = rule;
-  while (
-    typeof CSSGroupingRule !== 'undefined' &&
-    child.parentRule instanceof CSSGroupingRule
-  ) {
-    positions.unshift(indexOfRule(child.parentRule.cssRules, child));
-    child = child.parentRule;
+  while (child.parentRule) {
+    const parent = child.parentRule as CSSGroupingRule;
+    positions.unshift(indexOfRule(parent.cssRules, child));
+    child = parent;
   }
   if (child.parentStyleSheet) {
     positions.unshift(indexOfRule(child.parentStyleSheet.cssRules, child));
@@ -761,10 +757,11 @@ function initMediaInteractionObserver({
   const handler = (type: MediaInteractions) =>
     throttle(
       callbackWrapper((event: Event) => {
-        const target = getEventTarget(event);
+        const target = getEventTarget(event) as HTMLMediaElement | null;
         if (
           !target ||
-          !(target instanceof HTMLMediaElement) ||
+          // not instanceof, as elements of iframes are of their window's class
+          !/^(audio|video)$/i.test(target.nodeName) ||
           isBlocked(target, blockClass, blockSelector, true)
         ) {
           return;
@@ -933,10 +930,11 @@ export function initObservers(o: observerParam): listenerHandler {
     initMoveObserver(o),
     initMouseInteractionObserver(o),
     initScrollObserver(o),
-    initViewportResizeObserver(o, win),
     initInputObserver(o),
     initMediaInteractionObserver(o),
   );
+  // The size of the viewport is that of the main window, not of an iframe.
+  if (currentWindow === window) handlers.push(initViewportResizeObserver(o));
   if (o.recordDOM) {
     handlers.push(
       initStyleSheetObserver(o, win),
