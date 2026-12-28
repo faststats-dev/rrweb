@@ -267,7 +267,6 @@ export default function createMutationBuffer(
         },
         onIframeLoad: (iframe, childSn) => {
           iframeManager.attachIframe(iframe, childSn);
-          shadowDomManager.observeAttachShadow(iframe);
         },
         onStylesheetLoad: (_link, childSn) => {
           stylesheetManager.attachLinkElement(childSn);

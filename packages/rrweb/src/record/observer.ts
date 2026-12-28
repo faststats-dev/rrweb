@@ -9,6 +9,7 @@ import {
   throttle,
   on,
   hookSetter,
+  inDom,
   getWindowScroll,
   getWindowHeight,
   getWindowWidth,
@@ -355,6 +356,7 @@ function initInputObserver({
   maskInputFn,
   sampling,
   userTriggeredOnInput,
+  recordDOM,
 }: observerParam): listenerHandler {
   function eventHandler(event: Event) {
     let target = getEventTarget(event) as HTMLElement | null;
@@ -445,6 +447,8 @@ function initInputObserver({
   const handlers: listenerHandler[] = events.map((eventName) =>
     on(eventName, wrappedEventHandler, doc),
   );
+  // Without a snapshot, changes made by scripts can't be matched to an element.
+  if (!recordDOM) return stopAll(handlers);
   // initObservers only calls this when doc.defaultView is set
   const currentWindow = doc.defaultView as IWindow;
   const hookProperties: Array<[HTMLElement, string]> = [
@@ -845,6 +849,24 @@ function initSelectionObserver(param: observerParam): listenerHandler {
   return on('selectionchange', updateSelection, doc);
 }
 
+function initAttachShadowObserver(
+  { shadowDomManager }: observerParam,
+  win: IWindow,
+): listenerHandler {
+  return overrideFunction(win.Element.prototype, 'attachShadow', {
+    apply(target, host: Element, args) {
+      const result: unknown = Reflect.apply(target, host, args);
+      // For the shadow dom elements in the document, monitor their dom mutations.
+      // For shadow dom elements that aren't in the document yet,
+      // we start monitoring them once their shadow dom host is appended to the document.
+      const shadowRoot = dom.shadowRoot(host);
+      if (shadowRoot && inDom(host))
+        shadowDomManager.addShadowRoot(shadowRoot, dom.ownerDocument(host)!);
+      return result;
+    },
+  });
+}
+
 export function initObservers(o: observerParam): listenerHandler {
   const currentWindow = o.doc.defaultView; // basically document.window
   if (!currentWindow) return noop;
@@ -865,6 +887,7 @@ export function initObservers(o: observerParam): listenerHandler {
       initStyleSheetObserver(o, currentWindow),
       initAdoptedStyleSheetObserver(o, o.doc),
       initStyleDeclarationObserver(o, currentWindow),
+      initAttachShadowObserver(o, currentWindow),
     );
     if (o.collectFonts) handlers.push(initFontObserver(o));
   }

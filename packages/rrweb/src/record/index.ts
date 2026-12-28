@@ -286,7 +286,7 @@ function recordImpl<T = eventWithTime>(
     // When we take a full snapshot, old tracked StyleSheets need to be removed.
     stylesheetManager.reset();
 
-    shadowDomManager.init();
+    shadowDomManager.reset();
 
     canvasManager.lock();
     mutationBuffers.forEach((buf) => buf.lock()); // don't allow any mirror modifications during snapshotting
@@ -305,7 +305,6 @@ function recordImpl<T = eventWithTime>(
       },
       onIframeLoad: (iframe, childSn) => {
         iframeManager.attachIframe(iframe, childSn);
-        shadowDomManager.observeAttachShadow(iframe);
       },
       onStylesheetLoad: (_linkEl, childSn) => {
         stylesheetManager.attachLinkElement(childSn);

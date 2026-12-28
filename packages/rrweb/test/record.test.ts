@@ -774,6 +774,32 @@ describe('record', function (this: ISuite) {
       return { whileRecording, afterStop: diff(before) };
     }, options as object);
 
+  it('restores native functions when recording stops', async () => {
+    const changed = await changedNatives({});
+    expect(changed.whileRecording).toEqual([
+      'CSSGroupingRule.deleteRule',
+      'CSSGroupingRule.insertRule',
+      'CSSStyleDeclaration.removeProperty',
+      'CSSStyleDeclaration.setProperty',
+      'CSSStyleSheet.addRule',
+      'CSSStyleSheet.deleteRule',
+      'CSSStyleSheet.insertRule',
+      'CSSStyleSheet.removeRule',
+      'CSSStyleSheet.replace',
+      'CSSStyleSheet.replaceSync',
+      'Element.attachShadow',
+      'HTMLInputElement.checked',
+      'HTMLInputElement.value',
+      'HTMLOptionElement.selected',
+      'HTMLSelectElement.selectedIndex',
+      'HTMLSelectElement.value',
+      'HTMLTextAreaElement.value',
+      'document.adoptedStyleSheets',
+      'shadowRoot.adoptedStyleSheets',
+    ]);
+    expect(changed.afterStop).toEqual([]);
+  });
+
   it('restores native functions of canvases and fonts', async () => {
     const { whileRecording, afterStop } = await changedNatives({
       recordCanvas: true,
@@ -801,6 +827,13 @@ describe('record', function (this: ISuite) {
     ])
       expect(whileRecording).not.toContain(name);
     expect(afterStop).toEqual([]);
+  });
+
+  it('does not overwrite native functions without recordDOM', async () => {
+    expect(await changedNatives({ recordDOM: false })).toEqual({
+      whileRecording: [],
+      afterStop: [],
+    });
   });
 
   it('records fonts created by scripts', async () => {
@@ -877,21 +910,41 @@ describe('record', function (this: ISuite) {
           },
         });
       };
+      wrapSetter(HTMLInputElement.prototype, 'value');
       wrapSetter(document, 'adoptedStyleSheets');
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      const attachShadow = Element.prototype.attachShadow;
+      Element.prototype.attachShadow = function (init) {
+        calls.push('attachShadow');
+        return attachShadow.call(this, init);
+      };
+
       record.takeFullSnapshot(true);
+      document.createElement('div').attachShadow({ mode: 'open' });
       stop!();
+      document.body.attachShadow({ mode: 'open' });
 
       const sheet = new CSSStyleSheet();
       sheet.insertRule('body { color: red; }');
       document.adoptedStyleSheets = [sheet];
+      const input = document.querySelector('input')!;
+      input.value = 'after stop';
       return {
         calls,
         rules: document.adoptedStyleSheets[0].cssRules.length,
+        value: input.value,
       };
     });
     expect(result).toEqual({
-      calls: ['insertRule', 'adoptedStyleSheets'],
+      calls: [
+        'attachShadow',
+        'attachShadow',
+        'insertRule',
+        'adoptedStyleSheets',
+        'value',
+      ],
       rules: 1,
+      value: 'after stop',
     });
     await waitForTimeout(10);
     expect(

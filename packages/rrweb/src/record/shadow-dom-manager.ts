@@ -10,7 +10,6 @@ import {
   initScrollObserver,
   initAdoptedStyleSheetObserver,
 } from './observer';
-import { inDom } from '../utils';
 import type { Mirror } from '@faststats-internal/rrweb-snapshot';
 import { isNativeShadowDom } from '@faststats-internal/rrweb-snapshot';
 import * as dom from '@faststats-internal/rrweb-utils';
@@ -37,7 +36,6 @@ export function createShadowDomManager({
 }) {
   /** Observed shadow roots and the handlers that stop observing them. */
   let shadowDoms = new Map<ShadowRoot, listenerHandler[]>();
-  let restoreHandlers: listenerHandler[] = [];
   const { stylesheetManager } = bypassOptions;
 
   const addShadowRoot = (shadowRoot: ShadowRoot, doc: Document) => {
@@ -88,34 +86,6 @@ export function createShadowDomManager({
     }, 0);
   };
 
-  /**
-   * Patch 'attachShadow' to observe newly added shadow doms.
-   */
-  const patchAttachShadow = (
-    element: {
-      prototype: Element;
-    },
-    doc: Document,
-  ) => {
-    restoreHandlers.push(
-      dom.patch(
-        element.prototype,
-        'attachShadow',
-        function (original: (init: ShadowRootInit) => ShadowRoot) {
-          return function (this: Element, option: ShadowRootInit) {
-            const sRoot = original.call(this, option);
-            // For the shadow dom elements in the document, monitor their dom mutations.
-            // For shadow dom elements that aren't in the document yet,
-            // we start monitoring them once their shadow dom host is appended to the document.
-            const shadowRootEl = dom.shadowRoot(this);
-            if (shadowRootEl && inDom(this)) addShadowRoot(shadowRootEl, doc);
-            return sRoot;
-          };
-        },
-      ),
-    );
-  };
-
   const removeShadowRootsIn = (n: Node) => {
     if (shadowDoms.size === 0) return;
     const shadowRoot = dom.shadowRoot(n);
@@ -131,40 +101,16 @@ export function createShadowDomManager({
   };
 
   const reset = () => {
-    restoreHandlers.forEach(runHandler);
-    restoreHandlers = [];
     const released = shadowDoms;
     shadowDoms = new Map();
     released.forEach((handlers) => handlers.forEach(runHandler));
   };
 
   const manager = {
-    init() {
-      reset();
-      // Patch 'attachShadow' to observe newly added shadow doms.
-      patchAttachShadow(Element, document);
-    },
     addShadowRoot,
     removeShadowRootsIn,
-    /**
-     * Monkey patch 'attachShadow' of an IFrameElement to observe newly added shadow doms.
-     */
-    observeAttachShadow(iframeElement: HTMLIFrameElement) {
-      if (!iframeElement.contentWindow || !iframeElement.contentDocument)
-        return;
-
-      patchAttachShadow(
-        (
-          iframeElement.contentWindow as Window & {
-            Element: { prototype: Element };
-          }
-        ).Element,
-        iframeElement.contentDocument,
-      );
-    },
     reset,
   };
-  manager.init();
   return manager;
 }
 
