@@ -39,19 +39,20 @@ export function createStylesheetManager({
     },
 
     adoptStyleSheets(
-      sheets: CSSStyleSheet[] | readonly CSSStyleSheet[],
+      // undefined in old browsers that don't support adoptedStyleSheets
+      sheets: readonly CSSStyleSheet[] | undefined,
       hostId: number,
     ) {
-      if (sheets.length === 0) return;
+      if (!sheets?.length) return;
       const adoptedStyleSheetData: adoptedStyleSheetParam = {
         id: hostId,
-        styleIds: [] as number[],
+        styleIds: [],
       };
       const styles: NonNullable<adoptedStyleSheetParam['styles']> = [];
       for (const sheet of sheets) {
-        let styleId;
-        if (!styleMirror.has(sheet)) {
-          styleId = styleMirror.add(sheet);
+        const isNew = !styleMirror.has(sheet);
+        const styleId = styleMirror.add(sheet);
+        if (isNew) {
           styles.push({
             styleId,
             rules: Array.from(sheet.cssRules, (r, index) => ({
@@ -59,7 +60,7 @@ export function createStylesheetManager({
               index,
             })),
           });
-        } else styleId = styleMirror.getId(sheet);
+        }
         adoptedStyleSheetData.styleIds.push(styleId);
       }
       if (styles.length > 0) adoptedStyleSheetData.styles = styles;

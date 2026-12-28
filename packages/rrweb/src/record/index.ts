@@ -40,6 +40,15 @@ import {
 } from './error-handler';
 import * as dom from '@faststats-internal/rrweb-utils';
 
+/** Whether a window is of the same origin; accessing others' document throws. */
+function canAccessDocument(win: Window): boolean {
+  try {
+    return Boolean(win.document);
+  } catch {
+    return false;
+  }
+}
+
 let wrappedEmit!: (e: eventWithoutTime, isCheckout?: boolean) => void;
 
 let takeFullSnapshotImpl!: (isCheckout?: boolean) => void;
@@ -72,13 +81,11 @@ function recordImpl<T = eventWithTime>(
     recordDOM = true,
     recordCanvas = false,
     recordCrossOriginIframes = false,
-    recordAfter = options.recordAfter === 'DOMContentLoaded'
-      ? options.recordAfter
-      : 'load',
+    recordAfter = 'load',
     userTriggeredOnInput = false,
     collectFonts = false,
     inlineImages = false,
-    plugins,
+    plugins = [],
     keepIframeSrcFn = () => false,
     ignoreCSSAttributes = new Set([]),
     errorHandler,
@@ -86,30 +93,18 @@ function recordImpl<T = eventWithTime>(
 
   registerErrorHandler(errorHandler);
 
-  const inEmittingFrame = recordCrossOriginIframes
-    ? window.parent === window
-    : true;
-
-  let passEmitsToParent = false;
-  if (!inEmittingFrame) {
-    try {
-      // throws if parent is cross-origin
-      if (window.parent.document) {
-        passEmitsToParent = false; // if parent is same origin we collect iframe events from the parent
-      }
-    } catch (e) {
-      passEmitsToParent = true;
+  const passEmitsToParent =
+    recordCrossOriginIframes && window.parent !== window;
+  if (passEmitsToParent) {
+    // if parent is same origin we collect iframe events from the parent
+    if (canAccessDocument(window.parent)) {
+      return () => {
+        /* no-op since in this case we don't need to record anything from this frame in particular */
+      };
     }
-  }
-
-  // runtime checks for user options
-  if (inEmittingFrame && !emit) {
+  } else if (!emit) {
+    // runtime checks for user options
     throw new Error('emit function is required');
-  }
-  if (!inEmittingFrame && !passEmitsToParent) {
-    return () => {
-      /* no-op since in this case we don't need to record anything from this frame in particular */
-    };
   }
   // reset mirror in case `record` this was called earlier
   mirror.reset();
@@ -124,10 +119,8 @@ function recordImpl<T = eventWithTime>(
   let incrementalSnapshotCount = 0;
 
   const eventProcessor = (e: eventWithTime): T => {
-    for (const plugin of plugins || []) {
-      if (plugin.eventProcessor) {
-        e = plugin.eventProcessor(e);
-      }
+    for (const plugin of plugins) {
+      if (plugin.eventProcessor) e = plugin.eventProcessor(e);
     }
     if (
       packFn &&
@@ -158,9 +151,7 @@ function recordImpl<T = eventWithTime>(
       });
     }
 
-    if (inEmittingFrame) {
-      emit?.(eventProcessor(e), isCheckout);
-    } else if (passEmitsToParent) {
+    if (passEmitsToParent) {
       const message: CrossOriginIframeMessageEventContent<T> = {
         type: 'rrweb',
         event: eventProcessor(e),
@@ -168,6 +159,8 @@ function recordImpl<T = eventWithTime>(
         isCheckout,
       };
       window.parent.postMessage(message, '*');
+    } else {
+      emit?.(eventProcessor(e), isCheckout);
     }
 
     if (e.type === EventType.FullSnapshot) {
@@ -222,7 +215,7 @@ function recordImpl<T = eventWithTime>(
   /**
    * Exposes mirror to the plugins
    */
-  for (const plugin of plugins || []) {
+  for (const plugin of plugins) {
     if (plugin.getMirror)
       plugin.getMirror({
         nodeMirror: mirror,
@@ -336,12 +329,10 @@ function recordImpl<T = eventWithTime>(
     canvasManager.unlock();
     mutationBuffers.forEach((buf) => buf.unlock()); // generate & emit any mutations that happened during snapshotting, as can now apply against the newly built mirror
 
-    // Some old browsers don't support adoptedStyleSheets.
-    if (document.adoptedStyleSheets && document.adoptedStyleSheets.length > 0)
-      stylesheetManager.adoptStyleSheets(
-        document.adoptedStyleSheets,
-        mirror.getId(document),
-      );
+    stylesheetManager.adoptStyleSheets(
+      document.adoptedStyleSheets,
+      mirror.getId(document),
+    );
   };
 
   try {
@@ -377,7 +368,7 @@ function recordImpl<T = eventWithTime>(
         doc,
         shadowDomManager,
         ignoreCSSAttributes,
-        plugins: (plugins || []).map((plugin) => ({
+        plugins: plugins.map((plugin) => ({
           plugin,
           callback: (payload: unknown) =>
             wrappedEmit({
@@ -438,7 +429,7 @@ function recordImpl<T = eventWithTime>(
               type: EventType.Load,
               data: {},
             });
-            if (recordAfter === 'load') init();
+            if (recordAfter !== 'DOMContentLoaded') init();
           },
           window,
         ),
