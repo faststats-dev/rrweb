@@ -1,5 +1,29 @@
 # rrweb-player
 
+## 0.0.4
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @faststats-internal/rrweb-replay@0.0.4
+  - @faststats-internal/rrweb-packer@0.0.4
+
+## 0.0.3
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @faststats-internal/rrweb-replay@0.0.3
+  - @faststats-internal/rrweb-packer@0.0.3
+
+## 0.0.2
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @faststats-internal/rrweb-packer@0.0.2
+  - @faststats-internal/rrweb-replay@0.0.2
+
 ## 0.0.1
 
 ### Patch Changes

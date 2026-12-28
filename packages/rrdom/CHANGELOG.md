@@ -1,5 +1,29 @@
 # rrdom
 
+## 0.0.4
+
+### Patch Changes
+
+- Updated dependencies [[`b04ee3b`](https://github.com/faststats-dev/rrweb/commit/b04ee3bad90339762e3dbc8fc6eadf7a0c69c387)]:
+  - @faststats-internal/rrweb-snapshot@0.0.4
+  - @faststats-internal/rrweb-types@0.0.4
+
+## 0.0.3
+
+### Patch Changes
+
+- Updated dependencies [[`1ce5d24`](https://github.com/faststats-dev/rrweb/commit/1ce5d24498104ee1c7ff30f4be40597df76d4508), [`0d11a89`](https://github.com/faststats-dev/rrweb/commit/0d11a8993122c836faebf4e39248b4add4beda68), [`904b108`](https://github.com/faststats-dev/rrweb/commit/904b108b30018a27c8b4b2e87aec8dc130ee57f0)]:
+  - @faststats-internal/rrweb-snapshot@0.0.3
+  - @faststats-internal/rrweb-types@0.0.3
+
+## 0.0.2
+
+### Patch Changes
+
+- Updated dependencies [[`8a822d3`](https://github.com/faststats-dev/rrweb/commit/8a822d3399ec43ac25fcde3fe0b6443f65078b68), [`f505117`](https://github.com/faststats-dev/rrweb/commit/f5051172a84235210854e6fe5c652d4c8b076eba), [`aaa03d2`](https://github.com/faststats-dev/rrweb/commit/aaa03d2f1bfeeff73360550b4428ba898876dc1f), [`e5b018d`](https://github.com/faststats-dev/rrweb/commit/e5b018d59d23ac06d27bff0a3cba9f1dba3ff2e4), [`34f15e4`](https://github.com/faststats-dev/rrweb/commit/34f15e423bdeb919c247b9c1e2b5c02971b53337)]:
+  - @faststats-internal/rrweb-types@0.0.2
+  - @faststats-internal/rrweb-snapshot@0.0.2
+
 ## 0.0.1
 
 ### Patch Changes
