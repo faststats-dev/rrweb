@@ -705,7 +705,11 @@ function serializeElementNode(
     };
   }
   // iframe
-  if (tagName === 'iframe' && !keepIframeSrcFn?.(attributes.src as string)) {
+  if (
+    tagName === 'iframe' &&
+    'src' in attributes &&
+    !keepIframeSrcFn?.(attributes.src as string)
+  ) {
     if (!(n as HTMLIFrameElement).contentDocument) {
       // we can't record it directly as we can't see into it
       // preserve the src attribute so a decision can be taken at replay time
