@@ -84,12 +84,12 @@ export function createCanvasManager({
       blockSelector,
       true,
     );
-    const snapshotInProgressMap: Map<number, boolean> = new Map();
+    const snapshotsInProgress = new Set<number>();
     const worker =
       new ImageBitmapDataURLWorker() as ImageBitmapDataURLRequestWorker;
     worker.onmessage = (e) => {
       const { id } = e.data;
-      snapshotInProgressMap.set(id, false);
+      snapshotsInProgress.delete(id);
 
       if (!('base64' in e.data)) return;
 
@@ -143,14 +143,14 @@ export function createCanvasManager({
         .forEach(async (canvas: HTMLCanvasElement) => {
           if (isBlocked(canvas, blockClass, blockSelector, true)) return;
           const id = mirror.getId(canvas);
-          if (snapshotInProgressMap.get(id)) return;
+          if (snapshotsInProgress.has(id)) return;
 
           // The browser throws if the canvas is 0 in size
           // Uncaught (in promise) DOMException: Failed to execute 'createImageBitmap' on 'Window': The source image width is 0.
           // Assuming the same happens with height
           if (canvas.width === 0 || canvas.height === 0) return;
 
-          snapshotInProgressMap.set(id, true);
+          snapshotsInProgress.add(id);
           if (['webgl', 'webgl2'].includes((canvas as ICanvas).__context)) {
             // if the canvas hasn't been modified recently,
             // its contents won't be in memory and `createImageBitmap`

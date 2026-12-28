@@ -47,9 +47,6 @@ export function throttle<T>(
   let previous = 0;
   return function (this: unknown, arg: T) {
     const now = Date.now();
-    if (!previous && options.leading === false) {
-      previous = now;
-    }
     const remaining = wait - (now - previous);
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-this-alias
     const context = this;
@@ -62,7 +59,7 @@ export function throttle<T>(
       func.call(context, arg);
     } else if (!timeout && options.trailing !== false) {
       timeout = setTimeout(() => {
-        previous = options.leading === false ? 0 : Date.now();
+        previous = Date.now();
         timeout = null;
         func.call(context, arg);
       }, remaining);
@@ -391,12 +388,9 @@ export class StyleSheetMirror {
   /**
    * @returns If the stylesheet is in the mirror, returns the id of the stylesheet. If not, return the new assigned id.
    */
-  add(stylesheet: CSSStyleSheet, id?: number): number {
+  add(stylesheet: CSSStyleSheet): number {
     if (this.has(stylesheet)) return this.getId(stylesheet);
-    let newId: number;
-    if (id === undefined) {
-      newId = this.id++;
-    } else newId = id;
+    const newId = this.generateId();
     this.styleIDMap.set(stylesheet, newId);
     return newId;
   }

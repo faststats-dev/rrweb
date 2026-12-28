@@ -25,7 +25,6 @@ function observeContext(
   prototype: Context | undefined,
   type: CanvasContext,
   cb: canvasManagerMutationCallback,
-  win: IWindow,
   blockClass: blockClass,
   blockSelector: string | null,
 ): listenerHandler[] {
@@ -61,7 +60,7 @@ function observeContext(
           const result: unknown = Reflect.apply(target, ctx, args);
           const recordCall = () =>
             record(ctx, property, () => ({
-              args: serializeArgs(args, win, ctx),
+              args: serializeArgs(args, ctx),
             }));
           if (type === CanvasContext['2D']) {
             // Using setTimeout as toDataURL can be heavy
@@ -93,14 +92,7 @@ export default function initCanvasMutationObserver(
       [win.WebGL2RenderingContext, CanvasContext.WebGL2],
     ] as const
   ).flatMap(([constructor, type]) =>
-    observeContext(
-      constructor?.prototype,
-      type,
-      cb,
-      win,
-      blockClass,
-      blockSelector,
-    ),
+    observeContext(constructor?.prototype, type, cb, blockClass, blockSelector),
   );
   return () => handlers.forEach((h) => h());
 }

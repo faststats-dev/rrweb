@@ -76,12 +76,11 @@ export function initMutationObserver(
     childList: true,
     subtree: true,
   });
-  const stop = () => {
+  return () => {
     observer.disconnect();
     mutationBuffers.delete(mutationBuffer);
     releaseObserverConstructor();
   };
-  return stop;
 }
 
 function initMoveObserver({
@@ -171,15 +170,14 @@ function initMouseInteractionObserver({
 }: observerParam): listenerHandler {
   if (sampling.mouseInteraction === false) return noop;
   const disableMap: Record<string, boolean | undefined> =
-    sampling.mouseInteraction === true ||
-    sampling.mouseInteraction === undefined
-      ? {}
-      : sampling.mouseInteraction;
+    typeof sampling.mouseInteraction === 'object'
+      ? sampling.mouseInteraction
+      : {};
 
   const handlers: listenerHandler[] = [];
   let currentPointerType: PointerTypes | null = null;
   const getHandler = (eventKey: keyof typeof MouseInteractions) => {
-    return (event: MouseEvent | TouchEvent | PointerEvent) => {
+    return (event: MouseEvent | PointerEvent) => {
       const target = getEventTarget(event) as Node;
       if (isBlocked(target, blockClass, blockSelector, true)) {
         return;
@@ -209,11 +207,8 @@ function initMouseInteractionObserver({
         } else if (eventKey === 'TouchCancel') {
           // we are listening on 'pointercancel'
           return;
-        } else if (pointerType === PointerTypes.Pen) {
-          // TODO: these will get incorrectly emitted as MouseDown/MouseUp
         }
-      } else if (legacy_isTouchEvent(event)) {
-        pointerType = PointerTypes.Touch;
+        // TODO: pens will get incorrectly emitted as MouseDown/MouseUp
       }
       if (pointerType !== null) {
         currentPointerType = pointerType;
@@ -230,12 +225,8 @@ function initMouseInteractionObserver({
         pointerType = currentPointerType;
         currentPointerType = null; // cleanup as we've used it
       }
-      const e = legacy_isTouchEvent(event) ? event.changedTouches[0] : event;
-      if (!e) {
-        return;
-      }
       const id = mirror.getId(target);
-      const { clientX, clientY } = e;
+      const { clientX, clientY } = event;
       mouseInteractionCb({
         type: MouseInteractions[thisEventKey],
         id,
@@ -321,8 +312,8 @@ function initViewportResizeObserver({
       const width = getWindowWidth();
       if (lastH !== height || lastW !== width) {
         viewportResizeCb({
-          width: Number(width),
-          height: Number(height),
+          width,
+          height,
         });
         lastH = height;
         lastW = width;
@@ -469,7 +460,7 @@ function getIdAndStyleId(
   if (sheet.ownerNode) id = mirror.getId(sheet.ownerNode);
   else styleId = styleMirror.getId(sheet);
   // Unknown nodes and sheets have the id -1.
-  return (id || styleId || -1) > 0 ? { id, styleId } : null;
+  return (id ?? styleId)! > 0 ? { id, styleId } : null;
 }
 
 /**
@@ -478,7 +469,7 @@ function getIdAndStyleId(
  * passed to the error handler.
  */
 function proxyMethod<This, Args extends unknown[]>(
-  proto: object,
+  proto: object | undefined,
   key: string,
   before: (thisArg: This, args: Args) => void,
 ): listenerHandler {
@@ -494,9 +485,9 @@ function initStyleSheetObserver(
   { styleSheetRuleCb, mirror, stylesheetManager }: observerParam,
   win: IWindow,
 ): listenerHandler {
+  // Classes and methods that the browser lacks are skipped.
   const sheetProto = win.CSSStyleSheet?.prototype;
-  // If, for whatever reason, CSSStyleSheet is not available, we skip the observation of stylesheets.
-  if (!sheetProto) return noop;
+  const groupingProto = win.CSSGroupingRule?.prototype;
 
   const emit = (
     sheet: CSSStyleSheet | null,
@@ -506,7 +497,7 @@ function initStyleSheetObserver(
     if (ids) styleSheetRuleCb({ ...ids, ...change });
   };
 
-  const restores = [
+  return stopAll([
     proxyMethod(
       sheetProto,
       'insertRule',
@@ -550,38 +541,30 @@ function initStyleSheetObserver(
       (sheet: CSSStyleSheet, [index = 0]: [number?]) =>
         emit(sheet, { removes: [{ index }] }),
     ),
-  ];
-
-  const groupingProto = win.CSSGroupingRule?.prototype;
-  if (groupingProto) {
-    restores.push(
-      proxyMethod(
-        groupingProto,
-        'insertRule',
-        (groupingRule: CSSRule, [rule, index]: [string, number?]) =>
-          emit(groupingRule.parentStyleSheet, {
-            adds: [
-              {
-                rule,
-                index: [...getNestedCSSRulePositions(groupingRule), index || 0],
-              },
-            ],
-          }),
-      ),
-      proxyMethod(
-        groupingProto,
-        'deleteRule',
-        (groupingRule: CSSRule, [index]: [number]) =>
-          emit(groupingRule.parentStyleSheet, {
-            removes: [
-              { index: [...getNestedCSSRulePositions(groupingRule), index] },
-            ],
-          }),
-      ),
-    );
-  }
-
-  return stopAll(restores);
+    proxyMethod(
+      groupingProto,
+      'insertRule',
+      (groupingRule: CSSRule, [rule, index]: [string, number?]) =>
+        emit(groupingRule.parentStyleSheet, {
+          adds: [
+            {
+              rule,
+              index: [...getNestedCSSRulePositions(groupingRule), index || 0],
+            },
+          ],
+        }),
+    ),
+    proxyMethod(
+      groupingProto,
+      'deleteRule',
+      (groupingRule: CSSRule, [index]: [number]) =>
+        emit(groupingRule.parentStyleSheet, {
+          removes: [
+            { index: [...getNestedCSSRulePositions(groupingRule), index] },
+          ],
+        }),
+    ),
+  ]);
 }
 
 export function initAdoptedStyleSheetObserver(
@@ -611,21 +594,20 @@ export function initAdoptedStyleSheetObserver(
       return originalPropertyDescriptor.get?.call(this) as CSSStyleSheet[];
     },
     set(sheets: CSSStyleSheet[]) {
-      const result = originalPropertyDescriptor.set?.call(this, sheets);
-      if (!active) return result;
+      originalPropertyDescriptor.set?.call(this, sheets);
+      if (!active) return;
       try {
         stylesheetManager.adoptStyleSheets(sheets, hostId);
       } catch (e) {
         // for safety
       }
-      return result;
     },
   });
 
-  return callbackWrapper(() => {
+  return () => {
     active = false;
     restore();
-  });
+  };
 }
 
 function initStyleDeclarationObserver(

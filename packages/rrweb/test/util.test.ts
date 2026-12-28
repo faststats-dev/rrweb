@@ -19,7 +19,7 @@ describe('Utilities for other modules', () => {
       expect(mirror.getId).toBeDefined();
     });
 
-    it('can add CSSStyleSheet into the mirror without ID parameter', () => {
+    it('can add CSSStyleSheet into the mirror', () => {
       const mirror = new StyleSheetMirror();
       const styleSheet = new CSSStyleSheet();
       expect(mirror.has(styleSheet)).toBeFalsy();
@@ -32,16 +32,6 @@ describe('Utilities for other modules', () => {
         const styleSheet = new CSSStyleSheet();
         expect(mirror.has(styleSheet)).toBeFalsy();
         expect(mirror.add(styleSheet)).toEqual(i + 2);
-        expect(mirror.has(styleSheet)).toBeTruthy();
-      }
-    });
-
-    it('can add CSSStyleSheet into the mirror with ID parameter', () => {
-      const mirror = new StyleSheetMirror();
-      for (let i = 0; i < 10; i++) {
-        const styleSheet = new CSSStyleSheet();
-        expect(mirror.has(styleSheet)).toBeFalsy();
-        expect(mirror.add(styleSheet, i)).toEqual(i);
         expect(mirror.has(styleSheet)).toBeTruthy();
       }
     });

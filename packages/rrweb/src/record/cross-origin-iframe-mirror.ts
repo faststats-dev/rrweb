@@ -35,7 +35,7 @@ export default function createCrossOriginIframeMirror(
   };
 
   const getRemoteId = (iframe: HTMLIFrameElement, id: number) =>
-    typeof id === 'number' ? mapsOf(iframe).remoteIds.get(id) || -1 : id;
+    mapsOf(iframe).remoteIds.get(id) || -1;
 
   return {
     getId,

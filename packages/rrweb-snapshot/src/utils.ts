@@ -23,13 +23,10 @@ export function isElement(n: Node): n is Element {
 }
 
 export function isShadowRoot(n: Node): n is ShadowRoot {
-  const hostEl: Element | null =
-    // anchor and textarea elements also have a `host` property
-    // but only shadow roots have a `mode` property
-    (n && 'host' in n && 'mode' in n && dom.host(n as ShadowRoot)) || null;
-  return Boolean(
-    hostEl && 'shadowRoot' in hostEl && dom.shadowRoot(hostEl) === n,
-  );
+  // anchor and textarea elements also have a `host` property
+  // but only shadow roots have a `mode` property
+  const hostEl = 'mode' in n ? dom.host(n as ShadowRoot) : null;
+  return hostEl !== null && dom.shadowRoot(hostEl) === n;
 }
 
 /**
@@ -115,9 +112,6 @@ export function escapeImportStatement(rule: CSSImportRule): string {
 export function stringifyStylesheet(s: CSSStyleSheet): string | null {
   try {
     const rules = s.cssRules;
-    if (!rules) {
-      return null;
-    }
     let sheetHref = s.href;
     if (!sheetHref && s.ownerNode) {
       // an inline <style> element
@@ -209,9 +203,7 @@ export class Mirror implements IMirror<Node> {
     const id = this.getId(n);
     this.idNodeMap.delete(id);
 
-    if (n.childNodes) {
-      n.childNodes.forEach((childNode) => this.removeNodeFromMap(childNode));
-    }
+    n.childNodes.forEach((childNode) => this.removeNodeFromMap(childNode));
 
     const shadowRoot = dom.shadowRoot(n);
     if (shadowRoot) {
@@ -462,14 +454,14 @@ export function absolutifyURLs(cssText: string | null, href: string): string {
       if (!filePath) {
         return origin;
       }
-      if (URL_PROTOCOL_MATCH.test(filePath) || URL_WWW_MATCH.test(filePath)) {
-        return `url(${maybeQuote}${filePath}${maybeQuote})`;
-      }
-      if (DATA_URI.test(filePath) || BLOB_URI.test(filePath)) {
-        return `url(${maybeQuote}${filePath}${maybeQuote})`;
-      }
-      if (filePath[0] === '#') {
+      if (
+        URL_PROTOCOL_MATCH.test(filePath) ||
+        URL_WWW_MATCH.test(filePath) ||
+        DATA_URI.test(filePath) ||
+        BLOB_URI.test(filePath) ||
         // fragment-only urls refer to the current document, not the stylesheet
+        filePath[0] === '#'
+      ) {
         return `url(${maybeQuote}${filePath}${maybeQuote})`;
       }
       if (filePath[0] === '/') {
@@ -531,18 +523,13 @@ export function splitCssText(
   const childNodes = Array.from(style.childNodes);
   const splits: string[] = [];
   let iterCount = 0;
-  if (childNodes.length > 1 && cssText && typeof cssText === 'string') {
+  if (childNodes.length > 1 && cssText) {
     let cssTextNorm = normalizeCssString(cssText, _testNoPxNorm);
     const normFactor = cssTextNorm.length / cssText.length;
     for (let i = 1; i < childNodes.length; i++) {
-      if (
-        childNodes[i].textContent &&
-        typeof childNodes[i].textContent === 'string'
-      ) {
-        const textContentNorm = normalizeCssString(
-          childNodes[i].textContent!,
-          _testNoPxNorm,
-        );
+      const { textContent } = childNodes[i];
+      if (textContent) {
+        const textContentNorm = normalizeCssString(textContent, _testNoPxNorm);
         const jLimit = 100; // how many iterations for the first part of searching
         let j = 3;
         for (; j < textContentNorm.length; j++) {
@@ -589,7 +576,7 @@ export function splitCssText(
           }
           if (cssNormSplits.length >= 2 && j > jLimit) {
             const prevTextContent = childNodes[i - 1].textContent;
-            if (prevTextContent && typeof prevTextContent === 'string') {
+            if (prevTextContent) {
               // pick the first matching point which respects the previous chunk's approx size
               const prevMinLength = normalizeCssString(prevTextContent).length;
               splitNorm = cssTextNorm.indexOf(startSubstring, prevMinLength);

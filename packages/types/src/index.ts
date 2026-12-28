@@ -650,7 +650,6 @@ export type customElementParam = {
 };
 
 export type throttleOptions = {
-  leading?: boolean;
   trailing?: boolean;
 };
 

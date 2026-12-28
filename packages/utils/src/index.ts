@@ -61,7 +61,7 @@ see: https://github.com/angular/angular/issues/26948
 function angularZoneUnpatchedAlternative(key: keyof BasePrototypeCache) {
   const angularUnpatchedVersionSymbol = (
     globalThis as WindowWithZone
-  )?.Zone?.__symbol__?.(key);
+  ).Zone?.__symbol__?.(key);
   if (
     angularUnpatchedVersionSymbol &&
     (globalThis as WindowWithUnpatchedSymbols)[angularUnpatchedVersionSymbol]
@@ -97,7 +97,7 @@ export function getUntaintedPrototype<T extends keyof BasePrototypeCache>(
     // @ts-expect-error 2345
     (method: keyof typeof defaultPrototype) =>
       typeof defaultPrototype[method] === 'function' &&
-      defaultPrototype[method]?.toString().includes('[native code]'),
+      defaultPrototype[method].toString().includes('[native code]'),
   );
 
   if (isUntaintedAccessors && isUntaintedMethods) {

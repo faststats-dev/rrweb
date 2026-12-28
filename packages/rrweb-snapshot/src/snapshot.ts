@@ -185,21 +185,18 @@ export function transformAttribute(
   // relative path in attribute
   if (
     name === 'src' ||
-    (name === 'href' && !(tagName === 'use' && value[0] === '#'))
-  ) {
     // href starts with a # is an id pointer for svg
-    return absoluteToDoc(doc, value);
-  } else if (name === 'xlink:href' && value[0] !== '#') {
+    (name === 'href' && !(tagName === 'use' && value[0] === '#')) ||
     // xlink:href starts with # is an id pointer
-    return absoluteToDoc(doc, value);
-  } else if (name === 'background' && ['table', 'td', 'th'].includes(tagName)) {
+    (name === 'xlink:href' && value[0] !== '#') ||
+    (name === 'background' && ['table', 'td', 'th'].includes(tagName)) ||
+    (name === 'data' && tagName === 'object')
+  ) {
     return absoluteToDoc(doc, value);
   } else if (name === 'srcset') {
     return getAbsoluteSrcsetString(doc, value);
   } else if (name === 'style') {
     return absolutifyURLs(value, getHref(doc));
-  } else if (tagName === 'object' && name === 'data') {
-    return absoluteToDoc(doc, value);
   }
 
   return value;
@@ -286,11 +283,7 @@ function onceStylesheetLoaded(
   listener: () => unknown,
   styleSheetLoadTimeout: number,
 ) {
-  try {
-    if (link.sheet) return;
-  } catch (error) {
-    return;
-  }
+  if (link.sheet) return;
   onLoadOrTimeout(link, listener, styleSheetLoadTimeout);
 }
 
@@ -395,8 +388,8 @@ function serializeTextNode(
   const parent = dom.parentNode(n);
   const parentTagName = parent && (parent as HTMLElement).tagName;
   let textContent: string | null = '';
-  const isStyle = parentTagName === 'STYLE' ? true : undefined;
-  const isScript = parentTagName === 'SCRIPT' ? true : undefined;
+  const isStyle = parentTagName === 'STYLE';
+  const isScript = parentTagName === 'SCRIPT';
   if (isScript) {
     textContent = 'SCRIPT_PLACEHOLDER';
   } else if (!cssCaptured) {
@@ -463,14 +456,11 @@ function serializeElementNode(
     }
   }
   if (tagName === 'style' && (n as HTMLStyleElement).sheet) {
-    let cssText = stringifyStylesheet(
+    const cssText = stringifyStylesheet(
       (n as HTMLStyleElement).sheet as CSSStyleSheet,
     );
     if (cssText) {
-      if (n.childNodes.length > 1) {
-        cssText = markCssSplits(cssText, n as HTMLStyleElement);
-      }
-      attributes._cssText = cssText;
+      attributes._cssText = markCssSplits(cssText, n as HTMLStyleElement);
     }
   }
   // form fields
@@ -957,17 +947,10 @@ export function visitSnapshot(
   node: serializedNodeWithId,
   onVisit: (node: serializedNodeWithId) => unknown,
 ) {
-  function walk(current: serializedNodeWithId) {
-    onVisit(current);
-    if (
-      current.type === NodeType.Document ||
-      current.type === NodeType.Element
-    ) {
-      current.childNodes.forEach(walk);
-    }
+  onVisit(node);
+  if (node.type === NodeType.Document || node.type === NodeType.Element) {
+    node.childNodes.forEach((child) => visitSnapshot(child, onVisit));
   }
-
-  walk(node);
 }
 
 export function cleanupSnapshot() {

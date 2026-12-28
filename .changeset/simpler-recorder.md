@@ -12,3 +12,4 @@ Simplify the recorder, which also makes it smaller, and fix bugs along the way:
 - An invalid `blockClass` or `maskTextClass` no longer disables the matching selector.
 - `rrweb-snapshot` exports `matchesClassOrSelector` and `maskText` instead of `classMatchesRegex`, and `maskInputValue` takes the element, the value and the masking options.
 - `ICrossOriginIframeMirror.getId` and `getRemoteId` no longer take maps.
+- `throttleOptions` no longer has `leading`, which nothing used.

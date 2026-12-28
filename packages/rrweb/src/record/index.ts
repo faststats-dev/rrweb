@@ -10,7 +10,6 @@ import {
   getWindowWidth,
   getWindowHeight,
   getWindowScroll,
-  isSerializedIframe,
   nowTimestamp,
 } from '../utils';
 import type { recordOptions } from '../types';
@@ -275,7 +274,7 @@ function recordImpl<T = eventWithTime>(
     processedNodeManager,
     mirror,
     onSerialize(n: Node) {
-      if (isSerializedIframe(n, mirror))
+      if (n.nodeName === 'IFRAME')
         iframeManager.addIframe(n as HTMLIFrameElement);
       const shadowRoot = dom.shadowRoot(n);
       if (shadowRoot) shadowDomManager.addShadowRoot(shadowRoot);
@@ -315,11 +314,7 @@ function recordImpl<T = eventWithTime>(
       ...sharedOptions,
       maskAllInputs: maskInputOptions,
       slimDOM: slimDOMOptions,
-    });
-
-    if (!node) {
-      return console.warn('Failed to snapshot the document');
-    }
+    })!; // only null for nodes that slimDOM excludes, never for a document
 
     wrappedEmit(
       {

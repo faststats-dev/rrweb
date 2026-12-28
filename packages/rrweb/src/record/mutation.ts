@@ -341,7 +341,7 @@ export default function createMutationBuffer(
         const target = m.target as HTMLElement;
         const tagNameLower = toLowerCase(target.tagName);
         let attributeName = m.attributeName as string;
-        let value = (m.target as HTMLElement).getAttribute(attributeName);
+        let value = target.getAttribute(attributeName);
 
         if (attributeName === 'value') {
           value = maskInputValue(target, value, options);
@@ -463,8 +463,6 @@ export default function createMutationBuffer(
         });
         break;
       }
-      default:
-        break;
     }
   };
 

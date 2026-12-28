@@ -1,5 +1,5 @@
 import { encode } from '../../../base64';
-import type { IWindow, CanvasArg } from '@faststats-internal/rrweb-types';
+import type { CanvasArg } from '@faststats-internal/rrweb-types';
 
 // TODO: unify with `replay/webgl.ts`
 type CanvasVarMap = Map<string, unknown[]>;
@@ -34,13 +34,9 @@ export const saveWebGLVar = (
 };
 
 // from webgl-recorder: https://github.com/evanw/webgl-recorder/blob/bef0e65596e981ee382126587e2dcbe0fc7748e2/webgl-recorder.js#L50-L77
-export function serializeArg(
-  value: unknown,
-  win: IWindow,
-  ctx: RenderingContext,
-): CanvasArg {
+export function serializeArg(value: unknown, ctx: RenderingContext): CanvasArg {
   if (value instanceof Array) {
-    return value.map((arg) => serializeArg(arg, win, ctx));
+    return value.map((arg) => serializeArg(arg, ctx));
   } else if (value === null) {
     return value;
   } else if (
@@ -77,7 +73,7 @@ export function serializeArg(
     return {
       rr_type: name,
       args: [
-        serializeArg(value.buffer, win, ctx),
+        serializeArg(value.buffer, ctx),
         value.byteOffset,
         value.byteLength,
       ],
@@ -101,13 +97,13 @@ export function serializeArg(
     const name = value.constructor.name;
     return {
       rr_type: name,
-      args: [serializeArg(value.data, win, ctx), value.width, value.height],
+      args: [serializeArg(value.data, ctx), value.width, value.height],
     };
     // } else if (value instanceof Blob) {
     //   const name = value.constructor.name;
     //   return {
     //     rr_type: name,
-    //     data: [serializeArg(await value.arrayBuffer(), win, ctx)],
+    //     data: [serializeArg(await value.arrayBuffer(), ctx)],
     //     type: value.type,
     //   };
   } else if (typeof value === 'object') {
@@ -123,10 +119,6 @@ export function serializeArg(
   return value as unknown as CanvasArg;
 }
 
-export const serializeArgs = (
-  args: Array<unknown>,
-  win: IWindow,
-  ctx: RenderingContext,
-) => {
-  return args.map((arg) => serializeArg(arg, win, ctx));
+export const serializeArgs = (args: Array<unknown>, ctx: RenderingContext) => {
+  return args.map((arg) => serializeArg(arg, ctx));
 };

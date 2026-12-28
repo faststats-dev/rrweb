@@ -22,7 +22,7 @@ describe('serializeArg', () => {
       rr_type: 'Float32Array',
       args: [[-1, -1, 3, -1, -1, 3]],
     };
-    expect(serializeArg(float32Array, window, context)).toStrictEqual(expected);
+    expect(serializeArg(float32Array, context)).toStrictEqual(expected);
   });
 
   it('should serialize Float64Array values', () => {
@@ -32,7 +32,7 @@ describe('serializeArg', () => {
       args: [[-1, -1, 3, -1, -1, 3]],
     };
 
-    expect(serializeArg(float64Array, window, context)).toStrictEqual(expected);
+    expect(serializeArg(float64Array, context)).toStrictEqual(expected);
   });
 
   it('should serialize ArrayBuffer values', () => {
@@ -42,7 +42,7 @@ describe('serializeArg', () => {
       base64: 'AQIABA==',
     };
 
-    expect(serializeArg(arrayBuffer, window, context)).toStrictEqual(expected);
+    expect(serializeArg(arrayBuffer, context)).toStrictEqual(expected);
   });
 
   it('should serialize Uint8Array values', () => {
@@ -52,7 +52,7 @@ describe('serializeArg', () => {
       args: [[1, 2, 0, 4]],
     };
 
-    expect(serializeArg(object, window, context)).toStrictEqual(expected);
+    expect(serializeArg(object, context)).toStrictEqual(expected);
   });
 
   it('should serialize DataView values', () => {
@@ -69,12 +69,12 @@ describe('serializeArg', () => {
       ],
     };
 
-    expect(serializeArg(dataView, window, context)).toStrictEqual(expected);
+    expect(serializeArg(dataView, context)).toStrictEqual(expected);
   });
 
   it('should leave arrays intact', () => {
     const array = [1, 2, 3, 4];
-    expect(serializeArg(array, window, context)).toStrictEqual(array);
+    expect(serializeArg(array, context)).toStrictEqual(array);
   });
 
   it('should serialize complex objects', () => {
@@ -95,7 +95,7 @@ describe('serializeArg', () => {
       6,
     ];
 
-    expect(serializeArg(dataView, window, context)).toStrictEqual(expected);
+    expect(serializeArg(dataView, context)).toStrictEqual(expected);
   });
 
   it('should serialize arraybuffer contents', () => {
@@ -105,21 +105,21 @@ describe('serializeArg', () => {
       base64: 'AACAPwAAAEAAAEBAAACAQA==',
     };
 
-    expect(serializeArg(buffer, window, context)).toStrictEqual(expected);
+    expect(serializeArg(buffer, context)).toStrictEqual(expected);
   });
 
   it('should leave null as-is', () => {
-    expect(serializeArg(null, window, context)).toStrictEqual(null);
+    expect(serializeArg(null, context)).toStrictEqual(null);
   });
 
   it('should support indexed variables', () => {
     const webGLProgram = new WebGLProgram();
-    expect(serializeArg(webGLProgram, window, context)).toStrictEqual({
+    expect(serializeArg(webGLProgram, context)).toStrictEqual({
       rr_type: 'WebGLProgram',
       index: 0,
     });
     const webGLProgram2 = new WebGLProgram();
-    expect(serializeArg(webGLProgram2, window, context)).toStrictEqual({
+    expect(serializeArg(webGLProgram2, context)).toStrictEqual({
       rr_type: 'WebGLProgram',
       index: 1,
     });
@@ -128,13 +128,13 @@ describe('serializeArg', () => {
   it('should support indexed variables grouped by context', () => {
     const context1 = createContext();
     const webGLProgram1 = new WebGLProgram();
-    expect(serializeArg(webGLProgram1, window, context1)).toStrictEqual({
+    expect(serializeArg(webGLProgram1, context1)).toStrictEqual({
       rr_type: 'WebGLProgram',
       index: 0,
     });
     const context2 = createContext();
     const webGLProgram2 = new WebGLProgram();
-    expect(serializeArg(webGLProgram2, window, context2)).toStrictEqual({
+    expect(serializeArg(webGLProgram2, context2)).toStrictEqual({
       rr_type: 'WebGLProgram',
       index: 0,
     });
@@ -143,7 +143,7 @@ describe('serializeArg', () => {
   it('should support HTMLImageElements', () => {
     const image = new Image();
     image.src = 'http://example.com/image.png';
-    expect(serializeArg(image, window, context)).toStrictEqual({
+    expect(serializeArg(image, context)).toStrictEqual({
       rr_type: 'HTMLImageElement',
       src: 'http://example.com/image.png',
     });
@@ -153,7 +153,7 @@ describe('serializeArg', () => {
     const canvas = document.createElement('canvas');
     // polyfill canvas.toDataURL as it doesn't exist in jsdom
     canvas.toDataURL = () => 'data:image/png;base64,...';
-    expect(serializeArg(canvas, window, context)).toMatchObject({
+    expect(serializeArg(canvas, context)).toMatchObject({
       rr_type: 'HTMLImageElement',
       src: 'data:image/png;base64,...',
     });
@@ -174,7 +174,7 @@ describe('serializeArg', () => {
     const imageData = new ImageData(arr, 200, 50);
 
     const contents = Array.from(arr);
-    expect(serializeArg(imageData, window, context)).toStrictEqual({
+    expect(serializeArg(imageData, context)).toStrictEqual({
       rr_type: 'ImageData',
       args: [
         {
@@ -196,7 +196,7 @@ describe('serializeArg', () => {
       base64: 'AQIABA==',
     };
 
-    expect(serializeArg(blob, window, context)).toStrictEqual({
+    expect(serializeArg(blob, context)).toStrictEqual({
       rr_type: 'Blob',
       args: [expected, { type: 'image/png' }],
     });
