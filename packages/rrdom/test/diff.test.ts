@@ -1,11 +1,14 @@
+import { launchBrowser } from './browser';
 /**
  * @jest-environment jsdom
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import * as puppeteer from 'puppeteer';
 import { vi, MockInstance } from 'vitest';
-import { createMirror, Mirror as NodeMirror } from '@faststats-internal/rrweb-snapshot';
+import {
+  createMirror,
+  Mirror as NodeMirror,
+} from '@faststats-internal/rrweb-snapshot';
 import {
   buildFromDom,
   getDefaultSN,
@@ -1442,11 +1445,9 @@ describe('diff algorithm for rrdom', () => {
     it('selectors should be case-sensitive for matching in iframe dom', async () => {
       /**
        * If the selector match is case insensitive, it will cause some CSS style problems in the replayer.
-       * This test result executed in JSDom is different from that in real browser so we use puppeteer as test environment.
+       * This test result executed in JSDom is different from that in real browser so we use a real browser as test environment.
        */
-      const browser = await puppeteer.launch({
-        args: ['--no-sandbox', '--disable-setuid-sandbox'],
-      });
+      const browser = await launchBrowser();
       const page = await browser.newPage();
       await page.goto('about:blank');
 

@@ -14,11 +14,12 @@ import dialogPlaybackEvents, {
   switchBetweenShowAndShowModalIncrementalAttributeTime,
 } from '../events/dialog-playback';
 import {
+  evaluateScript,
   fakeGoto,
   getServerURL,
   hideMouseAnimation,
   ISuite,
-  launchPuppeteer,
+  launchBrowser,
   startServer,
   waitForRAF,
 } from '../utils';
@@ -36,7 +37,7 @@ describe('dialog', () => {
   beforeAll(async () => {
     server = await startServer();
     serverURL = getServerURL(server);
-    browser = await launchPuppeteer();
+    browser = await launchBrowser();
 
     const bundlePath = path.resolve(__dirname, '../../dist/rrweb.umd.cjs');
     code = fs.readFileSync(bundlePath, 'utf8');
@@ -103,24 +104,33 @@ describe('dialog', () => {
   ].forEach(({ name, time }) => {
     [true, false].forEach((useVirtualDom) => {
       it(`${name} (virtual dom: ${useVirtualDom})`, async () => {
-        await page.evaluate(
+        await evaluateScript(
+          page,
           `let events = ${JSON.stringify(dialogPlaybackEvents)}`,
         );
-        await page.evaluate(`
+        await evaluateScript(
+          page,
+          `
           const { Replayer } = rrweb;
           window.replayer = new Replayer(events, { useVirtualDom: ${useVirtualDom} });
-        `);
+        `,
+        );
         const timeArray = Array.isArray(time) ? time : [time];
         for (let i = 0; i < timeArray.length; i++) {
-          await page.evaluate(`
+          await evaluateScript(
+            page,
+            `
             window.replayer.pause(${timeArray[i]});
-          `);
+          `,
+          );
           await waitForRAF(page);
         }
 
-        const frameImage = await page!.screenshot({
-          fullPage: false,
-        });
+        const frameImage = Buffer.from(
+          await page!.screenshot({
+            fullPage: false,
+          }),
+        );
         const defaultImageFilePrefix = 'dialog-test-ts-dialog';
         const kebabCaseName = name
           .replace(/ /g, '-')
@@ -138,14 +148,20 @@ describe('dialog', () => {
   });
 
   it('closed dialogs show nothing', async () => {
-    await page.evaluate(`let events = ${JSON.stringify(dialogPlaybackEvents)}`);
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `let events = ${JSON.stringify(dialogPlaybackEvents)}`,
+    );
+    await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       window.replayer = new Replayer(events);
-    `);
+    `,
+    );
     await waitForRAF(page);
 
-    const frameImage = await page!.screenshot();
+    const frameImage = Buffer.from(await page!.screenshot());
     expect(frameImage).toMatchImageSnapshot({
       failureThreshold: 0.05,
       failureThresholdType: 'percent',

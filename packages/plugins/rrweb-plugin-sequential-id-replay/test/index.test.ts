@@ -22,6 +22,8 @@ function errorsFor(
     );
   }
   const count = error.mock.calls.length;
+  // vitest 3+ returns the existing spy on a re-spy, so restore it to count
+  // each call on its own
   error.mockRestore();
   return count;
 }

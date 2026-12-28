@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type * as puppeteer from 'puppeteer';
+import type { BrowserContext, Page } from 'playwright';
 import { vi } from 'vitest';
 import type { recordOptions } from '../../src/types';
 import {
@@ -17,8 +17,8 @@ import {
 
 interface ISuite {
   code: string;
-  browser: puppeteer.Browser;
-  page: puppeteer.Page;
+  browser: BrowserContext;
+  page: Page;
   events: eventWithTime[];
 }
 
@@ -40,7 +40,7 @@ const setup = function (
   const ctx = {} as ISuite;
 
   beforeAll(async () => {
-    ctx.browser = await launchPuppeteer();
+    ctx.browser = await launchBrowser();
 
     const bundlePath = path.resolve(__dirname, '../../dist/rrweb.umd.cjs');
     ctx.code = fs.readFileSync(bundlePath, 'utf8');
@@ -120,7 +120,7 @@ describe('error-handler', function (this: ISuite) {
         }, 50);
       });
 
-      await ctx.page.waitForTimeout(100);
+      await waitForTimeout(100);
 
       const element = await ctx.page.$('#out');
       const text = await element!.evaluate((el) => el.textContent);
@@ -154,7 +154,7 @@ describe('error-handler', function (this: ISuite) {
         }, 50);
       });
 
-      await ctx.page.waitForTimeout(100);
+      await waitForTimeout(100);
 
       const element = await ctx.page.$('#out');
       const text = await element!.evaluate((el) => el.textContent);
@@ -189,7 +189,7 @@ describe('error-handler', function (this: ISuite) {
         }, 50);
       });
 
-      await ctx.page.waitForTimeout(100);
+      await waitForTimeout(100);
 
       const element = await ctx.page.$('#out');
       const text = await element!.evaluate((el) => el.textContent);
@@ -224,7 +224,7 @@ describe('error-handler', function (this: ISuite) {
         }, 50);
       });
 
-      await ctx.page.waitForTimeout(100);
+      await waitForTimeout(100);
 
       const element = await ctx.page.$('#out');
       const text = await element!.evaluate((el) => el.textContent);
@@ -261,7 +261,7 @@ describe('error-handler', function (this: ISuite) {
         }, 50);
       });
 
-      await ctx.page.waitForTimeout(100);
+      await waitForTimeout(100);
 
       const element = await ctx.page.$('#out');
       const text = await element!.evaluate((el) => el.textContent);
@@ -298,7 +298,7 @@ describe('error-handler', function (this: ISuite) {
         }, 50);
       });
 
-      await ctx.page.waitForTimeout(100);
+      await waitForTimeout(100);
 
       const element = await ctx.page.$('#out');
       const text = await element!.evaluate((el) => el.textContent);
@@ -336,7 +336,7 @@ describe('error-handler', function (this: ISuite) {
         }, 50);
       });
 
-      await ctx.page.waitForTimeout(100);
+      await waitForTimeout(100);
 
       const element = await ctx.page.$('#out');
       const text = await element!.evaluate((el) => el.textContent);
@@ -374,7 +374,7 @@ describe('error-handler', function (this: ISuite) {
         }, 50);
       });
 
-      await ctx.page.waitForTimeout(100);
+      await waitForTimeout(100);
 
       const element = await ctx.page.$('#out');
       const text = await element!.evaluate((el) => el.textContent);
@@ -406,7 +406,7 @@ describe('error-handler', function (this: ISuite) {
       }, 50);
     });
 
-    await ctx.page.waitForTimeout(100);
+    await waitForTimeout(100);
 
     const element = await ctx.page.$('#out');
     const text = await element!.evaluate((el) => el.textContent);

@@ -10,7 +10,7 @@ import {
   assertSnapshot,
   getServerURL,
   ISuite,
-  launchPuppeteer,
+  launchBrowser,
   startServer,
   waitForRAF,
 } from '../utils';
@@ -43,7 +43,7 @@ describe('mutation', () => {
   beforeAll(async () => {
     server = await startServer();
     serverURL = getServerURL(server);
-    browser = await launchPuppeteer();
+    browser = await launchBrowser();
 
     const bundlePath = path.resolve(__dirname, '../../dist/rrweb.umd.cjs');
     code = fs.readFileSync(bundlePath, 'utf8');

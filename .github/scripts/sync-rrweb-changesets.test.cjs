@@ -237,6 +237,7 @@ test('keeps status read-only when flags precede the subcommand', (t) => {
     'package.json',
     JSON.stringify({ private: true, workspaces: ['packages/*'] }),
   );
+  write('bun.lock', '');
   write(
     'packages/rrweb/package.json',
     JSON.stringify({ name: '@faststats-internal/rrweb', version: '1.0.0' }),

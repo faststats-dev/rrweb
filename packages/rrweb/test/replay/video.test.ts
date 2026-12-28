@@ -1,14 +1,16 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type * as puppeteer from 'puppeteer';
+import type { Page } from 'playwright';
 import {
-  startServer,
-  launchPuppeteer,
-  getServerURL,
-  waitForRAF,
-  ISuite,
-  hideMouseAnimation,
+  evaluateScript,
   fakeGoto,
+  getServerURL,
+  hideMouseAnimation,
+  ISuite,
+  launchBrowser,
+  startServer,
+  waitForRAF,
+  waitForTimeout,
 } from '../utils';
 import { toMatchImageSnapshot } from 'jest-image-snapshot';
 import { vi } from 'vitest';
@@ -19,7 +21,7 @@ expect.extend({ toMatchImageSnapshot });
 
 type IWindow = typeof globalThis & Window & { replayer: Replayer };
 
-async function waitForVideoTo(triggerEventType: string, page: puppeteer.Page) {
+async function waitForVideoTo(triggerEventType: string, page: Page) {
   await waitForRAF(page);
   await page.evaluate(
     (triggerEventType) =>
@@ -45,7 +47,7 @@ describe('video', () => {
   beforeAll(async () => {
     server = await startServer();
     serverURL = getServerURL(server);
-    browser = await launchPuppeteer();
+    browser = await launchBrowser();
 
     const bundlePath = path.resolve(__dirname, '../../dist/rrweb.umd.cjs');
     code = fs.readFileSync(bundlePath, 'utf8');
@@ -70,18 +72,24 @@ describe('video', () => {
   });
 
   it('will seek to the correct moment', async () => {
-    await page.evaluate(`let events = ${JSON.stringify(videoPlaybackEvents)}`);
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `let events = ${JSON.stringify(videoPlaybackEvents)}`,
+    );
+    await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       window.replayer = new Replayer(events);
-    `);
+    `,
+    );
     const wait = waitForVideoTo('seeked', page);
     // seek replayer to 6.5s
-    await page.evaluate('window.replayer.pause(6500)');
+    await evaluateScript(page, 'window.replayer.pause(6500)');
     // wait till video is done seeking
     await wait;
 
-    const frameImage = await page!.screenshot();
+    const frameImage = Buffer.from(await page!.screenshot());
     await waitForRAF(page);
     expect(frameImage).toMatchImageSnapshot({
       failureThreshold: 0.05,
@@ -90,19 +98,22 @@ describe('video', () => {
   });
 
   it('will seek to the correct moment without media interaction events', async () => {
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       let events = ${JSON.stringify(videoPlaybackOnFullSnapshotEvents)};
       const { Replayer } = rrweb;
       window.replayer = new Replayer(events);
-    `);
+    `,
+    );
 
     const wait = waitForVideoTo('seeked', page);
     // seek replayer to 6.5s
-    await page.evaluate('window.replayer.pause(6500)');
+    await evaluateScript(page, 'window.replayer.pause(6500)');
     // wait till video is done seeking
     await wait;
 
-    const frameImage = await page!.screenshot();
+    const frameImage = Buffer.from(await page!.screenshot());
     await waitForRAF(page);
     expect(frameImage).toMatchImageSnapshot({
       failureThreshold: 0.05,
@@ -111,17 +122,20 @@ describe('video', () => {
   });
 
   it("will be paused when the player wasn't started yet", async () => {
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       let events = ${JSON.stringify(videoPlaybackEvents)};
       const { Replayer } = rrweb;
       window.replayer = new Replayer(events);
-    `);
+    `,
+    );
     await waitForVideoTo('canplaythrough', page);
 
     // loading indicator lingers quite often
-    await page.waitForTimeout(1000);
+    await waitForTimeout(1000);
 
-    const frameImage = await page!.screenshot();
+    const frameImage = Buffer.from(await page!.screenshot());
 
     await waitForRAF(page);
     expect(frameImage).toMatchImageSnapshot({
@@ -131,13 +145,19 @@ describe('video', () => {
   });
 
   it('will play from the correct moment', async () => {
-    await page.evaluate(`let events = ${JSON.stringify(videoPlaybackEvents)}`);
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `let events = ${JSON.stringify(videoPlaybackEvents)}`,
+    );
+    await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       window.replayer = new Replayer(events, {
         UNSAFE_replayCanvas: true,
       });
-    `);
+    `,
+    );
     await waitForRAF(page);
     await page.evaluate(
       () =>
@@ -152,7 +172,7 @@ describe('video', () => {
     );
     await waitForRAF(page);
 
-    const frameImage = await page!.screenshot();
+    const frameImage = Buffer.from(await page!.screenshot());
     await waitForRAF(page);
     expect(frameImage).toMatchImageSnapshot({
       failureThreshold: 0.05,
@@ -163,85 +183,115 @@ describe('video', () => {
   });
 
   it('should play from the start', async () => {
-    await page.evaluate(`let events = ${JSON.stringify(videoPlaybackEvents)}`);
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `let events = ${JSON.stringify(videoPlaybackEvents)}`,
+    );
+    await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       window.replayer = new Replayer(events);
-    `);
+    `,
+    );
     const waitForPlaying = waitForVideoTo('playing', page);
-    await page.evaluate(`window.replayer.play()`);
+    await evaluateScript(page, `window.replayer.play()`);
     await waitForPlaying;
 
     await page.waitForFunction(
       `document.querySelector('iframe').contentDocument.querySelector('video').currentTime > 0`,
     );
 
-    const isPlaying = await page.evaluate(`
+    const isPlaying = await evaluateScript(
+      page,
+      `
       !document.querySelector('iframe').contentDocument.querySelector('video').paused &&
       !document.querySelector('iframe').contentDocument.querySelector('video').ended;
-    `);
+    `,
+    );
     expect(isPlaying).toBe(true);
   });
 
   it('should play from the start without media events', async () => {
-    await page.evaluate(
+    await evaluateScript(
+      page,
       `let events = ${JSON.stringify(videoPlaybackOnFullSnapshotEvents)}`,
     );
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       window.replayer = new Replayer(events);
-    `);
+    `,
+    );
 
     const waitForPlaying = waitForVideoTo('playing', page);
-    await page.evaluate(`window.replayer.play()`);
+    await evaluateScript(page, `window.replayer.play()`);
     await waitForPlaying;
 
     await page.waitForFunction(
       `document.querySelector('iframe').contentDocument.querySelector('video').currentTime > 0`,
     );
 
-    const isPlaying = await page.evaluate(`
+    const isPlaying = await evaluateScript(
+      page,
+      `
       !document.querySelector('iframe').contentDocument.querySelector('video').paused &&
       !document.querySelector('iframe').contentDocument.querySelector('video').ended;
-    `);
+    `,
+    );
     expect(isPlaying).toBe(true);
   });
 
   it('should report the correct time for looping videos that have passed their total time', async () => {
-    await page.evaluate(
+    await evaluateScript(
+      page,
       `let events = ${JSON.stringify(videoPlaybackOnFullSnapshotEvents)}`,
     );
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       window.replayer = new Replayer(events);
-    `);
+    `,
+    );
 
     const waitForSeek = waitForVideoTo('seeked', page);
-    await page.evaluate(`window.replayer.pause(25000);`); // 5 seconds after the video started a new loop
+    await evaluateScript(page, `window.replayer.pause(25000);`); // 5 seconds after the video started a new loop
     await waitForSeek;
 
-    const time = await page.evaluate(`
+    const time = await evaluateScript(
+      page,
+      `
       document.querySelector('iframe').contentDocument.querySelector('video').currentTime;
-    `);
+    `,
+    );
     expect(time).toBeCloseTo(5, 0);
   });
 
   it('should set the correct time on loading videos', async () => {
-    await page.evaluate(
+    await evaluateScript(
+      page,
       `let events = ${JSON.stringify(videoPlaybackOnFullSnapshotEvents)}`,
     );
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       window.replayer = new Replayer(events);
-    `);
+    `,
+    );
 
     const waitForSeek = waitForVideoTo('seeked', page);
-    await page.evaluate(`window.replayer.pause(25000);`); // 5 seconds after the video started a new loop
+    await evaluateScript(page, `window.replayer.pause(25000);`); // 5 seconds after the video started a new loop
     await waitForSeek;
 
-    const time = await page.evaluate(`
+    const time = await evaluateScript(
+      page,
+      `
       document.querySelector('iframe').contentDocument.querySelector('video').currentTime;
-    `);
+    `,
+    );
     expect(time).toBeCloseTo(5, 0);
   });
 
@@ -249,23 +299,30 @@ describe('video', () => {
     page.on('console', (msg) => {
       console.log(msg.text());
     });
-    await page.evaluate(
+    await evaluateScript(
+      page,
       `let events = ${JSON.stringify(videoPlaybackOnFullSnapshotEvents)}`,
     );
-    await page.evaluate(`
+    await evaluateScript(
+      page,
+      `
       const { Replayer } = rrweb;
       window.replayer = new Replayer(events, {
         speed: 8,
       });
-    `);
+    `,
+    );
 
     const waitForPlaying = waitForVideoTo('playing', page);
-    await page.evaluate(`window.replayer.play()`);
+    await evaluateScript(page, `window.replayer.play()`);
     await waitForPlaying;
 
-    const time = await page.evaluate(`
+    const time = await evaluateScript(
+      page,
+      `
       document.querySelector('iframe').contentDocument.querySelector('video').playbackRate;
-    `);
+    `,
+    );
     expect(time).toBe(8);
   });
 });

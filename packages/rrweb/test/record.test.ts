@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type * as puppeteer from 'puppeteer';
+import type { BrowserContext, Page } from 'playwright';
 import { vi } from 'vitest';
 import 'construct-style-sheets-polyfill';
 import type { annotationData } from '@faststats-internal/rrweb-types';
@@ -16,16 +16,17 @@ import {
 import {
   assertSnapshot,
   getServerURL,
-  launchPuppeteer,
+  launchBrowser,
   startServer,
   waitForRAF,
+  waitForTimeout,
 } from './utils';
 import type { Server } from 'http';
 
 interface ISuite {
   code: string;
-  browser: puppeteer.Browser;
-  page: puppeteer.Page;
+  browser: BrowserContext;
+  page: Page;
   events: eventWithTime[];
 }
 
@@ -48,9 +49,7 @@ const setup = function (this: ISuite, content: string): ISuite {
   const ctx = {} as ISuite;
 
   beforeAll(async () => {
-    ctx.browser = await launchPuppeteer({
-      devtools: true,
-    });
+    ctx.browser = await launchBrowser();
 
     const bundlePath = path.resolve(__dirname, '../dist/rrweb.umd.cjs');
     ctx.code = fs.readFileSync(bundlePath, 'utf8');
@@ -110,7 +109,7 @@ describe('record', function (this: ISuite) {
     while (count--) {
       await ctx.page.type('input', 'a');
     }
-    await ctx.page.waitForTimeout(10);
+    await waitForTimeout(10);
     expect(ctx.events.length).toEqual(33);
     expect(
       ctx.events.filter((event: eventWithTime) => event.type === EventType.Meta)
@@ -135,7 +134,7 @@ describe('record', function (this: ISuite) {
     while (count--) {
       await ctx.page.type('input', 'a');
     }
-    await ctx.page.waitForTimeout(10);
+    await waitForTimeout(10);
     expect(ctx.events.length).toEqual(39);
     expect(
       ctx.events.filter((event: eventWithTime) => event.type === EventType.Meta)
@@ -161,7 +160,7 @@ describe('record', function (this: ISuite) {
       });
     });
     await ctx.page.type('input', 'a');
-    await ctx.page.waitForTimeout(300);
+    await waitForTimeout(300);
     expect(
       ctx.events.filter((event: eventWithTime) => event.type === EventType.Meta)
         .length,
@@ -171,9 +170,9 @@ describe('record', function (this: ISuite) {
         (event: eventWithTime) => event.type === EventType.FullSnapshot,
       ).length,
     ).toEqual(1); // before first automatic snapshot
-    await ctx.page.waitForTimeout(200);
+    await waitForTimeout(200);
     await ctx.page.type('input', 'a');
-    await ctx.page.waitForTimeout(10);
+    await waitForTimeout(10);
     expect(
       ctx.events.filter((event: eventWithTime) => event.type === EventType.Meta)
         .length,
@@ -207,7 +206,7 @@ describe('record', function (this: ISuite) {
         document.body.appendChild(span);
       }, 10);
     });
-    await ctx.page.waitForTimeout(100);
+    await waitForTimeout(100);
     await assertSnapshot(ctx.events);
   });
 
@@ -350,7 +349,7 @@ describe('record', function (this: ISuite) {
         a: 'b',
       });
     });
-    await ctx.page.waitForTimeout(50);
+    await waitForTimeout(50);
     await assertSnapshot(ctx.events);
   });
 
@@ -382,7 +381,7 @@ describe('record', function (this: ISuite) {
         styleSheet.insertRule('body { color: #ccc; }');
       }, 10);
     });
-    await ctx.page.waitForTimeout(50);
+    await waitForTimeout(50);
     const styleSheetRuleEvents = ctx.events.filter(
       (e) =>
         e.type === EventType.IncrementalSnapshot &&
@@ -438,7 +437,7 @@ describe('record', function (this: ISuite) {
         styleSheet.addRule('body', 'color: #ccc;');
       }, 10);
     });
-    await ctx.page.waitForTimeout(50);
+    await waitForTimeout(50);
     const styleSheetRuleEvents = ctx.events.filter(
       (e) =>
         e.type === EventType.IncrementalSnapshot &&
@@ -496,7 +495,7 @@ describe('record', function (this: ISuite) {
         atMediaRule.insertRule('body { color: #ccc; }', 0);
       }, 10);
     });
-    await ctx.page.waitForTimeout(50);
+    await waitForTimeout(50);
     const styleSheetRuleEvents = ctx.events.filter(
       (e) =>
         e.type === EventType.IncrementalSnapshot &&
@@ -547,7 +546,7 @@ describe('record', function (this: ISuite) {
         );
       }, 0);
     });
-    await ctx.page.waitForTimeout(50);
+    await waitForTimeout(50);
     await assertSnapshot(ctx.events);
   });
 
@@ -711,7 +710,7 @@ describe('record', function (this: ISuite) {
         shadowHost.shadowRoot!.adoptedStyleSheets = [sheet1, sheet3];
       }, 150);
     });
-    await ctx.page.waitForTimeout(200);
+    await waitForTimeout(200);
     await assertSnapshot(ctx.events);
   });
 
@@ -849,7 +848,7 @@ describe('record', function (this: ISuite) {
         document.body.click();
       }, 20);
     });
-    await ctx.page.waitForTimeout(50); // wait till setTimeout is called
+    await waitForTimeout(50); // wait till setTimeout is called
     await waitForRAF(ctx.page); // wait till events get sent
 
     const mutationEvents = ctx.events.filter(
@@ -1151,7 +1150,7 @@ describe('record iframes', function (this: ISuite) {
         }, 10);
       }, 10);
     });
-    await ctx.page.waitForTimeout(50); // wait till setTimeout is called
+    await waitForTimeout(50); // wait till setTimeout is called
     await waitForRAF(ctx.page); // wait till events get sent
     const styleRelatedEvents = ctx.events.filter(
       (e) =>

@@ -1,5 +1,5 @@
 import * as path from 'path';
-import type * as puppeteer from 'puppeteer';
+import type { BrowserContext, Page } from 'playwright';
 import { vi } from 'vitest';
 import type { recordOptions } from '../../src/types';
 import {
@@ -11,16 +11,17 @@ import {
 } from '@faststats-internal/rrweb-types';
 import {
   assertSnapshot,
-  launchPuppeteer,
+  launchBrowser,
   stripBase64,
   waitForRAF,
+  waitForTimeout,
 } from '../utils';
 import type { ICanvas } from '@faststats-internal/rrweb-snapshot';
 
 interface ISuite {
   code: string;
-  browser: puppeteer.Browser;
-  page: puppeteer.Page;
+  browser: BrowserContext;
+  page: Page;
   events: eventWithTime[];
 }
 
@@ -42,7 +43,7 @@ const setup = function (
   const ctx = {} as ISuite;
 
   beforeAll(async () => {
-    ctx.browser = await launchPuppeteer();
+    ctx.browser = await launchBrowser();
   });
 
   beforeEach(async () => {
@@ -108,7 +109,7 @@ describe('record webgl', function (this: ISuite) {
       gl.clear(gl.COLOR_BUFFER_BIT);
     });
 
-    await ctx.page.waitForTimeout(50);
+    await waitForTimeout(50);
 
     const lastEvent = ctx.events[ctx.events.length - 1];
     expect(lastEvent).toMatchObject({
@@ -134,7 +135,7 @@ describe('record webgl', function (this: ISuite) {
       gl.clear(gl.COLOR_BUFFER_BIT);
     });
 
-    await ctx.page.waitForTimeout(50);
+    await waitForTimeout(50);
 
     const lastEvent = ctx.events[ctx.events.length - 1];
     expect(lastEvent).toMatchObject({
@@ -200,7 +201,7 @@ describe('record webgl', function (this: ISuite) {
       gl.linkProgram(program1);
     });
 
-    await ctx.page.waitForTimeout(50);
+    await waitForTimeout(50);
 
     await assertSnapshot(ctx.events);
   });
@@ -216,7 +217,7 @@ describe('record webgl', function (this: ISuite) {
       gl.linkProgram(program0);
     });
 
-    await ctx.page.waitForTimeout(50);
+    await waitForTimeout(50);
 
     await assertSnapshot(ctx.events);
   });
@@ -261,7 +262,7 @@ describe('record webgl', function (this: ISuite) {
       });
     });
 
-    await ctx.page.waitForTimeout(50);
+    await waitForTimeout(50);
 
     await assertSnapshot(ctx.events);
     expect(ctx.events.length).toEqual(5);
@@ -315,7 +316,7 @@ describe('record webgl', function (this: ISuite) {
 
       await vi.waitFor(() => expect(canvasEvents()).toHaveLength(2));
       // An unchanged canvas should not emit additional frames.
-      await ctx.page.waitForTimeout(200);
+      await waitForTimeout(200);
 
       await waitForRAF(ctx.page);
       expect(canvasEvents()).toHaveLength(2);

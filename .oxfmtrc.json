@@ -6,6 +6,7 @@
   "ignorePatterns": [
     "**/*.zh_CN.md",
     ".changeset/README.md",
+    "packages/cli/**",
     "packages/**/test/**/*.html",
     "packages/**/test/**/*.css",
     "packages/**/test/**/__*.snapshots__/**"

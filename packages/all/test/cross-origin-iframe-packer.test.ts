@@ -13,14 +13,14 @@ import type {
 } from '@faststats-internal/rrweb-types';
 import { unpack } from '@faststats-internal/rrweb-packer';
 import * as path from 'path';
-import type * as puppeteer from 'puppeteer';
+import type { BrowserContext, Frame, Page } from 'playwright';
 import type { recordOptions } from '@faststats-internal/rrweb';
 import type {} from '@faststats-internal/rrweb-types';
 import { EventType } from '@faststats-internal/rrweb-types';
 import {
   assertSnapshot,
   getServerURL,
-  launchPuppeteer,
+  launchBrowser,
   startServer,
   waitForRAF,
 } from './utils';
@@ -28,8 +28,8 @@ import type * as http from 'http';
 
 interface ISuite {
   code: string;
-  browser: puppeteer.Browser;
-  page: puppeteer.Page;
+  browser: BrowserContext;
+  page: Page;
   events: eventWithTime[];
   server: http.Server;
   serverURL: string;
@@ -50,10 +50,7 @@ type ExtraOptions = {
   usePackFn?: boolean;
 };
 
-async function injectRecordScript(
-  frame: puppeteer.Frame,
-  options?: ExtraOptions,
-) {
+async function injectRecordScript(frame: Frame, options?: ExtraOptions) {
   await frame.addScriptTag({
     path: path.resolve(__dirname, '../dist/rrweb-all.umd.cjs'),
   });
@@ -88,7 +85,7 @@ const setup = function (
   const ctx = {} as ISuite;
 
   beforeAll(async () => {
-    ctx.browser = await launchPuppeteer();
+    ctx.browser = await launchBrowser();
     ctx.server = await startServer();
     ctx.serverURL = getServerURL(ctx.server);
   });
