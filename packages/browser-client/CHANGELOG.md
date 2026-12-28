@@ -1,5 +1,16 @@
 # @rrweb/browser-client
 
+## 0.0.4
+
+### Patch Changes
+
+- Updated dependencies [[`d48015c`](https://github.com/faststats-dev/rrweb/commit/d48015c34034083075a2e66e3fd688e6c031627e), [`b04ee3b`](https://github.com/faststats-dev/rrweb/commit/b04ee3bad90339762e3dbc8fc6eadf7a0c69c387)]:
+  - @faststats-internal/rrweb@0.0.4
+  - @faststats-internal/rrweb-record@0.0.4
+  - @faststats-internal/rrweb-plugin-sequential-id-record@0.0.4
+  - @faststats-internal/rrweb-types@0.0.4
+  - @faststats-internal/rrweb-utils@0.0.4
+
 ## 0.0.3
 
 ### Patch Changes

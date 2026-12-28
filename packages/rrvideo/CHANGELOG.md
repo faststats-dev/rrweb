@@ -1,5 +1,12 @@
 # rrvideo
 
+## 0.0.4
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @faststats-internal/rrweb-player@0.0.4
+
 ## 0.0.3
 
 ### Patch Changes

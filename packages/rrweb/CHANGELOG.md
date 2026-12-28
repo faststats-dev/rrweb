@@ -1,5 +1,16 @@
 # rrweb
 
+## 0.0.4
+
+### Patch Changes
+
+- [`d48015c`](https://github.com/faststats-dev/rrweb/commit/d48015c34034083075a2e66e3fd688e6c031627e) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Fix a crash with `checkoutEveryNms` when an event is recorded before the first full snapshot
+- Updated dependencies [[`b04ee3b`](https://github.com/faststats-dev/rrweb/commit/b04ee3bad90339762e3dbc8fc6eadf7a0c69c387)]:
+  - @faststats-internal/rrweb-snapshot@0.0.4
+  - @faststats-internal/rrweb-dom@0.0.4
+  - @faststats-internal/rrweb-types@0.0.4
+  - @faststats-internal/rrweb-utils@0.0.4
+
 ## 0.0.3
 
 ### Patch Changes
