@@ -121,6 +121,12 @@ export interface IRRCDATASection extends IRRNode {
   data: string;
 }
 
+function unsupported(method: string): never {
+  throw new Error(
+    `RRDomException: Failed to execute '${method}' on 'RRNode': This RRNode type does not support this method.`,
+  );
+}
+
 /**
  * This is designed as an abstract class so it should never be instantiated.
  */
@@ -153,41 +159,35 @@ export abstract class BaseRRNode implements IRRNode {
   }
 
   public contains(node: IRRNode) {
-    if (!(node instanceof BaseRRNode)) return false;
-    else if (node.ownerDocument !== this.ownerDocument) return false;
-    else if (node === this) return true;
-
-    while (node.parentNode) {
-      if (node.parentNode === this) return true;
-      node = node.parentNode;
-    }
+    for (let n: IRRNode | null = node; n; n = n.parentNode)
+      if (n === this) return true;
     return false;
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   public appendChild(_newChild: IRRNode): IRRNode {
-    throw new Error(
-      `RRDomException: Failed to execute 'appendChild' on 'RRNode': This RRNode type does not support this method.`,
-    );
+    return unsupported('appendChild');
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   public insertBefore(_newChild: IRRNode, _refChild: IRRNode | null): IRRNode {
-    throw new Error(
-      `RRDomException: Failed to execute 'insertBefore' on 'RRNode': This RRNode type does not support this method.`,
-    );
+    return unsupported('insertBefore');
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   public removeChild(_node: IRRNode): IRRNode {
-    throw new Error(
-      `RRDomException: Failed to execute 'removeChild' on 'RRNode': This RRNode type does not support this method.`,
-    );
+    return unsupported('removeChild');
   }
 
   public toString(): string {
     return 'RRNode';
   }
+}
+
+function findChild(parent: IRRNode | null, tagName: string) {
+  return (parent?.childNodes.find(
+    (node) => (node as IRRElement).tagName === tagName,
+  ) ?? null) as IRRElement | null;
 }
 
 export class BaseRRDocument extends BaseRRNode implements IRRDocument {
@@ -203,33 +203,15 @@ export class BaseRRDocument extends BaseRRNode implements IRRDocument {
   }
 
   public get documentElement(): IRRElement | null {
-    return (
-      (this.childNodes.find(
-        (node) =>
-          node.RRNodeType === RRNodeType.Element &&
-          (node as IRRElement).tagName === 'HTML',
-      ) as IRRElement) || null
-    );
+    return findChild(this, 'HTML');
   }
 
   public get body(): IRRElement | null {
-    return (
-      (this.documentElement?.childNodes.find(
-        (node) =>
-          node.RRNodeType === RRNodeType.Element &&
-          (node as IRRElement).tagName === 'BODY',
-      ) as IRRElement) || null
-    );
+    return findChild(this.documentElement, 'BODY');
   }
 
   public get head(): IRRElement | null {
-    return (
-      (this.documentElement?.childNodes.find(
-        (node) =>
-          node.RRNodeType === RRNodeType.Element &&
-          (node as IRRElement).tagName === 'HEAD',
-      ) as IRRElement) || null
-    );
+    return findChild(this.documentElement, 'HEAD');
   }
 
   public get implementation(): IRRDocument {
@@ -240,41 +222,29 @@ export class BaseRRDocument extends BaseRRNode implements IRRDocument {
     return this.documentElement;
   }
 
-  public appendChild(newChild: IRRNode): IRRNode {
-    const nodeType = newChild.RRNodeType;
+  /** Throws if a second element or doctype would be added to the document. */
+  private assertUnique(method: string, { RRNodeType: nodeType }: IRRNode) {
     if (
-      nodeType === RRNodeType.Element ||
-      nodeType === RRNodeType.DocumentType
-    ) {
-      if (this.childNodes.some((s) => s.RRNodeType === nodeType)) {
-        throw new Error(
-          `RRDomException: Failed to execute 'appendChild' on 'RRNode': Only one ${
-            nodeType === RRNodeType.Element ? 'RRElement' : 'RRDoctype'
-          } on RRDocument allowed.`,
-        );
-      }
-    }
+      (nodeType === RRNodeType.Element ||
+        nodeType === RRNodeType.DocumentType) &&
+      this.childNodes.some((s) => s.RRNodeType === nodeType)
+    )
+      throw new Error(
+        `RRDomException: Failed to execute '${method}' on 'RRNode': Only one ${
+          nodeType === RRNodeType.Element ? 'RRElement' : 'RRDoctype'
+        } on RRDocument allowed.`,
+      );
+  }
 
+  public appendChild(newChild: IRRNode): IRRNode {
+    this.assertUnique('appendChild', newChild);
     const child = appendChild(this, newChild);
     child.parentElement = null;
     return child;
   }
 
   public insertBefore(newChild: IRRNode, refChild: IRRNode | null): IRRNode {
-    const nodeType = newChild.RRNodeType;
-    if (
-      nodeType === RRNodeType.Element ||
-      nodeType === RRNodeType.DocumentType
-    ) {
-      if (this.childNodes.some((s) => s.RRNodeType === nodeType)) {
-        throw new Error(
-          `RRDomException: Failed to execute 'insertBefore' on 'RRNode': Only one ${
-            nodeType === RRNodeType.Element ? 'RRElement' : 'RRDoctype'
-          } on RRDocument allowed.`,
-        );
-      }
-    }
-
+    this.assertUnique('insertBefore', newChild);
     const child = insertBefore(this, newChild, refChild);
     child.parentElement = null;
     return child;
@@ -300,17 +270,10 @@ export class BaseRRDocument extends BaseRRNode implements IRRDocument {
    * 2. doc.write('\<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN" ""\>')
    */
   public write(content: string) {
-    let publicId;
-    if (
-      content ===
-      '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "">'
-    )
-      publicId = '-//W3C//DTD XHTML 1.0 Transitional//EN';
-    else if (
-      content ===
-      '<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN" "">'
-    )
-      publicId = '-//W3C//DTD HTML 4.0 Transitional//EN';
+    const publicId =
+      /^<!DOCTYPE html PUBLIC "(-\/\/W3C\/\/DTD (?:XHTML 1|HTML 4)\.0 Transitional\/\/EN)" "">$/.exec(
+        content,
+      )?.[1];
     if (publicId) {
       const doctype = this.createDocumentType('html', publicId, '');
       this.open();
@@ -411,9 +374,7 @@ export class BaseRRElement extends BaseRRNode implements IRRElement {
   }
 
   public get textContent(): string {
-    let result = '';
-    this.childNodes.forEach((node) => (result += node.textContent));
-    return result;
+    return this.childNodes.map((node) => node.textContent).join('');
   }
 
   public set textContent(textContent: string) {
@@ -465,8 +426,7 @@ export class BaseRRElement extends BaseRRNode implements IRRElement {
   }
 
   public getAttribute(name: string): string | null {
-    if (this.attributes[name] === undefined) return null;
-    return this.attributes[name];
+    return this.attributes[name] ?? null;
   }
 
   public setAttribute(name: string, attribute: string) {
@@ -563,10 +523,7 @@ export class BaseRRDialogElement extends BaseRRElement {
   }
 }
 
-export class BaseRRText extends BaseRRNode implements IRRText {
-  public readonly nodeType: number = NodeType.TEXT_NODE;
-  public readonly nodeName = '#text' as const;
-  public readonly RRNodeType = RRNodeType.Text;
+abstract class BaseRRCharacterData extends BaseRRNode {
   public data: string;
 
   constructor(data: string) {
@@ -581,54 +538,35 @@ export class BaseRRText extends BaseRRNode implements IRRText {
   public set textContent(textContent: string) {
     this.data = textContent;
   }
+}
+
+export class BaseRRText extends BaseRRCharacterData implements IRRText {
+  public readonly nodeType: number = NodeType.TEXT_NODE;
+  public readonly nodeName = '#text' as const;
+  public readonly RRNodeType = RRNodeType.Text;
 
   toString() {
     return `RRText text=${JSON.stringify(this.data)}`;
   }
 }
 
-export class BaseRRComment extends BaseRRNode implements IRRComment {
+export class BaseRRComment extends BaseRRCharacterData implements IRRComment {
   public readonly nodeType: number = NodeType.COMMENT_NODE;
   public readonly nodeName = '#comment' as const;
   public readonly RRNodeType = RRNodeType.Comment;
-  public data: string;
-
-  constructor(data: string) {
-    super();
-    this.data = data;
-  }
-
-  public get textContent(): string {
-    return this.data;
-  }
-
-  public set textContent(textContent: string) {
-    this.data = textContent;
-  }
 
   toString() {
     return `RRComment text=${JSON.stringify(this.data)}`;
   }
 }
 
-export class BaseRRCDATASection extends BaseRRNode implements IRRCDATASection {
+export class BaseRRCDATASection
+  extends BaseRRCharacterData
+  implements IRRCDATASection
+{
   public readonly nodeName = '#cdata-section' as const;
   public readonly nodeType: number = NodeType.CDATA_SECTION_NODE;
   public readonly RRNodeType = RRNodeType.CDATA;
-  public data: string;
-
-  constructor(data: string) {
-    super();
-    this.data = data;
-  }
-
-  public get textContent(): string {
-    return this.data;
-  }
-
-  public set textContent(textContent: string) {
-    this.data = textContent;
-  }
 
   toString() {
     return `RRCDATASection data=${JSON.stringify(this.data)}`;
@@ -651,17 +589,13 @@ export class ClassList {
   }
 
   add = (...classNames: string[]) => {
-    for (const item of classNames) {
-      const className = String(item);
-      if (this.classes.includes(className)) continue;
-      this.classes.push(className);
-    }
-    this.onChange && this.onChange(this.classes.join(' '));
+    this.classes = Array.from(new Set([...this.classes, ...classNames]));
+    this.onChange?.(this.classes.join(' '));
   };
 
   remove = (...classNames: string[]) => {
     this.classes = this.classes.filter((item) => !classNames.includes(item));
-    this.onChange && this.onChange(this.classes.join(' '));
+    this.onChange?.(this.classes.join(' '));
   };
 }
 
@@ -738,18 +672,18 @@ function removeChild(parent: IRRNode, child: IRRNode) {
   return child;
 }
 
-// Enumerate nodeType value of standard HTML Node.
-export enum NodeType {
-  PLACEHOLDER, // This isn't a node type. Enum type value starts from zero but NodeType value starts from 1.
-  ELEMENT_NODE,
-  ATTRIBUTE_NODE,
-  TEXT_NODE,
-  CDATA_SECTION_NODE,
-  ENTITY_REFERENCE_NODE,
-  ENTITY_NODE,
-  PROCESSING_INSTRUCTION_NODE,
-  COMMENT_NODE,
-  DOCUMENT_NODE,
-  DOCUMENT_TYPE_NODE,
-  DOCUMENT_FRAGMENT_NODE,
-}
+// nodeType values of standard HTML nodes.
+export const NodeType = {
+  ELEMENT_NODE: 1,
+  ATTRIBUTE_NODE: 2,
+  TEXT_NODE: 3,
+  CDATA_SECTION_NODE: 4,
+  ENTITY_REFERENCE_NODE: 5,
+  ENTITY_NODE: 6,
+  PROCESSING_INSTRUCTION_NODE: 7,
+  COMMENT_NODE: 8,
+  DOCUMENT_NODE: 9,
+  DOCUMENT_TYPE_NODE: 10,
+  DOCUMENT_FRAGMENT_NODE: 11,
+} as const;
+export type NodeType = (typeof NodeType)[keyof typeof NodeType];

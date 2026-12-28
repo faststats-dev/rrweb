@@ -1,9 +1,3 @@
-import {
-  createMachine,
-  interpret,
-  assign,
-  type StateMachine,
-} from '@xstate/fsm';
 import type { playerConfig } from '../types';
 import {
   type eventWithTime,
@@ -42,23 +36,69 @@ export type PlayerEvent =
   | {
       type: 'END';
     };
-export type PlayerState =
-  | {
-      value: 'playing';
-      context: PlayerContext;
-    }
-  | {
-      value: 'paused';
-      context: PlayerContext;
-    }
-  | {
-      value: 'stalled';
-      context: PlayerContext;
-    }
-  | {
-      value: 'live';
-      context: PlayerContext;
-    };
+
+/** A state of a player or its speed. Replaced, not changed, by the next one. */
+export type State<Value extends string, Context> = {
+  value: Value;
+  context: Context;
+  matches(value: Value): boolean;
+};
+export type PlayerMachineState = State<
+  'playing' | 'paused' | 'stalled' | 'live',
+  PlayerContext
+>;
+export type SpeedMachineState = State<'normal' | 'skipping', SpeedContext>;
+
+/**
+ * Keeps a state. `getTransition` returns what an event changes, if anything,
+ * and an action to run then. Listeners are called after every event.
+ */
+function createService<Value extends string, Context, Event>(
+  initialValue: Value,
+  initialContext: Context,
+  getTransition: (
+    state: State<Value, Context>,
+    event: Event,
+  ) =>
+    | {
+        value?: Value;
+        context?: Partial<Context>;
+        action?: (context: Context) => void;
+      }
+    | undefined,
+) {
+  const createState = (
+    value: Value,
+    context: Context,
+  ): State<Value, Context> => ({
+    value,
+    context,
+    matches: (other) => other === value,
+  });
+  let state = createState(initialValue, initialContext);
+  const listeners = new Set<(state: State<Value, Context>) => void>();
+
+  return {
+    get state() {
+      return state;
+    },
+    send(event: Event) {
+      const { value, context, action } = getTransition(state, event) ?? {};
+      state = createState(
+        value ?? state.value,
+        context ? { ...state.context, ...context } : state.context,
+      );
+      // may send events itself, so listeners get the state after those
+      action?.(state.context);
+      listeners.forEach((listener) => listener(state));
+    },
+    subscribe(listener: (state: State<Value, Context>) => void) {
+      listeners.add(listener);
+      listener(state);
+      return { unsubscribe: () => listeners.delete(listener) };
+    },
+  };
+}
 
 /**
  * If the array have multiple meta and fullsnapshot events,
@@ -117,11 +157,8 @@ export function createPlayerService(
         });
         return; // don't schedule events after a stall marker
       }
-      const castFn = getCastFn(event, false);
       timer.addAction({
-        doAction: () => {
-          castFn();
-        },
+        doAction: getCastFn(event, false),
         delay: event.delay!,
       });
     }
@@ -145,186 +182,126 @@ export function createPlayerService(
     }
   };
 
-  const playerMachine = createMachine<PlayerContext, PlayerEvent, PlayerState>(
-    {
-      id: 'player',
-      context,
-      initial: 'paused',
-      states: {
-        playing: {
-          on: {
-            PLAY: {
-              target: 'playing',
-              actions: ['recordTimeOffset', 'play'],
-            },
-            PAUSE: {
-              target: 'paused',
-              actions: ['pause'],
-            },
-            CAST_EVENT: {
-              target: 'playing',
-              actions: 'castEvent',
-            },
-            END: {
-              target: 'paused',
-              actions: ['resetLastPlayedEvent', 'pause'],
-            },
-            STALL: {
-              target: 'stalled',
-            },
-          },
-        },
-        paused: {
-          on: {
-            PLAY: {
-              target: 'playing',
-              actions: ['recordTimeOffset', 'play'],
-            },
-            CAST_EVENT: {
-              target: 'paused',
-              actions: 'castEvent',
-            },
-            STALL: {
-              target: 'stalled',
-            },
-            TO_LIVE: {
-              target: 'live',
-              actions: ['startLive'],
-            },
-          },
-        },
-        stalled: {
-          entry: ['pause', 'stallStart'],
-          exit: ['stallEnd'],
-          on: {
-            PLAY: {
-              target: 'playing',
-              actions: ['recordTimeOffset', 'play'],
-            },
-            PAUSE: {
-              target: 'paused',
-              actions: ['pause'],
-            },
-            CAST_EVENT: {
-              actions: 'castEvent',
-            },
-          },
-        },
-        live: {
-          on: {
-            CAST_EVENT: {
-              target: 'live',
-              actions: ['castEvent'],
-            },
-          },
-        },
-      },
-    },
-    {
-      actions: {
-        stallStart: () => emitter.emit(ReplayerEvents.StallStart),
-        stallEnd: () => emitter.emit(ReplayerEvents.StallEnd),
-        castEvent: assign({
-          lastPlayedEvent: (ctx, event) => {
-            if (event.type === 'CAST_EVENT') {
-              return event.payload.event;
-            }
-            return ctx.lastPlayedEvent;
-          },
-        }),
-        recordTimeOffset: assign((ctx, event) => {
-          let timeOffset = ctx.timeOffset;
-          if ('payload' in event && 'timeOffset' in event.payload) {
-            timeOffset = event.payload.timeOffset;
-          }
-          return {
-            ...ctx,
+  const play = (ctx: PlayerContext) => {
+    // We do not have the ability to undo events i.e. apply backwards.
+    // To play at a given target timeOffset (baselineTime) we
+    // gather all events from most recent prior fullFullSnapshot forwards,
+    // casting event before baselineTime synchronously, and scheduling
+    // casting of upcoming events asynchronously with timer
+    const { timer, events, baselineTime, lastPlayedEvent } = ctx;
+    timer.clear();
+
+    for (const event of events) {
+      // TODO: improve this API
+      addDelay(event, baselineTime);
+    }
+    const neededEvents = discardPriorSnapshots(events, baselineTime);
+
+    let lastPlayedTimestamp = lastPlayedEvent?.timestamp;
+    if (
+      lastPlayedEvent?.type === EventType.IncrementalSnapshot &&
+      lastPlayedEvent.data.source === IncrementalSource.MouseMove
+    ) {
+      lastPlayedTimestamp =
+        lastPlayedEvent.timestamp +
+        lastPlayedEvent.data.positions[0]?.timeOffset;
+    }
+    if (baselineTime < (lastPlayedTimestamp || 0)) {
+      emitter.emit(ReplayerEvents.PlayBack);
+    }
+
+    const syncEvents = new Array<eventWithTime>();
+    let scheduleStart = neededEvents.length;
+    for (let i = 0; i < neededEvents.length; i++) {
+      const event = neededEvents[i];
+      if (
+        lastPlayedTimestamp &&
+        lastPlayedTimestamp < baselineTime &&
+        (event.timestamp <= lastPlayedTimestamp || event === lastPlayedEvent)
+      ) {
+        // don't reapply already played
+        continue;
+      }
+      if (isStallMarker(event)) {
+        // a stall marker prior to requested playhead. break so we
+        // don't apply any syncEvents between stall marker and playhead
+        scheduleStart = i;
+        break;
+      }
+      if (event.timestamp < baselineTime) {
+        syncEvents.push(event);
+      } else {
+        scheduleStart = i;
+        break;
+      }
+    }
+    applyEventsSynchronously(syncEvents);
+    scheduleEvents(ctx, neededEvents.slice(scheduleStart));
+    emitter.emit(ReplayerEvents.Flush);
+    timer.start();
+  };
+
+  const service = createService<
+    PlayerMachineState['value'],
+    PlayerContext,
+    PlayerEvent
+  >('paused', context, ({ value, context }, event) => {
+    if (event.type === 'CAST_EVENT')
+      return { context: { lastPlayedEvent: event.payload.event } };
+    if (value === 'live') return;
+
+    const leaveStall = () => {
+      if (value === 'stalled') emitter.emit(ReplayerEvents.StallEnd);
+    };
+    switch (event.type) {
+      case 'PLAY': {
+        const { timeOffset } = event.payload;
+        return {
+          value: 'playing',
+          context: {
             timeOffset,
-            baselineTime: ctx.events[0].timestamp + timeOffset,
-          };
-        }),
-        play(ctx) {
-          // We do not have the ability to undo events i.e. apply backwards.
-          // To play at a given target timeOffset (baselineTime) we
-          // gather all events from most recent prior fullFullSnapshot forwards,
-          // casting event before baselineTime synchronously, and scheduling
-          // casting of upcoming events asynchronously with timer
-          const { timer, events, baselineTime, lastPlayedEvent } = ctx;
-          timer.clear();
-
-          for (const event of events) {
-            // TODO: improve this API
-            addDelay(event, baselineTime);
-          }
-          const neededEvents = discardPriorSnapshots(events, baselineTime);
-
-          let lastPlayedTimestamp = lastPlayedEvent?.timestamp;
-          if (
-            lastPlayedEvent?.type === EventType.IncrementalSnapshot &&
-            lastPlayedEvent.data.source === IncrementalSource.MouseMove
-          ) {
-            lastPlayedTimestamp =
-              lastPlayedEvent.timestamp +
-              lastPlayedEvent.data.positions[0]?.timeOffset;
-          }
-          if (baselineTime < (lastPlayedTimestamp || 0)) {
-            emitter.emit(ReplayerEvents.PlayBack);
-          }
-
-          const syncEvents = new Array<eventWithTime>();
-          let scheduleStart = neededEvents.length;
-          for (let i = 0; i < neededEvents.length; i++) {
-            const event = neededEvents[i];
-            if (
-              lastPlayedTimestamp &&
-              lastPlayedTimestamp < baselineTime &&
-              (event.timestamp <= lastPlayedTimestamp ||
-                event === lastPlayedEvent)
-            ) {
-              // don't reapply already played
-              continue;
-            }
-            if (isStallMarker(event)) {
-              // a stall marker prior to requested playhead. break so we
-              // don't apply any syncEvents between stall marker and playhead
-              scheduleStart = i;
-              break;
-            }
-            if (event.timestamp < baselineTime) {
-              syncEvents.push(event);
-            } else {
-              scheduleStart = i;
-              break;
-            }
-          }
-          applyEventsSynchronously(syncEvents);
-          scheduleEvents(ctx, neededEvents.slice(scheduleStart));
-          emitter.emit(ReplayerEvents.Flush);
-          timer.start();
-          return;
-        },
-        pause(ctx) {
-          ctx.timer.clear();
-        },
-        resetLastPlayedEvent: assign((ctx) => {
-          return {
-            ...ctx,
-            lastPlayedEvent: null,
-          };
-        }),
-        startLive: assign({
-          baselineTime: (ctx, event) => {
-            ctx.timer.start();
-            if (event.type === 'TO_LIVE' && event.payload.baselineTime) {
-              return event.payload.baselineTime;
-            }
-            return Date.now();
+            baselineTime: context.events[0].timestamp + timeOffset,
           },
-        }),
-      },
-    },
-  );
-  const service = interpret(playerMachine);
+          action(ctx) {
+            leaveStall();
+            play(ctx);
+          },
+        };
+      }
+      case 'PAUSE':
+        if (value === 'paused') return;
+        return {
+          value: 'paused',
+          action({ timer }) {
+            leaveStall();
+            timer.clear();
+          },
+        };
+      case 'END':
+        if (value !== 'playing') return;
+        return {
+          value: 'paused',
+          context: { lastPlayedEvent: null },
+          action: ({ timer }) => timer.clear(),
+        };
+      case 'STALL':
+        if (value === 'stalled') return;
+        return {
+          value: 'stalled',
+          action({ timer }) {
+            timer.clear();
+            emitter.emit(ReplayerEvents.StallStart);
+          },
+        };
+      case 'TO_LIVE':
+        if (value !== 'paused') return;
+        return {
+          value: 'live',
+          context: { baselineTime: event.payload.baselineTime || Date.now() },
+          action: ({ timer }) => timer.start(),
+        };
+    }
+  });
   return service;
 }
 
@@ -346,77 +323,31 @@ export type SpeedEvent =
       payload: { speed: playerConfig['speed'] };
     };
 
-export type SpeedState =
-  | {
-      value: 'normal';
-      context: SpeedContext;
-    }
-  | {
-      value: 'skipping';
-      context: SpeedContext;
-    };
-
 export function createSpeedService(context: SpeedContext) {
-  const speedMachine = createMachine<SpeedContext, SpeedEvent, SpeedState>(
-    {
-      id: 'speed',
-      context,
-      initial: 'normal',
-      states: {
-        normal: {
-          on: {
-            FAST_FORWARD: {
-              target: 'skipping',
-              actions: ['recordSpeed', 'setSpeed'],
-            },
-            SET_SPEED: {
-              target: 'normal',
-              actions: ['setSpeed'],
-            },
-          },
-        },
-        skipping: {
-          on: {
-            BACK_TO_NORMAL: {
-              target: 'normal',
-              actions: ['restoreSpeed'],
-            },
-            SET_SPEED: {
-              target: 'normal',
-              actions: ['setSpeed'],
-            },
-          },
-        },
-      },
-    },
-    {
-      actions: {
-        setSpeed: (ctx, event) => {
-          if ('payload' in event) {
-            ctx.timer.setSpeed(event.payload.speed);
-          }
-        },
-        recordSpeed: assign({
-          normalSpeed: (ctx) => ctx.timer.speed,
-        }),
-        restoreSpeed: (ctx) => {
-          ctx.timer.setSpeed(ctx.normalSpeed);
-        },
-      },
+  return createService<SpeedMachineState['value'], SpeedContext, SpeedEvent>(
+    'normal',
+    context,
+    ({ value, context: { timer, normalSpeed } }, event) => {
+      switch (event.type) {
+        case 'SET_SPEED':
+          return {
+            value: 'normal',
+            action: () => timer.setSpeed(event.payload.speed),
+          };
+        case 'FAST_FORWARD':
+          if (value === 'skipping') return;
+          return {
+            value: 'skipping',
+            context: { normalSpeed: timer.speed },
+            action: () => timer.setSpeed(event.payload.speed),
+          };
+        case 'BACK_TO_NORMAL':
+          if (value === 'normal') return;
+          return {
+            value: 'normal',
+            action: () => timer.setSpeed(normalSpeed),
+          };
+      }
     },
   );
-
-  return interpret(speedMachine);
 }
-
-export type PlayerMachineState = StateMachine.State<
-  PlayerContext,
-  PlayerEvent,
-  PlayerState
->;
-
-export type SpeedMachineState = StateMachine.State<
-  SpeedContext,
-  SpeedEvent,
-  SpeedState
->;

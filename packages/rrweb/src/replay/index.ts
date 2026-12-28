@@ -222,43 +222,18 @@ export class Replayer {
      * Exposes mirror to the plugins
      */
     for (const plugin of this.config.plugins || []) {
-      if (plugin.getMirror) plugin.getMirror({ nodeMirror: this.mirror });
+      plugin.getMirror?.({ nodeMirror: this.mirror });
     }
 
     this.emitter.on(ReplayerEvents.Flush, () => {
       if (this.usingVirtualDom) {
         const replayerHandler: ReplayerHandler = {
           mirror: this.mirror,
-          applyCanvas: (
-            canvasEvent: canvasEventWithTime,
-            canvasMutationData: canvasMutationData,
-            target: HTMLCanvasElement,
-          ) => {
-            void canvasMutation({
-              event: canvasEvent,
-              mutation: canvasMutationData,
-              target,
-              imageMap: this.imageMap,
-              canvasEventMap: this.canvasEventMap,
-              errorHandler: this.warnCanvasMutationFailed.bind(this),
-            });
-          },
+          applyCanvas: this.applyCanvas.bind(this),
           applyInput: this.applyInput.bind(this),
           applyScroll: this.applyScroll.bind(this),
-          applyStyleSheetMutation: (
-            data: styleDeclarationData | styleSheetRuleData,
-            styleSheet: CSSStyleSheet,
-          ) => {
-            if (data.source === IncrementalSource.StyleSheetRule)
-              this.applyStyleSheetRule(data, styleSheet);
-            else if (data.source === IncrementalSource.StyleDeclaration)
-              this.applyStyleDeclaration(data, styleSheet);
-          },
-          afterAppend: (node: Node, id: number) => {
-            for (const plugin of this.config.plugins || []) {
-              if (plugin.onBuild) plugin.onBuild(node, { id, replayer: this });
-            }
-          },
+          applyStyleSheetMutation: this.applyStyleSheetMutation.bind(this),
+          afterAppend: this.callOnBuild.bind(this),
         };
         if (this.iframe.contentDocument)
           try {
@@ -276,25 +251,22 @@ export class Replayer {
         this.usingVirtualDom = false;
 
         // If these legacy missing nodes haven't been resolved, they should be converted to real Nodes.
-        if (Object.keys(this.legacy_missingNodeRetryMap).length) {
-          for (const key in this.legacy_missingNodeRetryMap) {
-            try {
-              const value = this.legacy_missingNodeRetryMap[key];
-              const realNode = createOrGetNode(
-                value.node as RRNode,
-                this.mirror,
-                this.virtualDom.mirror,
-              );
-              diff(
-                realNode,
-                value.node as RRNode,
-                replayerHandler,
-                this.virtualDom.mirror,
-              );
-              value.node = realNode;
-            } catch (error) {
-              this.warn(error);
-            }
+        for (const value of Object.values(this.legacy_missingNodeRetryMap)) {
+          try {
+            const realNode = createOrGetNode(
+              value.node as RRNode,
+              this.mirror,
+              this.virtualDom.mirror,
+            );
+            diff(
+              realNode,
+              value.node as RRNode,
+              replayerHandler,
+              this.virtualDom.mirror,
+            );
+            value.node = realNode;
+          } catch (error) {
+            this.warn(error);
           }
         }
 
@@ -371,7 +343,6 @@ export class Replayer {
           this.stallControllers.some((sc) => sc.isStallMarker(event)),
       },
     );
-    this.service.start();
     this.service.subscribe((state) => {
       this.emitter.emit(ReplayerEvents.StateChange, {
         player: state,
@@ -381,7 +352,6 @@ export class Replayer {
       normalSpeed: -1,
       timer,
     });
-    this.speedService.start();
     this.speedService.subscribe((state) => {
       this.emitter.emit(ReplayerEvents.StateChange, {
         speed: state,
@@ -443,12 +413,7 @@ export class Replayer {
   }
 
   public setConfig(config: Partial<playerConfig>) {
-    Object.keys(config).forEach((key) => {
-      const newConfigValue = config[key as keyof playerConfig];
-      (this.config as Record<keyof playerConfig, typeof newConfigValue>)[
-        key as keyof playerConfig
-      ] = config[key as keyof playerConfig];
-    });
+    Object.assign(this.config, config);
     if (!this.config.skipInactive) {
       this.backToNormal();
     }
@@ -706,7 +671,7 @@ export class Replayer {
     setTimeout(() => {
       if (this.timer.hasUpcomingActions()) return; // if added in 50ms window
       if (!this.service.state.matches('playing')) return;
-      this.service.send('END');
+      this.service.send({ type: 'END' });
       this.backToNormal();
       this.emitter.emit(ReplayerEvents.Finish);
     }, 50);
@@ -880,7 +845,7 @@ export class Replayer {
       }
 
       for (const plugin of this.config.plugins || []) {
-        if (plugin.handler) plugin.handler(event, isSync, { replayer: this });
+        plugin.handler?.(event, isSync, { replayer: this });
       }
 
       this.service.send({ type: 'CAST_EVENT', payload: { event } });
@@ -889,6 +854,11 @@ export class Replayer {
     };
     return wrappedCastFn;
   };
+
+  private callOnBuild(node: Node | RRNode, id: number) {
+    for (const plugin of this.config.plugins || [])
+      plugin.onBuild?.(node, { id, replayer: this });
+  }
 
   private rebuildFullSnapshot(
     event: fullSnapshotEvent & { timestamp: number },
@@ -910,21 +880,12 @@ export class Replayer {
       if (builtNode.nodeName === 'DIALOG')
         collectedDialogs.add(builtNode as HTMLDialogElement);
       this.collectIframeAndAttachDocument(collectedIframes, builtNode);
-      if (this.mediaManager.isSupportedMediaElement(builtNode)) {
-        const { events } = this.service.state.context;
-        this.mediaManager.addMediaElements(
-          builtNode,
-          event.timestamp - events[0].timestamp,
-          this.mirror,
-        );
-      }
-      for (const plugin of this.config.plugins || []) {
-        if (plugin.onBuild)
-          plugin.onBuild(builtNode, {
-            id,
-            replayer: this,
-          });
-      }
+      this.mediaManager.addMediaElements(
+        builtNode,
+        event.timestamp - this.events[0].timestamp,
+        this.mirror,
+      );
+      this.callOnBuild(builtNode, id);
     };
 
     /**
@@ -949,9 +910,6 @@ export class Replayer {
 
     for (const { mutationInQueue, builtNode } of collectedIframes) {
       this.attachDocumentToIframe(mutationInQueue, builtNode);
-      this.newDocumentQueue = this.newDocumentQueue.filter(
-        (m) => m !== mutationInQueue,
-      );
     }
     const { documentElement, head } = this.iframe.contentDocument;
     this.insertStyleRules(documentElement, head);
@@ -1038,13 +996,7 @@ export class Replayer {
 
       // Skip the plugin onBuild callback in the virtual dom mode
       if (this.usingVirtualDom) return;
-      for (const plugin of this.config.plugins || []) {
-        if (plugin.onBuild)
-          plugin.onBuild(builtNode, {
-            id,
-            replayer: this,
-          });
-      }
+      this.callOnBuild(builtNode, id);
     };
 
     buildNodeWithSN(mutation.node, {
@@ -1059,12 +1011,11 @@ export class Replayer {
 
     for (const { mutationInQueue, builtNode } of collectedIframes) {
       this.attachDocumentToIframe(mutationInQueue, builtNode);
-      this.newDocumentQueue = this.newDocumentQueue.filter(
-        (m) => m !== mutationInQueue,
-      );
     }
 
     collectedDialogs.forEach((d) => applyDialogToTopLevel(d));
+
+    this.newDocumentQueue = this.newDocumentQueue.filter((m) => m !== mutation);
   }
 
   private collectIframeAndAttachDocument(
@@ -1426,14 +1377,11 @@ export class Replayer {
           if (!target) {
             return this.debugNodeNotFound(d, d.id);
           }
-          void canvasMutation({
-            event: e,
-            mutation: d,
-            target: target as HTMLCanvasElement,
-            imageMap: this.imageMap,
-            canvasEventMap: this.canvasEventMap,
-            errorHandler: this.warnCanvasMutationFailed.bind(this),
-          });
+          this.applyCanvas(
+            e as canvasEventWithTime,
+            d,
+            target as HTMLCanvasElement,
+          );
         }
         break;
       }
@@ -1469,6 +1417,21 @@ export class Replayer {
     }
   }
 
+  private applyCanvas(
+    event: canvasEventWithTime,
+    mutation: canvasMutationData,
+    target: HTMLCanvasElement,
+  ) {
+    void canvasMutation({
+      event,
+      mutation,
+      target,
+      imageMap: this.imageMap,
+      canvasEventMap: this.canvasEventMap,
+      errorHandler: this.warnCanvasMutationFailed.bind(this),
+    });
+  }
+
   /**
    * Apply the mutation to the virtual dom or the real dom.
    * @param d - The mutation data.
@@ -1480,19 +1443,16 @@ export class Replayer {
       this.usingVirtualDom = true;
       buildFromDom(this.iframe.contentDocument!, this.mirror, this.virtualDom);
       // If these legacy missing nodes haven't been resolved, they should be converted to virtual nodes.
-      if (Object.keys(this.legacy_missingNodeRetryMap).length) {
-        for (const key in this.legacy_missingNodeRetryMap) {
-          try {
-            const value = this.legacy_missingNodeRetryMap[key];
-            const virtualNode = buildFromNode(
-              value.node as Node,
-              this.virtualDom,
-              this.mirror,
-            );
-            if (virtualNode) value.node = virtualNode;
-          } catch (error) {
-            this.warn(error);
-          }
+      for (const value of Object.values(this.legacy_missingNodeRetryMap)) {
+        try {
+          const virtualNode = buildFromNode(
+            value.node as Node,
+            this.virtualDom,
+            this.mirror,
+          );
+          if (virtualNode) value.node = virtualNode;
+        } catch (error) {
+          this.warn(error);
         }
       }
     }
@@ -1557,24 +1517,6 @@ export class Replayer {
     };
     const legacy_queue: addedNodeMutation[] = [];
 
-    // next not present at this moment
-    const nextNotInDOM = (mutation: addedNodeMutation) => {
-      let next: TNode | null = null;
-      if (mutation.nextId) {
-        next = mirror.getNode(mutation.nextId) as TNode | null;
-      }
-      // next not present at this moment
-      if (
-        mutation.nextId !== null &&
-        mutation.nextId !== undefined &&
-        mutation.nextId !== -1 &&
-        !next
-      ) {
-        return true;
-      }
-      return false;
-    };
-
     const appendNode = (mutation: addedNodeMutation) => {
       if (!this.iframe.contentDocument) {
         return this.warn('Looks like your replayer has been destroyed.');
@@ -1604,15 +1546,11 @@ export class Replayer {
         } else parent = parent.shadowRoot as Node | RRNode;
       }
 
-      let previous: Node | RRNode | null = null;
-      let next: Node | RRNode | null = null;
-      if (mutation.previousId) {
-        previous = mirror.getNode(mutation.previousId);
-      }
-      if (mutation.nextId) {
-        next = mirror.getNode(mutation.nextId);
-      }
-      if (nextNotInDOM(mutation)) {
+      const { previousId, nextId } = mutation;
+      const previous = previousId ? mirror.getNode(previousId) : null;
+      const next = nextId ? mirror.getNode(nextId) : null;
+      if (nextId && nextId !== -1 && !next) {
+        // next not present at this moment
         return legacy_queue.push(mutation);
       }
 
@@ -1636,9 +1574,7 @@ export class Replayer {
         // Skip the plugin onBuild callback for virtual dom
         if (this.usingVirtualDom) return;
         applyDialogToTopLevel(node);
-        for (const plugin of this.config.plugins || []) {
-          if (plugin.onBuild) plugin.onBuild(node, { id, replayer: this });
-        }
+        this.callOnBuild(node, id);
       };
 
       const target = buildNodeWithSN(mutation.node, {
@@ -1655,7 +1591,7 @@ export class Replayer {
       }) as Node | RRNode;
 
       // legacy data, we should not have -1 siblings any more
-      if (mutation.previousId === -1 || mutation.nextId === -1) {
+      if (previousId === -1 || nextId === -1) {
         legacy_missingNodeMap[mutation.node.id] = {
           node: target,
           mutation,
@@ -1733,20 +1669,11 @@ export class Replayer {
           );
       }
 
-      if (previous && previous.nextSibling && previous.nextSibling.parentNode) {
-        (parent as TNode).insertBefore(
-          target as TNode,
-          previous.nextSibling as TNode,
-        );
-      } else if (next && next.parentNode) {
-        // making sure the parent contains the reference nodes
-        // before we insert target before next.
-        (parent as TNode).contains(next as TNode)
-          ? (parent as TNode).insertBefore(target as TNode, next as TNode)
-          : (parent as TNode).insertBefore(target as TNode, null);
-      } else {
-        (parent as TNode).appendChild(target as TNode);
-      }
+      let reference = previous?.nextSibling as TNode | null | undefined;
+      // making sure the parent contains next before we insert target before it.
+      if (!reference && (parent as TNode).contains(next as TNode))
+        reference = next as TNode;
+      (parent as TNode).insertBefore(target as TNode, reference ?? null);
       /**
        * target was added, execute plugin hooks
        */
@@ -1774,13 +1701,10 @@ export class Replayer {
             mutationInQueue,
             target as HTMLIFrameElement,
           );
-          this.newDocumentQueue = this.newDocumentQueue.filter(
-            (m) => m !== mutationInQueue,
-          );
         }
       }
 
-      if (mutation.previousId || mutation.nextId) {
+      if (previousId || nextId) {
         this.legacy_resolveMissingNode(
           legacy_missingNodeMap,
           parent,
@@ -1790,9 +1714,7 @@ export class Replayer {
       }
     };
 
-    d.adds.forEach((mutation) => {
-      appendNode(mutation);
-    });
+    d.adds.forEach(appendNode);
 
     const startTime = Date.now();
     while (legacy_queue.length) {
@@ -1814,16 +1736,12 @@ export class Replayer {
             tree,
           );
         } else {
-          iterateResolveTree(tree, (mutation) => {
-            appendNode(mutation);
-          });
+          iterateResolveTree(tree, appendNode);
         }
       }
     }
 
-    if (Object.keys(legacy_missingNodeMap).length) {
-      Object.assign(this.legacy_missingNodeRetryMap, legacy_missingNodeMap);
-    }
+    Object.assign(this.legacy_missingNodeRetryMap, legacy_missingNodeMap);
 
     uniqueTextMutations(d.texts).forEach((mutation) => {
       const target = mirror.getNode(mutation.id);
@@ -1954,15 +1872,11 @@ export class Replayer {
           const styleValues = value;
           const targetEl = target as HTMLElement | RRElement;
           for (const s in styleValues) {
-            if (styleValues[s] === false) {
-              targetEl.style.removeProperty(s);
-            } else if (styleValues[s] instanceof Array) {
-              const svp = styleValues[s];
-              targetEl.style.setProperty(s, svp[0], svp[1]);
-            } else {
-              const svs = styleValues[s];
-              targetEl.style.setProperty(s, svs);
-            }
+            const style = styleValues[s];
+            if (style === false) targetEl.style.removeProperty(s);
+            else if (Array.isArray(style))
+              targetEl.style.setProperty(s, style[0], style[1]);
+            else targetEl.style.setProperty(s, style);
           }
         }
       }
@@ -1980,33 +1894,22 @@ export class Replayer {
     if (!target) {
       return this.debugNodeNotFound(d, d.id);
     }
-    const sn = this.mirror.getMeta(target);
-    if (target === this.iframe.contentDocument) {
-      this.iframe.contentWindow?.scrollTo({
+    // a document scrolls with its window
+    const scrollable =
+      target.nodeType === target.DOCUMENT_NODE
+        ? (target as Document).defaultView
+        : (target as Element);
+    try {
+      scrollable?.scrollTo({
         top: d.y,
         left: d.x,
         behavior: isSync ? 'auto' : 'smooth',
       });
-    } else if (sn?.type === NodeType.Document) {
-      // nest iframe content document
-      (target as Document).defaultView?.scrollTo({
-        top: d.y,
-        left: d.x,
-        behavior: isSync ? 'auto' : 'smooth',
-      });
-    } else {
-      try {
-        (target as Element).scrollTo({
-          top: d.y,
-          left: d.x,
-          behavior: isSync ? 'auto' : 'smooth',
-        });
-      } catch (error) {
-        /**
-         * Seldomly we may found scroll target was removed before
-         * its last scroll event.
-         */
-      }
+    } catch (error) {
+      /**
+       * Seldomly we may found scroll target was removed before
+       * its last scroll event.
+       */
     }
   }
 
@@ -2056,17 +1959,14 @@ export class Replayer {
 
   private applyStyleSheetMutation(
     data: styleDeclarationData | styleSheetRuleData,
+    styleSheet: CSSStyleSheet | null | undefined = data.styleId
+      ? this.styleSheetMap.get(data.styleId)
+      : (this.mirror.getNode(data.id ?? -1) as HTMLStyleElement | null)?.sheet,
   ) {
-    let styleSheet: CSSStyleSheet | null = null;
-    if (data.styleId) styleSheet = this.styleSheetMap.get(data.styleId) ?? null;
-    else if (data.id)
-      styleSheet =
-        (this.mirror.getNode(data.id) as HTMLStyleElement)?.sheet || null;
     if (!styleSheet) return;
     if (data.source === IncrementalSource.StyleSheetRule)
       this.applyStyleSheetRule(data, styleSheet);
-    else if (data.source === IncrementalSource.StyleDeclaration)
-      this.applyStyleDeclaration(data, styleSheet);
+    else this.applyStyleDeclaration(data, styleSheet);
   }
 
   private applyStyleSheetRule(

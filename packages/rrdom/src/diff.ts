@@ -167,21 +167,18 @@ function diffBeforeUpdatingChildren(
     case RRNodeType.Element: {
       const oldElement = oldTree as HTMLElement;
       const newRRElement = newTree as IRRElement;
-      switch (newRRElement.tagName) {
-        case 'IFRAME': {
-          const oldContentDocument = (oldTree as HTMLIFrameElement)
-            .contentDocument;
-          // If the iframe is cross-origin, the contentDocument will be null.
-          if (!oldContentDocument) break;
-          // IFrame element doesn't have child nodes, so here we update its content document separately.
+      if (newRRElement.tagName === 'IFRAME') {
+        const oldContentDocument = (oldTree as HTMLIFrameElement)
+          .contentDocument;
+        // If the iframe is cross-origin, the contentDocument will be null.
+        // IFrame element doesn't have child nodes, so here we update its content document separately.
+        if (oldContentDocument)
           diff(
             oldContentDocument,
             (newTree as RRIFrameElement).contentDocument,
             replayer,
             rrnodeMirror,
           );
-          break;
-        }
       }
       if (newRRElement.shadowRoot) {
         if (!oldElement.shadowRoot) oldElement.attachShadow({ mode: 'open' });
@@ -241,31 +238,27 @@ function diffAfterUpdatingChildren(
             newMediaRRElement.paused
               ? void oldMediaElement.pause()
               : void oldMediaElement.play();
-          if (newMediaRRElement.muted !== undefined)
-            oldMediaElement.muted = newMediaRRElement.muted;
-          if (newMediaRRElement.volume !== undefined)
-            oldMediaElement.volume = newMediaRRElement.volume;
-          if (newMediaRRElement.currentTime !== undefined)
-            oldMediaElement.currentTime = newMediaRRElement.currentTime;
-          if (newMediaRRElement.playbackRate !== undefined)
-            oldMediaElement.playbackRate = newMediaRRElement.playbackRate;
-          if (newMediaRRElement.loop !== undefined)
-            oldMediaElement.loop = newMediaRRElement.loop;
+          for (const property of [
+            'muted',
+            'volume',
+            'currentTime',
+            'playbackRate',
+            'loop',
+          ] as const) {
+            const value = newMediaRRElement[property];
+            if (value !== undefined)
+              Object.assign(oldMediaElement, { [property]: value });
+          }
           break;
         }
         case 'CANVAS': {
           const rrCanvasElement = newTree as RRCanvasElement;
           // This canvas element is created with initial data in an iframe element. https://github.com/rrweb-io/rrweb/pull/944
-          if (rrCanvasElement.rr_dataURL !== null) {
-            const image = document.createElement('img');
-            image.onload = () => {
-              const ctx = (oldElement as HTMLCanvasElement).getContext('2d');
-              if (ctx) {
-                ctx.drawImage(image, 0, 0, image.width, image.height);
-              }
-            };
-            image.src = rrCanvasElement.rr_dataURL;
-          }
+          if (rrCanvasElement.rr_dataURL !== null)
+            drawDataURL(
+              oldElement as HTMLCanvasElement,
+              rrCanvasElement.rr_dataURL,
+            );
           rrCanvasElement.canvasMutations.forEach((canvasMutation) =>
             replayer.applyCanvas(
               canvasMutation.event,
@@ -292,11 +285,9 @@ function diffAfterUpdatingChildren(
           const shouldBeOpen = rrDialog.open;
           const shouldBeModal = rrDialog.isModal;
 
-          const modalChanged = wasModal !== shouldBeModal;
-          const openChanged = wasOpen !== shouldBeOpen;
-
-          if (modalChanged || (wasOpen && openChanged)) dialog.close();
-          if (shouldBeOpen && (openChanged || modalChanged)) {
+          if (wasModal === shouldBeModal && wasOpen === shouldBeOpen) break;
+          dialog.close(); // does nothing if it isn't open
+          if (shouldBeOpen) {
             try {
               if (shouldBeModal) dialog.showModal();
               else dialog.show();
@@ -313,13 +304,8 @@ function diffAfterUpdatingChildren(
     case RRNodeType.Text:
     case RRNodeType.Comment:
     case RRNodeType.CDATA: {
-      if (
-        oldTree.textContent !==
-        (newTree as IRRText | IRRComment | IRRCDATASection).data
-      )
-        oldTree.textContent = (
-          newTree as IRRText | IRRComment | IRRCDATASection
-        ).data;
+      const { data } = newTree as IRRText | IRRComment | IRRCDATASection;
+      if (oldTree.textContent !== data) oldTree.textContent = data;
       break;
     }
   }
@@ -342,16 +328,9 @@ function diffProps(
     const newValue = newAttributes[name];
     if (sn?.isSVG && NAMESPACES[name])
       oldTree.setAttributeNS(NAMESPACES[name], name, newValue);
-    else if (newTree.tagName === 'CANVAS' && name === 'rr_dataURL') {
-      const image = document.createElement('img');
-      image.src = newValue;
-      image.onload = () => {
-        const ctx = (oldTree as HTMLCanvasElement).getContext('2d');
-        if (ctx) {
-          ctx.drawImage(image, 0, 0, image.width, image.height);
-        }
-      };
-    } else if (newTree.tagName === 'IFRAME' && name === 'srcdoc') continue;
+    else if (newTree.tagName === 'CANVAS' && name === 'rr_dataURL')
+      drawDataURL(oldTree as HTMLCanvasElement, newValue);
+    else if (newTree.tagName === 'IFRAME' && name === 'srcdoc') continue;
     else {
       try {
         oldTree.setAttribute(name, newValue);
@@ -368,6 +347,23 @@ function diffProps(
     if (!(name in newAttributes)) oldTree.removeAttribute(name);
   newTree.scrollLeft && (oldTree.scrollLeft = newTree.scrollLeft);
   newTree.scrollTop && (oldTree.scrollTop = newTree.scrollTop);
+}
+
+/** Inserts a node, or only warns if that isn't possible, so the diff can go on. */
+function insertBefore(parent: Node, node: Node, reference: Node | null) {
+  try {
+    parent.insertBefore(node, reference);
+  } catch (e) {
+    console.warn(e);
+  }
+}
+
+/** Draws the recorded image of a canvas once it has loaded. */
+function drawDataURL(canvas: HTMLCanvasElement, dataURL: string) {
+  const image = document.createElement('img');
+  image.onload = () =>
+    canvas.getContext('2d')?.drawImage(image, 0, 0, image.width, image.height);
+  image.src = dataURL;
 }
 
 function diffChildren(
@@ -410,22 +406,14 @@ function diffChildren(
       // is the first old node the same as the last new node?
       nodeMatching(oldStartNode, newEndNode, replayer.mirror, rrnodeMirror)
     ) {
-      try {
-        oldTree.insertBefore(oldStartNode, oldEndNode.nextSibling);
-      } catch (e) {
-        console.warn(e);
-      }
+      insertBefore(oldTree, oldStartNode, oldEndNode.nextSibling);
       oldStartNode = oldChildren[++oldStartIndex];
       newEndNode = newChildren[--newEndIndex];
     } else if (
       // is the last old node the same as the first new node?
       nodeMatching(oldEndNode, newStartNode, replayer.mirror, rrnodeMirror)
     ) {
-      try {
-        oldTree.insertBefore(oldEndNode, oldStartNode);
-      } catch (e) {
-        console.warn(e);
-      }
+      insertBefore(oldTree, oldEndNode, oldStartNode);
       oldEndNode = oldChildren[--oldEndIndex];
       newStartNode = newChildren[++newStartIndex];
     } else {
@@ -446,11 +434,7 @@ function diffChildren(
         nodeToMove &&
         nodeMatching(nodeToMove, newStartNode, replayer.mirror, rrnodeMirror)
       ) {
-        try {
-          oldTree.insertBefore(nodeToMove, oldStartNode);
-        } catch (e) {
-          console.warn(e);
-        }
+        insertBefore(oldTree, nodeToMove, oldStartNode);
         oldChildren[indexInOld] = undefined;
       } else {
         const newNode = createOrGetNode(
@@ -480,11 +464,7 @@ function diffChildren(
           oldStartNode = oldChildren[++oldStartIndex];
         }
 
-        try {
-          oldTree.insertBefore(newNode, oldStartNode || null);
-        } catch (e) {
-          console.warn(e);
-        }
+        insertBefore(oldTree, newNode, oldStartNode || null);
       }
       newStartNode = newChildren[++newStartIndex];
     }
@@ -502,11 +482,7 @@ function diffChildren(
         replayer.mirror,
         rrnodeMirror,
       );
-      try {
-        oldTree.insertBefore(newNode, referenceNode);
-      } catch (e) {
-        console.warn(e);
-      }
+      insertBefore(oldTree, newNode, referenceNode);
     }
   } else if (newStartIndex > newEndIndex) {
     for (; oldStartIndex <= oldEndIndex; oldStartIndex++) {

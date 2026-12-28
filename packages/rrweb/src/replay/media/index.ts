@@ -297,10 +297,6 @@ export class MediaManager {
     this.syncTargetWithState(target);
   }
 
-  public isSupportedMediaElement(node: Node): node is HTMLMediaElement {
-    return ['AUDIO', 'VIDEO'].includes(node.nodeName);
-  }
-
   public reset() {
     this.mediaMap.clear();
   }

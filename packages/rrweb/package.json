@@ -90,7 +90,6 @@
   "dependencies": {
     "@faststats-internal/rrweb-types": "^0.0.4",
     "@faststats-internal/rrweb-utils": "^0.0.4",
-    "@xstate/fsm": "^1.4.0",
     "mitt": "^3.0.0",
     "@faststats-internal/rrweb-dom": "^0.0.4",
     "@faststats-internal/rrweb-snapshot": "^0.0.4"

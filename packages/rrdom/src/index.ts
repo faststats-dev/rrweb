@@ -25,8 +25,6 @@ import {
   type IRRNode,
   NodeType,
   type IRRDocumentType,
-  type IRRText,
-  type IRRComment,
   BaseRRDialogElement,
 } from './document';
 
@@ -347,12 +345,8 @@ export class Mirror implements IMirror<RRNode> {
   private nodeMetaMap: WeakMap<RRNode, serializedNodeWithId> = new WeakMap();
 
   getId(n: RRNode | undefined | null): number {
-    if (!n) return -1;
-
-    const id = this.getMeta(n)?.id;
-
     // if n is not a serialized Node, use -1 as its id.
-    return id ?? -1;
+    return (n && this.getMeta(n)?.id) ?? -1;
   }
 
   getNode(id: number): RRNode | null {
@@ -370,12 +364,8 @@ export class Mirror implements IMirror<RRNode> {
   // removes the node from idNodeMap
   // doesn't remove the node from nodeMetaMap
   removeNodeFromMap(n: RRNode) {
-    const id = this.getId(n);
-    this.idNodeMap.delete(id);
-
-    if (n.childNodes) {
-      n.childNodes.forEach((childNode) => this.removeNodeFromMap(childNode));
-    }
+    this.idNodeMap.delete(this.getId(n));
+    n.childNodes.forEach((childNode) => this.removeNodeFromMap(childNode));
   }
   has(id: number): boolean {
     return this.idNodeMap.has(id);
@@ -386,17 +376,14 @@ export class Mirror implements IMirror<RRNode> {
   }
 
   add(n: RRNode, meta: serializedNodeWithId) {
-    const id = meta.id;
-    this.idNodeMap.set(id, n);
+    this.idNodeMap.set(meta.id, n);
     this.nodeMetaMap.set(n, meta);
   }
 
   replace(id: number, n: RRNode) {
     const oldNode = this.getNode(id);
-    if (oldNode) {
-      const meta = this.nodeMetaMap.get(oldNode);
-      if (meta) this.nodeMetaMap.set(n, meta);
-    }
+    const meta = oldNode && this.getMeta(oldNode);
+    if (meta) this.nodeMetaMap.set(n, meta);
     this.idNodeMap.set(id, n);
   }
 
@@ -411,49 +398,26 @@ export class Mirror implements IMirror<RRNode> {
  * @param id - the serialized id to assign
  */
 export function getDefaultSN(node: IRRNode, id: number): serializedNodeWithId {
-  switch (node.RRNodeType) {
+  const type = node.RRNodeType;
+  switch (type) {
     case RRNodeType.Document:
-      return {
-        id,
-        type: node.RRNodeType,
-        childNodes: [],
-      };
+      return { id, type, childNodes: [] };
     case RRNodeType.DocumentType: {
-      const doctype = node as IRRDocumentType;
-      return {
-        id,
-        type: node.RRNodeType,
-        name: doctype.name,
-        publicId: doctype.publicId,
-        systemId: doctype.systemId,
-      };
+      const { name, publicId, systemId } = node as IRRDocumentType;
+      return { id, type, name, publicId, systemId };
     }
     case RRNodeType.Element:
       return {
         id,
-        type: node.RRNodeType,
+        type,
         tagName: (node as IRRElement).tagName.toLowerCase(), // In rrweb data, all tagNames are lowercase.
         attributes: {},
         childNodes: [],
       };
-    case RRNodeType.Text:
-      return {
-        id,
-        type: node.RRNodeType,
-        textContent: (node as IRRText).textContent || '',
-      };
-    case RRNodeType.Comment:
-      return {
-        id,
-        type: node.RRNodeType,
-        textContent: (node as IRRComment).textContent || '',
-      };
     case RRNodeType.CDATA:
-      return {
-        id,
-        type: node.RRNodeType,
-        textContent: '',
-      };
+      return { id, type, textContent: '' };
+    default:
+      return { id, type, textContent: node.textContent || '' };
   }
 }
 
