@@ -10,9 +10,8 @@ import type {
 } from '@faststats-internal/rrweb-types';
 import { isBlocked } from '../../../utils';
 import { CanvasContext } from '@faststats-internal/rrweb-types';
-import initCanvas2DMutationObserver from './2d';
 import initCanvasContextObserver from './canvas';
-import initCanvasWebGLMutationObserver from './webgl';
+import initCanvasMutationObserver from './context';
 import ImageBitmapDataURLWorker from '../../workers/image-bitmap-data-url-worker?worker&inline';
 import type { ImageBitmapDataURLRequestWorker } from '../../workers/image-bitmap-data-url-worker';
 
@@ -197,7 +196,7 @@ export function createCanvasManager({
     };
   };
 
-  const initCanvasMutationObserver = () => {
+  const initCanvasCallObserver = () => {
     let rafId = 0;
     const flush = () => {
       pendingCanvasMutations.forEach((_values, canvas) => {
@@ -213,14 +212,7 @@ export function createCanvasManager({
       blockSelector,
       false,
     );
-    const canvas2DReset = initCanvas2DMutationObserver(
-      processMutation,
-      win,
-      blockClass,
-      blockSelector,
-    );
-
-    const canvasWebGL1and2Reset = initCanvasWebGLMutationObserver(
+    const canvasMutationReset = initCanvasMutationObserver(
       processMutation,
       win,
       blockClass,
@@ -229,13 +221,12 @@ export function createCanvasManager({
 
     resetObservers = () => {
       canvasContextReset();
-      canvas2DReset();
-      canvasWebGL1and2Reset();
+      canvasMutationReset();
       cancelAnimationFrame(rafId);
     };
   };
 
-  if (recordCanvas && sampling === 'all') initCanvasMutationObserver();
+  if (recordCanvas && sampling === 'all') initCanvasCallObserver();
   if (recordCanvas && typeof sampling === 'number')
     initCanvasFPSObserver(sampling);
 

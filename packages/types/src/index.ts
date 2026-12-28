@@ -670,15 +670,12 @@ export type customElementParam = {
   };
 };
 
-export type customElementCallback = (c: customElementParam) => void;
-
 export type throttleOptions = {
   leading?: boolean;
   trailing?: boolean;
 };
 
 export type listenerHandler = () => void;
-export type hookResetter = () => void;
 
 export type playerMetaData = {
   startTime: number;

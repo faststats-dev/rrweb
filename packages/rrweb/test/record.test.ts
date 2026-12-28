@@ -718,6 +718,91 @@ describe('record', function (this: ISuite) {
     ).toEqual(['attached']);
   });
 
+  /** Lists the properties that differ from before, while recording and after. */
+  const changedNatives = (options: recordOptions<eventWithTime>) =>
+    ctx.page.evaluate(async (options) => {
+      const targets: Record<string, object> = {
+        CSSStyleSheet: CSSStyleSheet.prototype,
+        CSSGroupingRule: CSSGroupingRule.prototype,
+        CSSStyleDeclaration: CSSStyleDeclaration.prototype,
+        HTMLInputElement: HTMLInputElement.prototype,
+        HTMLSelectElement: HTMLSelectElement.prototype,
+        HTMLTextAreaElement: HTMLTextAreaElement.prototype,
+        HTMLOptionElement: HTMLOptionElement.prototype,
+        HTMLCanvasElement: HTMLCanvasElement.prototype,
+        CanvasRenderingContext2D: CanvasRenderingContext2D.prototype,
+        WebGLRenderingContext: WebGLRenderingContext.prototype,
+        WebGL2RenderingContext: WebGL2RenderingContext.prototype,
+        Element: Element.prototype,
+        CustomElementRegistry: CustomElementRegistry.prototype,
+        customElements,
+        document,
+        fonts: document.fonts,
+        shadowRoot: document.body.attachShadow({ mode: 'open' }),
+      };
+      const read = () => [
+        { name: 'FontFace', functions: [FontFace] as unknown[] },
+        ...Object.entries(targets).flatMap(([name, target]) =>
+          Object.entries(Object.getOwnPropertyDescriptors(target)).map(
+            ([key, { value, get, set }]) => ({
+              name: `${name}.${key}`,
+              functions: [value, get, set] as unknown[],
+            }),
+          ),
+        ),
+      ];
+      const diff = (before: ReturnType<typeof read>) => {
+        const original = new Map(before.map((p) => [p.name, p.functions]));
+        return read()
+          .filter(({ name, functions }) =>
+            functions.some((f, i) => f !== original.get(name)?.[i]),
+          )
+          .map(({ name }) => name)
+          .sort();
+      };
+
+      const before = read();
+      const { record } = (window as unknown as IWindow).rrweb;
+      const stop = record({
+        ...options,
+        emit: (window as unknown as IWindow).emit,
+      });
+      // adoptedStyleSheets of shadow roots are observed in a later task
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      const whileRecording = diff(before);
+      stop!();
+      return { whileRecording, afterStop: diff(before) };
+    }, options as object);
+
+  it('restores native functions of canvases and fonts', async () => {
+    const { whileRecording, afterStop } = await changedNatives({
+      recordCanvas: true,
+      collectFonts: true,
+    });
+    expect(whileRecording).toEqual(
+      expect.arrayContaining([
+        'CanvasRenderingContext2D.fillRect',
+        'CanvasRenderingContext2D.fillStyle',
+        'FontFace',
+        'HTMLCanvasElement.getContext',
+        'WebGL2RenderingContext.readBuffer',
+        'WebGL2RenderingContext.readPixels',
+        'WebGLRenderingContext.getExtension',
+        'WebGLRenderingContext.getUniformLocation',
+        'fonts.add',
+      ]),
+    );
+    for (const name of [
+      'CanvasRenderingContext2D.constructor',
+      'CanvasRenderingContext2D.getImageData',
+      'CanvasRenderingContext2D.measureText',
+      'WebGLRenderingContext.getError',
+      'WebGLRenderingContext.isBuffer',
+    ])
+      expect(whileRecording).not.toContain(name);
+    expect(afterStop).toEqual([]);
+  });
+
   it('records fonts created by scripts', async () => {
     const isInstance = await ctx.page.evaluate(() => {
       const { record } = (window as unknown as IWindow).rrweb;

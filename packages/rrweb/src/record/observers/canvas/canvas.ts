@@ -4,12 +4,8 @@ import type {
   IWindow,
   listenerHandler,
 } from '@faststats-internal/rrweb-types';
+import { overrideFunction } from '@faststats-internal/rrweb-utils';
 import { isBlocked } from '../../../utils';
-import { patch } from '@faststats-internal/rrweb-utils';
-
-function getNormalizedContextName(contextType: string) {
-  return contextType === 'experimental-webgl' ? 'webgl' : contextType;
-}
 
 export default function initCanvasContextObserver(
   win: IWindow,
@@ -17,52 +13,29 @@ export default function initCanvasContextObserver(
   blockSelector: string | null,
   setPreserveDrawingBufferToTrue: boolean,
 ): listenerHandler {
-  const handlers: listenerHandler[] = [];
-  try {
-    const restoreHandler = patch(
-      win.HTMLCanvasElement.prototype,
-      'getContext',
-      function (
-        original: (
-          this: ICanvas | HTMLCanvasElement,
-          contextType: string,
-          ...args: Array<unknown>
-        ) => void,
-      ) {
-        return function (
-          this: ICanvas | HTMLCanvasElement,
-          contextType: string,
-          ...args: Array<unknown>
-        ) {
-          if (!isBlocked(this, blockClass, blockSelector, true)) {
-            const ctxName = getNormalizedContextName(contextType);
-            if (!('__context' in this)) (this as ICanvas).__context = ctxName;
+  return overrideFunction(win.HTMLCanvasElement.prototype, 'getContext', {
+    apply(
+      target,
+      canvas: ICanvas,
+      [contextType, ...args]: [string, ...unknown[]],
+    ) {
+      if (!isBlocked(canvas, blockClass, blockSelector, true)) {
+        const ctxName =
+          contextType === 'experimental-webgl' ? 'webgl' : contextType;
+        if (!('__context' in canvas)) (canvas as ICanvas).__context = ctxName;
 
-            if (
-              setPreserveDrawingBufferToTrue &&
-              ['webgl', 'webgl2'].includes(ctxName)
-            ) {
-              if (args[0] && typeof args[0] === 'object') {
-                const contextAttributes = args[0] as WebGLContextAttributes;
-                if (!contextAttributes.preserveDrawingBuffer) {
-                  contextAttributes.preserveDrawingBuffer = true;
-                }
-              } else {
-                args.splice(0, 1, {
-                  preserveDrawingBuffer: true,
-                });
-              }
-            }
+        if (
+          setPreserveDrawingBufferToTrue &&
+          ['webgl', 'webgl2'].includes(ctxName)
+        ) {
+          if (args[0] && typeof args[0] === 'object') {
+            (args[0] as WebGLContextAttributes).preserveDrawingBuffer = true;
+          } else {
+            args[0] = { preserveDrawingBuffer: true };
           }
-          return original.apply(this, [contextType, ...args]);
-        };
-      },
-    );
-    handlers.push(restoreHandler);
-  } catch {
-    console.error('failed to patch HTMLCanvasElement.prototype.getContext');
-  }
-  return () => {
-    handlers.forEach((h) => h());
-  };
+        }
+      }
+      return Reflect.apply(target, canvas, [contextType, ...args]) as unknown;
+    },
+  });
 }

@@ -344,16 +344,6 @@ exports[`record integration tests > can correctly serialize a shader and multipl
           ]
         },
         {
-          "property": "getAttribLocation",
-          "args": [
-            {
-              "rr_type": "WebGLProgram",
-              "index": 0
-            },
-            "coordinates"
-          ]
-        },
-        {
           "property": "vertexAttribPointer",
           "args": [
             0,

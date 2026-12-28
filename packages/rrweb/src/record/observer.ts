@@ -32,7 +32,6 @@ import type {
   mousePosition,
   listenerHandler,
   inputValue,
-  hookResetter,
   fontParam,
   IWindow,
   SelectionRange,
@@ -443,15 +442,11 @@ function initInputObserver({
   }
   const wrappedEventHandler = callbackWrapper(eventHandler);
   const events = sampling.input === 'last' ? ['change'] : ['input', 'change'];
-  const handlers: Array<listenerHandler | hookResetter> = events.map(
-    (eventName) => on(eventName, wrappedEventHandler, doc),
+  const handlers: listenerHandler[] = events.map((eventName) =>
+    on(eventName, wrappedEventHandler, doc),
   );
   // initObservers only calls this when doc.defaultView is set
   const currentWindow = doc.defaultView as IWindow;
-  const propertyDescriptor = currentWindow.Object.getOwnPropertyDescriptor(
-    currentWindow.HTMLInputElement.prototype,
-    'value',
-  );
   const hookProperties: Array<[HTMLElement, string]> = [
     [currentWindow.HTMLInputElement.prototype, 'value'],
     [currentWindow.HTMLInputElement.prototype, 'checked'],
@@ -461,27 +456,17 @@ function initInputObserver({
     [currentWindow.HTMLSelectElement.prototype, 'selectedIndex'],
     [currentWindow.HTMLOptionElement.prototype, 'selected'],
   ];
-  if (propertyDescriptor && propertyDescriptor.set) {
+  for (const [prototype, key] of hookProperties) {
     handlers.push(
-      ...hookProperties.map((p) =>
-        hookSetter<HTMLElement>(
-          p[0],
-          p[1],
-          {
-            set() {
-              // e.g. an input that is not in the document
-              if (mirror.getId(this as Node) === -1) return;
-              // mock to a normal event
-              wrappedEventHandler({
-                target: this as EventTarget,
-                isTrusted: false, // userTriggered to false as this could well be programmatic
-              } as Event);
-            },
-          },
-          false,
-          currentWindow,
-        ),
-      ),
+      hookSetter(prototype, key, (target) => {
+        // e.g. an input that is not in the document
+        if (mirror.getId(target) === -1) return;
+        // mock to a normal event
+        wrappedEventHandler({
+          target: target as EventTarget,
+          isTrusted: false, // userTriggered to false as this could well be programmatic
+        } as Event);
+      }),
     );
   }
   return stopAll(handlers);

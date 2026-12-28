@@ -1,7 +1,6 @@
 import type {
   throttleOptions,
   listenerHandler,
-  hookResetter,
   blockClass,
   addedNodeMutation,
   DocumentDimension,
@@ -71,32 +70,28 @@ export function throttle<T>(
   };
 }
 
-export function hookSetter<T>(
-  target: T,
-  key: string | number | symbol,
-  d: PropertyDescriptor,
-  isRevoked?: boolean,
-  win = window,
-): hookResetter {
-  const original = win.Object.getOwnPropertyDescriptor(target, key);
-  win.Object.defineProperty(
-    target,
-    key,
-    isRevoked
-      ? d
-      : {
-          set(value) {
-            // put hooked setter into event loop to avoid of set latency
-            setTimeout(() => {
-              d.set!.call(this, value);
-            }, 0);
-            if (original && original.set) {
-              original.set.call(this, value);
-            }
-          },
-        },
-  );
-  return () => hookSetter(target, key, original || {}, true);
+/**
+ * Calls `callback` with the target after every use of the setter of `key`, until
+ * the returned function is called.
+ */
+export function hookSetter<T extends object>(
+  prototype: T,
+  key: PropertyKey,
+  callback: (target: T, value: unknown) => void,
+): listenerHandler {
+  const original = Object.getOwnPropertyDescriptor(prototype, key);
+  let active = true;
+  const restore = dom.overrideProperty(prototype, key, {
+    set(this: T, value) {
+      // put hooked setter into event loop to avoid of set latency
+      if (active) setTimeout(() => callback(this, value), 0);
+      original?.set?.call(this, value);
+    },
+  });
+  return () => {
+    active = false;
+    restore();
+  };
 }
 
 export function getWindowScroll(win: Window) {

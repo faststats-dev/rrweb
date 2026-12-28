@@ -222,6 +222,35 @@ describe('record webgl', function (this: ISuite) {
     await assertSnapshot(ctx.events);
   });
 
+  it('only records calls that can change the replay', async () => {
+    await ctx.page.evaluate(() => {
+      const gl = (
+        document.getElementById('canvas') as HTMLCanvasElement
+      ).getContext('webgl2')!;
+      gl.getError();
+      gl.getParameter(gl.VERSION);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.PIXEL_PACK_BUFFER, 4, gl.STREAM_READ);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+    });
+    await waitForTimeout(50);
+
+    const commands = ctx.events.flatMap((e) =>
+      e.type === EventType.IncrementalSnapshot &&
+      e.data.source === IncrementalSource.CanvasMutation &&
+      'commands' in e.data
+        ? e.data.commands.map(({ property }) => property)
+        : [],
+    );
+    expect(commands).toEqual([
+      'createBuffer',
+      'bindBuffer',
+      'bufferData',
+      'readPixels',
+    ]);
+  });
+
   it('sets _context on canvas.getContext()', async () => {
     const context = await ctx.page.evaluate(() => {
       const canvas = document.getElementById('canvas') as HTMLCanvasElement;
