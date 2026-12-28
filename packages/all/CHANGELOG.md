@@ -1,5 +1,14 @@
 # @rrweb/all
 
+## 0.0.4
+
+### Patch Changes
+
+- Updated dependencies [[`d48015c`](https://github.com/faststats-dev/rrweb/commit/d48015c34034083075a2e66e3fd688e6c031627e)]:
+  - @faststats-internal/rrweb@0.0.4
+  - @faststats-internal/rrweb-packer@0.0.4
+  - @faststats-internal/rrweb-types@0.0.4
+
 ## 0.0.3
 
 ### Patch Changes

@@ -1,5 +1,14 @@
 # rrweb-snapshot
 
+## 0.0.4
+
+### Patch Changes
+
+- [`b04ee3b`](https://github.com/faststats-dev/rrweb/commit/b04ee3bad90339762e3dbc8fc6eadf7a0c69c387) Thanks [@LuggaPugga](https://github.com/LuggaPugga)! - Don't call `keepIframeSrcFn` for iframes without a `src`
+- Updated dependencies []:
+  - @faststats-internal/rrweb-types@0.0.4
+  - @faststats-internal/rrweb-utils@0.0.4
+
 ## 0.0.3
 
 ### Patch Changes
