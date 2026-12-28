@@ -20,6 +20,7 @@ import rebuild, {
 export * from './types';
 // Only the helpers that other rrweb packages use.
 export {
+  IdMirror,
   Mirror,
   createMirror,
   isShadowRoot,

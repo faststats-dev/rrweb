@@ -1,124 +1,67 @@
 import { encode } from '../../../base64';
 import type { CanvasArg } from '@faststats-internal/rrweb-types';
 
-// TODO: unify with `replay/webgl.ts`
-type CanvasVarMap = Map<string, unknown[]>;
-const canvasVarMap: Map<RenderingContext, CanvasVarMap> = new Map();
-export function variableListFor(ctx: RenderingContext, ctor: string) {
-  let contextMap = canvasVarMap.get(ctx);
-  if (!contextMap) {
-    contextMap = new Map();
-    canvasVarMap.set(ctx, contextMap);
+/**
+ * The index of each object among those of its class that a context uses, in
+ * the order they are first seen, as the replayer counts them. Weak, to not
+ * keep the objects in memory.
+ */
+const indexesOf = new WeakMap<
+  RenderingContext,
+  { indexes: WeakMap<object, number>; counts: Record<string, number> }
+>();
+
+export function saveWebGLVar(value: object, ctx: RenderingContext): number {
+  let saved = indexesOf.get(ctx);
+  if (!saved) {
+    saved = { indexes: new WeakMap(), counts: {} };
+    indexesOf.set(ctx, saved);
   }
-  if (!contextMap.has(ctor)) {
-    contextMap.set(ctor, []);
-  }
-  return contextMap.get(ctor) as unknown[];
-}
-
-export const saveWebGLVar = (
-  value: unknown,
-  ctx: RenderingContext,
-): number | void => {
-  if (!value || typeof value !== 'object') return;
-
-  const name = value.constructor.name;
-  const list = variableListFor(ctx, name);
-  let index = list.indexOf(value);
-
-  if (index === -1) {
-    index = list.length;
-    list.push(value);
+  const { indexes, counts } = saved;
+  let index = indexes.get(value);
+  if (index === undefined) {
+    const { name } = value.constructor;
+    index = counts[name] ?? 0;
+    counts[name] = index + 1;
+    indexes.set(value, index);
   }
   return index;
-};
+}
 
 // from webgl-recorder: https://github.com/evanw/webgl-recorder/blob/bef0e65596e981ee382126587e2dcbe0fc7748e2/webgl-recorder.js#L50-L77
 export function serializeArg(value: unknown, ctx: RenderingContext): CanvasArg {
-  if (value instanceof Array) {
-    return value.map((arg) => serializeArg(arg, ctx));
-  } else if (value === null) {
-    return value;
-  } else if (
-    value instanceof Float32Array ||
-    value instanceof Float64Array ||
-    value instanceof Int32Array ||
-    value instanceof Uint32Array ||
-    value instanceof Uint8Array ||
-    value instanceof Uint16Array ||
-    value instanceof Int16Array ||
-    value instanceof Int8Array ||
-    value instanceof Uint8ClampedArray
-  ) {
-    const name = value.constructor.name;
-    return {
-      rr_type: name,
-      args: [Object.values(value)],
-    };
-  } else if (
-    // SharedArrayBuffer disabled on most browsers due to spectre.
-    // More info: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/SharedArrayBuffer/SharedArrayBuffer
-    // value instanceof SharedArrayBuffer ||
-    value instanceof ArrayBuffer
-  ) {
-    const name = value.constructor.name as 'ArrayBuffer';
-    const base64 = encode(value);
+  if (Array.isArray(value)) return serializeArgs(value, ctx);
+  if (value === null || typeof value !== 'object') return value as CanvasArg;
 
-    return {
-      rr_type: name,
-      base64,
-    };
+  const rr_type = value.constructor.name;
+  if (value instanceof ArrayBuffer) {
+    return { rr_type: 'ArrayBuffer', base64: encode(value) };
   } else if (value instanceof DataView) {
-    const name = value.constructor.name;
     return {
-      rr_type: name,
+      rr_type,
       args: [
         serializeArg(value.buffer, ctx),
         value.byteOffset,
         value.byteLength,
       ],
     };
+  } else if (ArrayBuffer.isView(value)) {
+    // a typed array; as numbers, since JSON has no bigints
+    return { rr_type, args: [Array.from(value as Uint8Array, Number)] };
   } else if (value instanceof HTMLImageElement) {
-    const name = value.constructor.name;
-    const { src } = value;
-    return {
-      rr_type: name,
-      src,
-    };
+    return { rr_type, src: value.src };
   } else if (value instanceof HTMLCanvasElement) {
-    const name = 'HTMLImageElement';
     // TODO: move `toDataURL` to web worker if possible
-    const src = value.toDataURL(); // heavy on large canvas
-    return {
-      rr_type: name,
-      src,
-    };
+    // heavy on large canvas
+    return { rr_type: 'HTMLImageElement', src: value.toDataURL() };
   } else if (value instanceof ImageData) {
-    const name = value.constructor.name;
     return {
-      rr_type: name,
+      rr_type,
       args: [serializeArg(value.data, ctx), value.width, value.height],
     };
-    // } else if (value instanceof Blob) {
-    //   const name = value.constructor.name;
-    //   return {
-    //     rr_type: name,
-    //     data: [serializeArg(await value.arrayBuffer(), ctx)],
-    //     type: value.type,
-    //   };
-  } else if (typeof value === 'object') {
-    const name = value.constructor.name;
-    const index = saveWebGLVar(value, ctx) as number;
-
-    return {
-      rr_type: name,
-      index: index,
-    };
   }
-
-  return value as unknown as CanvasArg;
+  return { rr_type, index: saveWebGLVar(value, ctx) };
 }
 
-export const serializeArgs = (args: Array<unknown>, ctx: RenderingContext) => {
-  return args.map((arg) => serializeArg(arg, ctx));
-};
+export const serializeArgs = (args: unknown[], ctx: RenderingContext) =>
+  args.map((arg) => serializeArg(arg, ctx));

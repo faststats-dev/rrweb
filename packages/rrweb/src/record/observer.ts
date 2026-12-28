@@ -1,6 +1,6 @@
 import {
   maskInputValue,
-  Mirror,
+  IdMirror,
   getInputType,
   toLowerCase,
 } from '@faststats-internal/rrweb-snapshot';
@@ -451,7 +451,7 @@ function getNestedCSSRulePositions(rule: CSSRule): number[] {
  */
 function getIdAndStyleId(
   sheet: CSSStyleSheet | undefined | null,
-  mirror: Mirror,
+  mirror: IdMirror,
   styleMirror: StyleSheetMirror,
 ): { id?: number; styleId?: number } | null {
   if (!sheet) return null;

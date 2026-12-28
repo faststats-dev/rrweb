@@ -1,4 +1,5 @@
 import type {
+  IdMirror,
   Mirror,
   MaskInputOptions,
   SlimDOMOptions,
@@ -112,7 +113,7 @@ export type observerParam = {
   slimDOMOptions: SlimDOMOptions;
   dataURLOptions: DataURLOptions;
   doc: Document;
-  mirror: Mirror;
+  mirror: IdMirror;
   stylesheetManager: StylesheetManager;
   shadowDomManager: ShadowDomManager;
   processedNodeManager: ProcessedNodeManager;

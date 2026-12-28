@@ -191,6 +191,47 @@ describe('record webgl', function (this: ISuite) {
     await assertSnapshot(ctx.events);
   });
 
+  it('limits the commands it keeps for a canvas that is not in the page', async () => {
+    await ctx.page.evaluate(async () => {
+      const canvas = document.createElement('canvas');
+      const gl = canvas.getContext('webgl')!;
+      for (let i = 0; i < 25_000; i++) gl.clear(gl.COLOR_BUFFER_BIT);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      document.body.appendChild(canvas);
+    });
+    await waitForTimeout(100);
+
+    const lengths = ctx.events.flatMap((e) =>
+      e.type === EventType.IncrementalSnapshot &&
+      e.data.source === IncrementalSource.CanvasMutation &&
+      'commands' in e.data
+        ? [e.data.commands.length]
+        : [],
+    );
+    expect(lengths).toEqual([5_000]);
+  });
+
+  it('only requests frames while there is something to record', async () => {
+    const requests = await ctx.page.evaluate(async () => {
+      const native = window.requestAnimationFrame;
+      const wait = () => new Promise((resolve) => setTimeout(resolve, 100));
+      let count = 0;
+      window.requestAnimationFrame = (callback) => {
+        count++;
+        return native.call(window, callback);
+      };
+      await wait();
+      const idle = count;
+      const canvas = document.getElementById('canvas') as HTMLCanvasElement;
+      const gl = canvas.getContext('webgl')!;
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      await wait();
+      return [idle, count];
+    });
+    expect(requests).toEqual([0, 1]);
+  });
+
   it('will record webgl variables', async () => {
     await ctx.page.evaluate(() => {
       const canvas = document.getElementById('canvas') as HTMLCanvasElement;

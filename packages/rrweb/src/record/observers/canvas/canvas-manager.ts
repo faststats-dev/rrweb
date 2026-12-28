@@ -1,4 +1,4 @@
-import type { ICanvas, Mirror } from '@faststats-internal/rrweb-snapshot';
+import type { ICanvas, IdMirror } from '@faststats-internal/rrweb-snapshot';
 import type {
   blockClass,
   canvasManagerMutationCallback,
@@ -15,10 +15,12 @@ import initCanvasMutationObserver from './context';
 import ImageBitmapDataURLWorker from '../../workers/image-bitmap-data-url-worker?worker&inline';
 import type { ImageBitmapDataURLRequestWorker } from '../../workers/image-bitmap-data-url-worker';
 
-type pendingCanvasMutationsMap = Map<
-  HTMLCanvasElement,
-  canvasMutationWithType[]
->;
+/**
+ * How many commands to keep for a canvas that is not in the page. More than
+ * this is likely a buffer that never gets added. The snapshot of a 2D canvas
+ * has its image, so only its settings and WebGL canvases miss anything.
+ */
+const MAX_DETACHED_COMMANDS = 10_000;
 
 export type CanvasManager = ReturnType<typeof createCanvasManager>;
 
@@ -37,47 +39,67 @@ export function createCanvasManager({
   win: IWindow;
   blockClass: blockClass;
   blockSelector: string | null;
-  mirror: Mirror;
+  mirror: IdMirror;
   sampling?: 'all' | number;
   dataURLOptions: DataURLOptions;
 }) {
-  const pendingCanvasMutations: pendingCanvasMutationsMap = new Map();
-  let resetObservers: listenerHandler | undefined;
+  // Weak, so that the page can drop canvases that it never adds.
+  const pendingMutations = new WeakMap<
+    HTMLCanvasElement,
+    canvasMutationWithType[]
+  >();
+  /** Canvases to look at in the next flush. */
+  const changedCanvases = new Set<HTMLCanvasElement>();
+  let flushScheduled = false;
   let frozen = false;
   let locked = false;
 
+  const scheduleFlush = () => {
+    if (flushScheduled || !changedCanvases.size) return;
+    flushScheduled = true;
+    requestAnimationFrame(flush);
+  };
+
+  /** Also called when a canvas gets an id, to send what was drawn before. */
+  const markChanged = (canvas: HTMLCanvasElement) => {
+    changedCanvases.add(canvas);
+    scheduleFlush();
+  };
+
+  const flush = () => {
+    flushScheduled = false;
+    // unfreezing and unlocking schedule it again
+    if (frozen || locked) return;
+    const canvases = Array.from(changedCanvases);
+    changedCanvases.clear();
+    for (const canvas of canvases) {
+      const id = mirror.getId(canvas);
+      const mutations = pendingMutations.get(canvas);
+      if (!mutations || id === -1) continue;
+      pendingMutations.delete(canvas);
+      mutationCb({
+        id,
+        type: mutations[0].type,
+        // eslint-disable-next-line no-unused-vars -- drop `type` from each value
+        commands: mutations.map(({ type: _type, ...rest }) => rest),
+      });
+    }
+  };
+
   const processMutation: canvasManagerMutationCallback = (target, mutation) => {
-    if (!pendingCanvasMutations.has(target)) {
-      pendingCanvasMutations.set(target, []);
+    let mutations = pendingMutations.get(target);
+    if (
+      !mutations ||
+      (mutations.length >= MAX_DETACHED_COMMANDS && mirror.getId(target) === -1)
+    ) {
+      mutations = [];
+      pendingMutations.set(target, mutations);
     }
-
-    pendingCanvasMutations.get(target)!.push(mutation);
+    mutations.push(mutation);
+    markChanged(target);
   };
 
-  const flushPendingCanvasMutationFor = (
-    canvas: HTMLCanvasElement,
-    id: number,
-  ) => {
-    if (frozen || locked) {
-      return;
-    }
-
-    const valuesWithType = pendingCanvasMutations.get(canvas);
-    if (!valuesWithType || id === -1) return;
-
-    const values = valuesWithType.map((value) => {
-      // eslint-disable-next-line no-unused-vars -- drop `type` from each value
-      const { type: _type, ...rest } = value;
-      return rest;
-    });
-    const { type } = valuesWithType[0];
-
-    mutationCb({ id, type, commands: values });
-
-    pendingCanvasMutations.delete(canvas);
-  };
-
-  const initCanvasFPSObserver = (fps: number) => {
+  const observeFrames = (fps: number): listenerHandler => {
     const canvasContextReset = initCanvasContextObserver(
       win,
       blockClass,
@@ -128,13 +150,12 @@ export function createCanvasManager({
     let rafId: number;
 
     const takeCanvasSnapshots = (timestamp: DOMHighResTimeStamp) => {
+      rafId = requestAnimationFrame(takeCanvasSnapshots);
       if (
         lastSnapshotTime &&
         timestamp - lastSnapshotTime < timeBetweenSnapshots
-      ) {
-        rafId = requestAnimationFrame(takeCanvasSnapshots);
+      )
         return;
-      }
       lastSnapshotTime = timestamp;
 
       win.document
@@ -185,27 +206,17 @@ export function createCanvasManager({
             [bitmap],
           );
         });
-      rafId = requestAnimationFrame(takeCanvasSnapshots);
     };
 
     rafId = requestAnimationFrame(takeCanvasSnapshots);
 
-    resetObservers = () => {
+    return () => {
       canvasContextReset();
       cancelAnimationFrame(rafId);
     };
   };
 
-  const initCanvasCallObserver = () => {
-    let rafId = 0;
-    const flush = () => {
-      pendingCanvasMutations.forEach((_values, canvas) => {
-        flushPendingCanvasMutationFor(canvas, mirror.getId(canvas));
-      });
-      rafId = requestAnimationFrame(flush);
-    };
-    rafId = requestAnimationFrame(flush);
-
+  const observeCalls = (): listenerHandler => {
     const canvasContextReset = initCanvasContextObserver(
       win,
       blockClass,
@@ -219,33 +230,36 @@ export function createCanvasManager({
       blockSelector,
     );
 
-    resetObservers = () => {
+    return () => {
       canvasContextReset();
       canvasMutationReset();
-      cancelAnimationFrame(rafId);
     };
   };
 
-  if (recordCanvas && sampling === 'all') initCanvasCallObserver();
-  if (recordCanvas && typeof sampling === 'number')
-    initCanvasFPSObserver(sampling);
+  let stopObserving: listenerHandler | undefined;
+  if (recordCanvas)
+    stopObserving =
+      sampling === 'all' ? observeCalls() : observeFrames(sampling);
 
   return {
+    markChanged,
     reset() {
-      pendingCanvasMutations.clear();
-      resetObservers?.();
+      locked = true; // for good, so nothing is sent anymore
+      stopObserving?.();
     },
     freeze() {
       frozen = true;
     },
     unfreeze() {
       frozen = false;
+      scheduleFlush();
     },
     lock() {
       locked = true;
     },
     unlock() {
       locked = false;
+      scheduleFlush();
     },
   };
 }

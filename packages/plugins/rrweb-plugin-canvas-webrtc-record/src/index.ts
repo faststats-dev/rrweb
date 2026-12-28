@@ -2,7 +2,7 @@ import SimplePeer from 'simple-peer-light';
 import type {
   RecordPlugin,
   ICrossOriginIframeMirror,
-  IMirror,
+  IIdMirror,
 } from '@faststats-internal/rrweb-types';
 import type { WebRTCDataChannel } from './types';
 
@@ -28,7 +28,7 @@ export type CrossOriginIframeMessageEventContent = {
 
 export class RRWebPluginCanvasWebRTCRecord {
   private peer: SimplePeer.Instance | null = null;
-  private mirror: IMirror<Node> | undefined;
+  private mirror: IIdMirror<Node> | undefined;
   private crossOriginIframeMirror: ICrossOriginIframeMirror | undefined;
   private streamMap: Map<number, MediaStream> = new Map();
   private incomingStreams = new Set<MediaStream>();

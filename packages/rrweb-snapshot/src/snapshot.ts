@@ -17,7 +17,7 @@ import type {
   DataURLOptions,
 } from '@faststats-internal/rrweb-types';
 import {
-  Mirror,
+  IdMirror,
   is2DCanvasBlank,
   isElement,
   isShadowRoot,
@@ -290,7 +290,7 @@ function onceStylesheetLoaded(
 /** Options of {@link serializeNodeWithId}. */
 export type SerializeOptions = {
   doc: Document;
-  mirror: Mirror;
+  mirror: IdMirror;
   blockClass: string | RegExp;
   blockSelector: string | null;
   maskTextClass: string | RegExp;
@@ -371,7 +371,7 @@ function serializeNode(
   }
 }
 
-function getRootId(doc: Document, mirror: Mirror): number | undefined {
+function getRootId(doc: Document, mirror: IdMirror): number | undefined {
   if (!mirror.hasNode(doc)) return undefined;
   const docId = mirror.getId(doc);
   return docId === 1 ? undefined : docId;
@@ -920,7 +920,7 @@ function snapshot(
   } = {},
 ): serializedNodeWithId | null {
   const {
-    mirror = new Mirror(),
+    mirror = new IdMirror(),
     blockClass = 'rr-block',
     blockSelector = null,
     maskTextClass = 'rr-mask',

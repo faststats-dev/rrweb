@@ -1,4 +1,4 @@
-import type { Mirror } from '@faststats-internal/rrweb-snapshot';
+import type { IdMirror } from '@faststats-internal/rrweb-snapshot';
 import { genId } from '@faststats-internal/rrweb-snapshot';
 import type { CrossOriginIframeMessageEvent } from '../types';
 import createCrossOriginIframeMirror from './cross-origin-iframe-mirror';
@@ -30,7 +30,7 @@ export function createIframeManager({
   onAttach,
   onUnload,
 }: {
-  mirror: Mirror;
+  mirror: IdMirror;
   mutationCb: mutationCallBack;
   stylesheetManager: StylesheetManager;
   recordCrossOriginIframes: boolean;

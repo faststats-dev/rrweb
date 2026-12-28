@@ -9,7 +9,7 @@ import type {
   IMirror,
 } from '@faststats-internal/rrweb-types';
 import type {
-  Mirror,
+  IdMirror,
   SlimDOMOptions,
 } from '@faststats-internal/rrweb-snapshot';
 import {
@@ -67,6 +67,41 @@ export function throttle<T>(
   };
 }
 
+const deferredTasks: (() => void)[] = [];
+let deferredSince = 0;
+
+function scheduleDeferredTasks() {
+  deferredSince = Date.now();
+  setTimeout(runDeferredTasks, 0);
+}
+
+function runDeferredTasks() {
+  // Leave the main thread to the page now and then.
+  const end = Date.now() + 8;
+  let count = 0;
+  try {
+    while (count < deferredTasks.length && Date.now() < end)
+      deferredTasks[count++]();
+  } finally {
+    // also go on after a task that throws
+    deferredTasks.splice(0, count);
+    if (deferredTasks.length) scheduleDeferredTasks();
+  }
+}
+
+/**
+ * Runs a task soon, in order with other tasks. Cheaper than a timer for each
+ * task when there are many.
+ */
+export function defer(task: () => void) {
+  if (
+    deferredTasks.push(task) === 1 ||
+    // Some pages clear all timers.
+    Date.now() - deferredSince > 1000
+  )
+    scheduleDeferredTasks();
+}
+
 /**
  * Calls `callback` with the target after every use of the setter of `key`, until
  * the returned function is called.
@@ -81,7 +116,7 @@ export function hookSetter<T extends object>(
   const restore = dom.overrideProperty(prototype, key, {
     set(this: T, value) {
       // put hooked setter into event loop to avoid of set latency
-      if (active) setTimeout(() => callback(this, value), 0);
+      if (active) defer(() => callback(this, value));
       original?.set?.call(this, value);
     },
   });
@@ -146,7 +181,7 @@ export function isBlocked(
 
 export function isIgnored(
   n: Node,
-  mirror: Mirror,
+  mirror: IdMirror,
   slimDOMOptions: SlimDOMOptions,
 ): boolean {
   if ((n as Element).tagName === 'TITLE' && slimDOMOptions.headTitleMutations) {
@@ -160,7 +195,7 @@ export function isIgnored(
   return mirror.getId(n) === IGNORED_NODE;
 }
 
-export function isAncestorRemoved(target: Node, mirror: Mirror): boolean {
+export function isAncestorRemoved(target: Node, mirror: IdMirror): boolean {
   if (isShadowRoot(target)) {
     return false;
   }

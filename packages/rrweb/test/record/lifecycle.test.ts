@@ -79,19 +79,28 @@ describe('recorder lifecycle', () => {
     });
 
     it('stops flushing canvas mutations', () => {
-      // jsdom has no 2D context
-      vi.stubGlobal('CanvasRenderingContext2D', class {});
-      const requestAnimationFrame = vi
-        .spyOn(window, 'requestAnimationFrame')
-        .mockReturnValue(42);
-      const cancelAnimationFrame = vi.spyOn(window, 'cancelAnimationFrame');
+      // jsdom has no canvas contexts
+      class Context {
+        canvas = document.createElement('canvas');
+        clear() {}
+      }
+      vi.stubGlobal('WebGLRenderingContext', Context);
+      const frames: FrameRequestCallback[] = [];
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) =>
+        frames.push(callback),
+      );
 
+      const context = new Context();
+      document.body.appendChild(context.canvas);
       start({ recordCanvas: true });
-      expect(requestAnimationFrame).toHaveBeenCalled();
+      context.clear();
+      expect(frames).not.toHaveLength(0);
       stop!();
       stop = undefined;
 
-      expect(cancelAnimationFrame).toHaveBeenCalledWith(42);
+      const count = events.length;
+      frames.forEach((callback) => callback(0));
+      expect(events).toHaveLength(count);
     });
   });
 

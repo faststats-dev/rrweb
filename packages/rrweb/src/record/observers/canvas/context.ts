@@ -7,7 +7,7 @@ import {
   type listenerHandler,
 } from '@faststats-internal/rrweb-types';
 import { overrideFunction } from '@faststats-internal/rrweb-utils';
-import { hookSetter, isBlocked } from '../../../utils';
+import { defer, hookSetter, isBlocked } from '../../../utils';
 import { saveWebGLVar, serializeArgs } from './serialize-args';
 
 type Context =
@@ -63,11 +63,11 @@ function observeContext(
               args: serializeArgs(args, ctx),
             }));
           if (type === CanvasContext['2D']) {
-            // Using setTimeout as toDataURL can be heavy
+            // Deferred as toDataURL can be heavy
             // and we'd rather not block the main thread
-            setTimeout(recordCall, 0);
+            defer(recordCall);
           } else {
-            saveWebGLVar(result, ctx);
+            if (result && typeof result === 'object') saveWebGLVar(result, ctx);
             // readPixels only changes something when it writes to a WebGL2
             // buffer, at an offset, instead of to an array of the page.
             if (property !== 'readPixels' || typeof args[6] === 'number')

@@ -8,6 +8,7 @@ import type {
 
 import { NodeType } from '@faststats-internal/rrweb-types';
 import type {
+  IIdMirror,
   IMirror,
   serializedNodeWithId,
   serializedNode,
@@ -172,33 +173,25 @@ export function isCSSStyleRule(rule: CSSRule): rule is CSSStyleRule {
   return 'selectorText' in rule;
 }
 
-export class Mirror implements IMirror<Node> {
-  private idNodeMap: idNodeMap = new Map();
-  private nodeMetaMap: nodeMetaMap = new WeakMap();
+/**
+ * Maps nodes to their ids and back. Recording uses this instead of a
+ * {@link Mirror}, which would keep a serialized copy of the page in memory.
+ */
+export class IdMirror implements IIdMirror<Node> {
+  protected idNodeMap: idNodeMap = new Map();
+  private nodeIdMap = new WeakMap<Node, number>();
 
   getId(n: Node | undefined | null): number {
-    if (!n) return -1;
-
-    const id = this.getMeta(n)?.id;
-
     // if n is not a serialized Node, use -1 as its id.
-    return id ?? -1;
+    return (n && this.nodeIdMap.get(n)) ?? -1;
   }
 
   getNode(id: number): Node | null {
     return this.idNodeMap.get(id) || null;
   }
 
-  getIds(): number[] {
-    return Array.from(this.idNodeMap.keys());
-  }
-
-  getMeta(n: Node): serializedNodeWithId | null {
-    return this.nodeMetaMap.get(n) || null;
-  }
-
   // removes the node from idNodeMap
-  // doesn't remove the node from nodeMetaMap
+  // doesn't remove the node from nodeIdMap
   removeNodeFromMap(n: Node) {
     const id = this.getId(n);
     this.idNodeMap.delete(id);
@@ -210,31 +203,52 @@ export class Mirror implements IMirror<Node> {
       this.removeNodeFromMap(shadowRoot);
     }
   }
+
   has(id: number): boolean {
     return this.idNodeMap.has(id);
   }
 
   hasNode(node: Node): boolean {
-    return this.nodeMetaMap.has(node);
+    return this.nodeIdMap.has(node);
+  }
+
+  add(n: Node, { id }: serializedNodeWithId) {
+    this.idNodeMap.set(id, n);
+    this.nodeIdMap.set(n, id);
+  }
+
+  reset() {
+    this.idNodeMap = new Map();
+    this.nodeIdMap = new WeakMap();
+  }
+}
+
+/** A mirror that also keeps the serialized nodes, for replaying. */
+export class Mirror extends IdMirror implements IMirror<Node> {
+  private nodeMetaMap: nodeMetaMap = new WeakMap();
+
+  getIds(): number[] {
+    return Array.from(this.idNodeMap.keys());
+  }
+
+  getMeta(n: Node): serializedNodeWithId | null {
+    return this.nodeMetaMap.get(n) || null;
   }
 
   add(n: Node, meta: serializedNodeWithId) {
-    const id = meta.id;
-    this.idNodeMap.set(id, n);
+    super.add(n, meta);
     this.nodeMetaMap.set(n, meta);
   }
 
   replace(id: number, n: Node) {
     const oldNode = this.getNode(id);
-    if (oldNode) {
-      const meta = this.nodeMetaMap.get(oldNode);
-      if (meta) this.nodeMetaMap.set(n, meta);
-    }
+    const meta = oldNode && this.getMeta(oldNode);
+    if (meta) this.add(n, meta);
     this.idNodeMap.set(id, n);
   }
 
   reset() {
-    this.idNodeMap = new Map();
+    super.reset();
     this.nodeMetaMap = new WeakMap();
   }
 }

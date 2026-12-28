@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import {
+  defer,
   StyleSheetMirror,
   inDom,
   getNestedRule,
@@ -58,6 +59,64 @@ describe('Utilities for other modules', () => {
       expect(mirror.reset()).toBeUndefined();
       for (const s of styleList) expect(mirror.has(s)).toBeFalsy();
       expect(mirror.add(new CSSStyleSheet())).toBe(1);
+    });
+  });
+
+  describe('defer()', () => {
+    it('runs tasks in order, also after one throws', () => {
+      vi.useFakeTimers();
+      try {
+        const ran: number[] = [];
+        defer(() => {
+          ran.push(1);
+          defer(() => ran.push(4));
+        });
+        defer(() => {
+          ran.push(2);
+          throw new Error('task failed');
+        });
+        defer(() => ran.push(3));
+        expect(ran).toEqual([]);
+        expect(() => vi.runAllTimers()).toThrow('task failed');
+        vi.runAllTimers(); // unlike in browsers, the error stopped the timers
+        expect(ran).toEqual([1, 2, 3, 4]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('goes on after the page clears all timers', () => {
+      vi.useFakeTimers();
+      try {
+        const ran: number[] = [];
+        defer(() => ran.push(1));
+        vi.clearAllTimers();
+        vi.advanceTimersByTime(1001);
+        defer(() => ran.push(2));
+        vi.runAllTimers();
+        expect(ran).toEqual([1, 2]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('leaves the main thread to the page during long work', () => {
+      vi.useFakeTimers();
+      try {
+        const ran: number[] = [];
+        for (const id of [1, 2, 3]) {
+          defer(() => {
+            ran.push(id);
+            vi.setSystemTime(Date.now() + 5);
+          });
+        }
+        vi.advanceTimersToNextTimer();
+        expect(ran).toEqual([1, 2]);
+        vi.advanceTimersToNextTimer();
+        expect(ran).toEqual([1, 2, 3]);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

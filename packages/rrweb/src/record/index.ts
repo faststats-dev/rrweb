@@ -2,7 +2,7 @@ import {
   snapshot,
   slimDOMDefaults,
   maskInputOptionsDefaults,
-  createMirror,
+  IdMirror,
 } from '@faststats-internal/rrweb-snapshot';
 import { initObservers, mutationBuffers } from './observer';
 import {
@@ -54,7 +54,7 @@ let takeFullSnapshotImpl!: (isCheckout?: boolean) => void;
 let canvasManager!: CanvasManager;
 let recording = false;
 
-const mirror = /* @__PURE__ */ createMirror();
+const mirror = /* @__PURE__ */ new IdMirror();
 function recordImpl<T = eventWithTime>(
   options: recordOptions<T> = {},
 ): listenerHandler | undefined {
@@ -276,6 +276,8 @@ function recordImpl<T = eventWithTime>(
     onSerialize(n: Node) {
       if (n.nodeName === 'IFRAME')
         iframeManager.addIframe(n as HTMLIFrameElement);
+      else if (n.nodeName === 'CANVAS')
+        canvasManager.markChanged(n as HTMLCanvasElement);
       const shadowRoot = dom.shadowRoot(n);
       if (shadowRoot) shadowDomManager.addShadowRoot(shadowRoot);
     },

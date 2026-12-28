@@ -310,7 +310,7 @@ export type RecordPlugin<TOptions = unknown> = {
   ): listenerHandler;
   eventProcessor?: <TExtend>(event: eventWithTime) => eventWithTime & TExtend;
   getMirror?: (mirrors: {
-    nodeMirror: IMirror<Node>;
+    nodeMirror: IIdMirror<Node>;
     crossOriginIframeMirror: ICrossOriginIframeMirror;
     crossOriginIframeStyleMirror: ICrossOriginIframeMirror;
   }) => void;
@@ -834,14 +834,11 @@ export type serializedElementNodeWithId = Extract<
   Record<'type', typeof NodeType.Element>
 >;
 
-export interface IMirror<TNode> {
+/** Maps nodes to their ids and back. */
+export interface IIdMirror<TNode> {
   getId(n: TNode | undefined | null): number;
 
   getNode(id: number): TNode | null;
-
-  getIds(): number[];
-
-  getMeta(n: TNode): serializedNodeWithId | null;
 
   removeNodeFromMap(n: TNode): void;
 
@@ -851,9 +848,16 @@ export interface IMirror<TNode> {
 
   add(n: TNode, meta: serializedNodeWithId): void;
 
-  replace(id: number, n: TNode): void;
-
   reset(): void;
+}
+
+/** A mirror that also keeps the serialized nodes. */
+export interface IMirror<TNode> extends IIdMirror<TNode> {
+  getIds(): number[];
+
+  getMeta(n: TNode): serializedNodeWithId | null;
+
+  replace(id: number, n: TNode): void;
 }
 
 export type DataURLOptions = Partial<{
