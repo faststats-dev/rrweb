@@ -466,6 +466,8 @@ function initInputObserver({
           p[1],
           {
             set() {
+              // e.g. an input that is not in the document
+              if (mirror.getId(this as Node) === -1) return;
               // mock to a normal event
               wrappedEventHandler({
                 target: this as EventTarget,

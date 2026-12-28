@@ -460,6 +460,47 @@ describe('record', function (this: ISuite) {
     ).toEqual([[0, 1]]);
   });
 
+  it('flushes every frozen buffer before a checkout', async () => {
+    await ctx.page.evaluate(async () => {
+      const { record, freezePage, addCustomEvent } = (
+        window as unknown as IWindow
+      ).rrweb;
+      const wait = () => new Promise((r) => setTimeout(r, 20));
+      const host = document.createElement('div');
+      const shadowRoot = host.attachShadow({ mode: 'open' });
+      document.body.appendChild(host);
+      record({
+        emit: (window as unknown as IWindow).emit,
+        checkoutEveryNth: 1,
+      });
+      await wait();
+      freezePage();
+      shadowRoot.appendChild(document.createElement('u'));
+      document.body.appendChild(document.createElement('s'));
+      await wait();
+      addCustomEvent('resume', {});
+      await wait();
+    });
+    await waitForRAF(ctx.page);
+    const events = ctx.events.map((e) => ({
+      type: e.type,
+      hasNode: JSON.stringify(e).includes('"tagName":"s"'),
+    }));
+    const snapshot = events.findIndex(
+      ({ type, hasNode }) => type === EventType.FullSnapshot && hasNode,
+    );
+    expect(snapshot).toBeGreaterThan(-1);
+    // The snapshot has the node already, so adding it afterwards is wrong.
+    expect(
+      events
+        .slice(snapshot)
+        .filter(
+          ({ type, hasNode }) =>
+            type === EventType.IncrementalSnapshot && hasNode,
+        ),
+    ).toEqual([]);
+  });
+
   it('records annotations separately from custom events and requires an active recording', async () => {
     const result = await ctx.page.evaluate(() => {
       const { record } = (window as unknown as IWindow).rrweb;
@@ -657,6 +698,24 @@ describe('record', function (this: ISuite) {
     ]);
     expect(removeRuleCount).toEqual(1);
     await assertSnapshot(ctx.events);
+  });
+
+  it('ignores values set on inputs outside of the document', async () => {
+    await ctx.page.evaluate(() => {
+      const { record } = (window as unknown as IWindow).rrweb;
+      record({ emit: (window as unknown as IWindow).emit });
+      document.createElement('input').value = 'detached';
+      document.querySelector('input')!.value = 'attached';
+    });
+    await waitForTimeout(20);
+    expect(
+      ctx.events.flatMap((e) =>
+        e.type === EventType.IncrementalSnapshot &&
+        e.data.source === IncrementalSource.Input
+          ? [e.data.text]
+          : [],
+      ),
+    ).toEqual(['attached']);
   });
 
   it('does not record the resize of an iframe as one of the page', async () => {

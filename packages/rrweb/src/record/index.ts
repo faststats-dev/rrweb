@@ -151,13 +151,11 @@ function recordImpl<T = eventWithTime>(
       // we've got a user initiated event so if we've been frozen we first need
       // to apply all DOM changes that have been buffering during paused state
       canvasManager.unfreeze();
-      for (const buf of mutationBuffers) {
-        if (buf.isFrozen()) {
-          buf.unfreeze();
-        } else {
-          break; // just need to check one as they all get frozen together
-        }
-      }
+      // Check each one, as unfreezing one can trigger a checkout that gets here
+      // again, and its snapshot needs the changes of all others applied.
+      mutationBuffers.forEach((buf) => {
+        if (buf.isFrozen()) buf.unfreeze();
+      });
     }
 
     if (inEmittingFrame) {
