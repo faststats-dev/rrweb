@@ -368,7 +368,6 @@ function recordImpl<T = eventWithTime>(
         canvasMutationCb: wrappedCanvasMutationEmit,
         fontCb: incremental(IncrementalSource.Font),
         selectionCb: incremental(IncrementalSource.Selection),
-        customElementCb: incremental(IncrementalSource.CustomElement),
         ...sharedOptions,
         ignoreClass,
         ignoreSelector,

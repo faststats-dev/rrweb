@@ -36,4 +36,31 @@ describe('rrweb-plugin-console-record this-binding', () => {
     expect(capturedThis).toBe(fakeLogger);
     stop();
   });
+
+  it('exposes the original method, and keeps later patches when stopped', () => {
+    const logged: unknown[] = [];
+    const log = (...args: unknown[]) => logged.push(...args);
+    const logger = { log } as {
+      log: typeof log & { __rrweb_original__?: unknown };
+    };
+    const events: unknown[] = [];
+    const plugin = getRecordConsolePlugin({ level: ['log'], logger });
+    const stop = plugin.observer(
+      (event: unknown) => events.push(event),
+      window as IWindow,
+      plugin.options,
+    );
+    expect(logger.log.__rrweb_original__).toBe(log);
+
+    const recorded = logger.log;
+    const laterPatch = (...args: unknown[]) => recorded(...args);
+    logger.log = laterPatch;
+    logger.log('recorded');
+    stop();
+    logger.log('after stop');
+
+    expect(logger.log).toBe(laterPatch);
+    expect(logged).toEqual(['recorded', 'after stop']);
+    expect(events).toHaveLength(1);
+  });
 });

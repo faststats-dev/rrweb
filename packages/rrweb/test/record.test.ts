@@ -655,16 +655,16 @@ describe('record', function (this: ISuite) {
 
       const styleSheet = <CSSStyleSheet>styleElement.sheet;
       // begin: pre-serialization
-      const ruleIdx0 = styleSheet.addRule('body', 'background: #000;');
-      const ruleIdx1 = styleSheet.addRule('body', 'background: #111;');
+      styleSheet.addRule('body', 'background: #000;');
+      styleSheet.addRule('body', 'background: #111;');
 
-      styleSheet.removeRule(ruleIdx1);
+      styleSheet.removeRule(1);
       // end: pre-serialization
       setTimeout(() => {
         styleSheet.addRule('body', 'color: #fff;');
       }, 0);
       setTimeout(() => {
-        styleSheet.removeRule(ruleIdx0);
+        styleSheet.removeRule(0);
       }, 5);
       setTimeout(() => {
         styleSheet.addRule('body', 'color: #ccc;');
@@ -718,6 +718,34 @@ describe('record', function (this: ISuite) {
     ).toEqual(['attached']);
   });
 
+  it('records fonts created by scripts', async () => {
+    const isInstance = await ctx.page.evaluate(() => {
+      const { record } = (window as unknown as IWindow).rrweb;
+      record({
+        emit: (window as unknown as IWindow).emit,
+        collectFonts: true,
+      });
+      const font = new FontFace('Test', 'url(test.woff)', { weight: '700' });
+      document.fonts.add(font);
+      return font instanceof FontFace;
+    });
+    expect(isInstance).toBe(true);
+    await waitForTimeout(20);
+    expect(
+      ctx.events
+        .filter((e) => e.type === EventType.IncrementalSnapshot)
+        .map((e) => e.data),
+    ).toEqual([
+      {
+        source: IncrementalSource.Font,
+        family: 'Test',
+        buffer: false,
+        descriptors: { weight: '700' },
+        fontSource: 'url(test.woff)',
+      },
+    ]);
+  });
+
   it('does not record the resize of an iframe as one of the page', async () => {
     await ctx.page.evaluate(() => {
       document.body.appendChild(document.createElement('iframe'));
@@ -739,6 +767,51 @@ describe('record', function (this: ISuite) {
     await ctx.page.setViewportSize({ width: 800, height: 600 });
     await waitForTimeout(300);
     expect(resizes()).toBeGreaterThan(0);
+  });
+
+  it('keeps patches that other code made while recording', async () => {
+    const result = await ctx.page.evaluate(() => {
+      const { record } = (window as unknown as IWindow).rrweb;
+      const stop = record({ emit: (window as unknown as IWindow).emit });
+      const calls: string[] = [];
+
+      const sheetProto = CSSStyleSheet.prototype;
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      const insertRule = sheetProto.insertRule;
+      sheetProto.insertRule = function (...args) {
+        calls.push('insertRule');
+        return insertRule.apply(this, args);
+      };
+      const wrapSetter = (target: object, key: string) => {
+        const descriptor = Object.getOwnPropertyDescriptor(target, key)!;
+        Object.defineProperty(target, key, {
+          ...descriptor,
+          set(value) {
+            calls.push(key);
+            descriptor.set!.call(this, value);
+          },
+        });
+      };
+      wrapSetter(document, 'adoptedStyleSheets');
+      record.takeFullSnapshot(true);
+      stop!();
+
+      const sheet = new CSSStyleSheet();
+      sheet.insertRule('body { color: red; }');
+      document.adoptedStyleSheets = [sheet];
+      return {
+        calls,
+        rules: document.adoptedStyleSheets[0].cssRules.length,
+      };
+    });
+    expect(result).toEqual({
+      calls: ['insertRule', 'adoptedStyleSheets'],
+      rules: 1,
+    });
+    await waitForTimeout(10);
+    expect(
+      ctx.events.filter((e) => e.type === EventType.IncrementalSnapshot),
+    ).toEqual([]);
   });
 
   const captureNestedStylesheetRulesTest = async () => {

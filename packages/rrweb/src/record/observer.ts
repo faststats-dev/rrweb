@@ -17,7 +17,10 @@ import {
   StyleSheetMirror,
   nowTimestamp,
 } from '../utils';
-import { patch } from '@faststats-internal/rrweb-utils';
+import {
+  overrideFunction,
+  overrideProperty,
+} from '@faststats-internal/rrweb-utils';
 import type { observerParam, MutationBufferParam } from '../types';
 import {
   IncrementalSource,
@@ -525,31 +528,25 @@ function getIdAndStyleId(
 
 /**
  * Replaces a method of `proto` with a Proxy that calls `before` with the
- * call's `this` and arguments, then the original method. Returns a function
- * that puts the original back.
+ * call's `this` and arguments, then the original method. Errors of either are
+ * passed to the error handler.
  */
 function proxyMethod<This, Args extends unknown[]>(
   proto: object,
   key: string,
   before: (thisArg: This, args: Args) => void,
 ): listenerHandler {
-  type Method = (this: This, ...args: Args) => unknown;
-  const methods = proto as Record<string, Method>;
-  const original = methods[key];
-  methods[key] = new Proxy(original, {
-    apply: callbackWrapper((target: Method, thisArg: This, args: Args) => {
-      before(thisArg, args);
-      return target.apply(thisArg, args);
+  return overrideFunction(proto, key, {
+    apply: callbackWrapper((target, thisArg: This, args) => {
+      before(thisArg, args as Args);
+      return Reflect.apply(target, thisArg, args) as unknown;
     }),
   });
-  return () => {
-    methods[key] = original;
-  };
 }
 
 function initStyleSheetObserver(
   { styleSheetRuleCb, mirror, stylesheetManager }: observerParam,
-  { win }: { win: IWindow },
+  win: IWindow,
 ): listenerHandler {
   const sheetProto = win.CSSStyleSheet?.prototype;
   // If, for whatever reason, CSSStyleSheet is not available, we skip the observation of stylesheets.
@@ -570,47 +567,47 @@ function initStyleSheetObserver(
       (sheet: CSSStyleSheet, [rule, index]: [string, number?]) =>
         emit(sheet, { adds: [{ rule, index }] }),
     ),
-    proxyMethod(sheetProto, 'deleteRule', (sheet: CSSStyleSheet, [index]) =>
-      emit(sheet, { removes: [{ index: index as number }] }),
+    proxyMethod(
+      sheetProto,
+      'deleteRule',
+      (sheet: CSSStyleSheet, [index]: [number]) =>
+        emit(sheet, { removes: [{ index }] }),
+    ),
+    proxyMethod(
+      sheetProto,
+      'replace',
+      (sheet: CSSStyleSheet, [replace]: [string]) => emit(sheet, { replace }),
+    ),
+    proxyMethod(
+      sheetProto,
+      'replaceSync',
+      (sheet: CSSStyleSheet, [replaceSync]: [string]) =>
+        emit(sheet, { replaceSync }),
+    ),
+    // The deprecated addRule and removeRule don't call the patched insertRule
+    // and deleteRule.
+    proxyMethod(
+      sheetProto,
+      'addRule',
+      (
+        sheet: CSSStyleSheet,
+        [selector, style, index = sheet.cssRules.length]: [
+          string,
+          string,
+          number?,
+        ],
+      ) => emit(sheet, { adds: [{ rule: `${selector} { ${style} }`, index }] }),
+    ),
+    proxyMethod(
+      sheetProto,
+      'removeRule',
+      (sheet: CSSStyleSheet, [index = 0]: [number?]) =>
+        emit(sheet, { removes: [{ index }] }),
     ),
   ];
-  if ('replace' in sheetProto) {
-    restores.push(
-      proxyMethod(sheetProto, 'replace', (sheet: CSSStyleSheet, [text]) =>
-        emit(sheet, { replace: text as string }),
-      ),
-    );
-  }
-  if ('replaceSync' in sheetProto) {
-    restores.push(
-      proxyMethod(sheetProto, 'replaceSync', (sheet: CSSStyleSheet, [text]) =>
-        emit(sheet, { replaceSync: text as string }),
-      ),
-    );
-  }
-
-  // The deprecated addRule and removeRule don't call insertRule and
-  // deleteRule, so route them through the patched methods.
-  sheetProto.addRule = function (
-    this: CSSStyleSheet,
-    selector: string,
-    styleBlock: string,
-    index: number = this.cssRules.length,
-  ) {
-    const rule = `${selector} { ${styleBlock} }`;
-    return sheetProto.insertRule.apply(this, [rule, index]);
-  };
-  sheetProto.removeRule = function (this: CSSStyleSheet, index: number) {
-    return sheetProto.deleteRule.apply(this, [index]);
-  };
 
   const groupingProto = win.CSSGroupingRule?.prototype;
-  // Some environments, such as jsdom, lack these methods.
-  if (
-    groupingProto &&
-    'insertRule' in groupingProto &&
-    'deleteRule' in groupingProto
-  ) {
+  if (groupingProto) {
     restores.push(
       proxyMethod(
         groupingProto,
@@ -650,31 +647,26 @@ export function initAdoptedStyleSheetObserver(
 ): listenerHandler {
   // host of adoptedStyleSheets is outermost document or IFrame's document,
   // or else a ShadowRoot
-  const hostId = mirror.getId(
-    host.nodeName === '#document' ? host : dom.host(host as ShadowRoot),
-  );
+  const isDocument = host.nodeName === '#document';
+  const hostId = mirror.getId(isDocument ? host : dom.host(host as ShadowRoot));
+  const win = (isDocument ? (host as Document) : host.ownerDocument)
+    ?.defaultView;
+  const prototype = (isDocument ? win?.Document : win?.ShadowRoot)?.prototype;
+  const originalPropertyDescriptor =
+    prototype &&
+    Object.getOwnPropertyDescriptor(prototype, 'adoptedStyleSheets');
+  if (hostId === -1 || !originalPropertyDescriptor) return noop;
 
-  const patchTarget =
-    host.nodeName === '#document'
-      ? (host as Document).defaultView?.Document
-      : host.ownerDocument?.defaultView?.ShadowRoot;
-  const originalPropertyDescriptor = patchTarget?.prototype
-    ? Object.getOwnPropertyDescriptor(
-        patchTarget.prototype,
-        'adoptedStyleSheets',
-      )
-    : undefined;
-  if (hostId === -1 || !patchTarget || !originalPropertyDescriptor) return noop;
-
-  // Patch adoptedStyleSheets by overriding the original one.
-  Object.defineProperty(host, 'adoptedStyleSheets', {
-    configurable: originalPropertyDescriptor.configurable,
+  // Shadow the prototype's accessor with one on the host itself.
+  let active = true;
+  const restore = overrideProperty(host, 'adoptedStyleSheets', {
     enumerable: originalPropertyDescriptor.enumerable,
     get(): CSSStyleSheet[] {
       return originalPropertyDescriptor.get?.call(this) as CSSStyleSheet[];
     },
     set(sheets: CSSStyleSheet[]) {
       const result = originalPropertyDescriptor.set?.call(this, sheets);
+      if (!active) return result;
       try {
         stylesheetManager.adoptStyleSheets(sheets, hostId);
       } catch (e) {
@@ -685,14 +677,8 @@ export function initAdoptedStyleSheetObserver(
   });
 
   return callbackWrapper(() => {
-    Object.defineProperty(host, 'adoptedStyleSheets', {
-      configurable: originalPropertyDescriptor.configurable,
-      enumerable: originalPropertyDescriptor.enumerable,
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      get: originalPropertyDescriptor.get,
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      set: originalPropertyDescriptor.set,
-    });
+    active = false;
+    restore();
   });
 }
 
@@ -703,7 +689,7 @@ function initStyleDeclarationObserver(
     ignoreCSSAttributes,
     stylesheetManager,
   }: observerParam,
-  { win }: { win: IWindow },
+  win: IWindow,
 ): listenerHandler {
   const emit = (
     declaration: CSSStyleDeclaration,
@@ -793,34 +779,32 @@ function initMediaInteractionObserver({
 
 function initFontObserver({ fontCb, doc }: observerParam): listenerHandler {
   const win = doc.defaultView as IWindow;
-  const handlers: listenerHandler[] = [];
-
   const fontMap = new WeakMap<FontFace, fontParam>();
 
-  const originalFontFace = win.FontFace;
-  win.FontFace = function FontFace(
-    family: string,
-    source: string | ArrayBuffer,
-    descriptors?: FontFaceDescriptors,
-  ) {
-    const fontFace = new originalFontFace(family, source, descriptors);
-    fontMap.set(fontFace, {
-      family,
-      buffer: typeof source !== 'string',
-      descriptors,
-      fontSource:
-        typeof source === 'string'
-          ? source
-          : JSON.stringify(Array.from(new Uint8Array(source))),
-    });
-    return fontFace;
-  } as unknown as typeof FontFace;
-
-  const restoreHandler = patch(
-    doc.fonts,
-    'add',
-    function (original: (font: FontFace) => void) {
-      return function (this: FontFaceSet, fontFace: FontFace) {
+  return stopAll([
+    overrideFunction(win, 'FontFace', {
+      construct(target, args, newTarget) {
+        const fontFace = Reflect.construct(target, args, newTarget) as FontFace;
+        const [family, source, descriptors] = args as ConstructorParameters<
+          typeof FontFace
+        >;
+        fontMap.set(fontFace, {
+          family,
+          buffer: typeof source !== 'string',
+          descriptors,
+          fontSource:
+            typeof source === 'string'
+              ? source
+              : JSON.stringify(
+                  Array.from(new Uint8Array(source as ArrayBuffer)),
+                ),
+        });
+        return fontFace;
+      },
+    }),
+    overrideFunction(doc.fonts, 'add', {
+      apply(target, fonts: FontFaceSet, args) {
+        const fontFace = args[0] as FontFace;
         setTimeout(
           callbackWrapper(() => {
             const p = fontMap.get(fontFace);
@@ -831,17 +815,10 @@ function initFontObserver({ fontCb, doc }: observerParam): listenerHandler {
           }),
           0,
         );
-        return original.apply(this, [fontFace]);
-      };
-    },
-  );
-
-  handlers.push(() => {
-    win.FontFace = originalFontFace;
-  });
-  handlers.push(restoreHandler);
-
-  return stopAll(handlers);
+        return Reflect.apply(target, fonts, args) as unknown;
+      },
+    }),
+  ]);
 }
 
 function initSelectionObserver(param: observerParam): listenerHandler {
@@ -883,48 +860,9 @@ function initSelectionObserver(param: observerParam): listenerHandler {
   return on('selectionchange', updateSelection, doc);
 }
 
-function initCustomElementObserver({
-  doc,
-  customElementCb,
-}: observerParam): listenerHandler {
-  const win = doc.defaultView as IWindow;
-  if (!win.customElements) return noop;
-  const restoreHandler = patch(
-    win.customElements,
-    'define',
-    function (
-      original: (
-        name: string,
-        constructor: CustomElementConstructor,
-        options?: ElementDefinitionOptions,
-      ) => void,
-    ) {
-      return function (
-        this: CustomElementRegistry,
-        name: string,
-        constructor: CustomElementConstructor,
-        options?: ElementDefinitionOptions,
-      ) {
-        try {
-          customElementCb({
-            define: {
-              name,
-            },
-          });
-        } catch (e) {
-          console.warn(`Custom element callback failed for ${name}`);
-        }
-        return original.apply(this, [name, constructor, options]);
-      };
-    },
-  );
-  return restoreHandler;
-}
-
 export function initObservers(o: observerParam): listenerHandler {
   const currentWindow = o.doc.defaultView; // basically document.window
   if (!currentWindow) return noop;
-  const win = { win: currentWindow };
 
   const handlers: listenerHandler[] = [];
   if (o.recordDOM) handlers.push(initMutationObserver(o, o.doc));
@@ -939,13 +877,13 @@ export function initObservers(o: observerParam): listenerHandler {
   if (currentWindow === window) handlers.push(initViewportResizeObserver(o));
   if (o.recordDOM) {
     handlers.push(
-      initStyleSheetObserver(o, win),
+      initStyleSheetObserver(o, currentWindow),
       initAdoptedStyleSheetObserver(o, o.doc),
-      initStyleDeclarationObserver(o, win),
+      initStyleDeclarationObserver(o, currentWindow),
     );
     if (o.collectFonts) handlers.push(initFontObserver(o));
   }
-  handlers.push(initSelectionObserver(o), initCustomElementObserver(o));
+  handlers.push(initSelectionObserver(o));
   for (const { plugin, callback } of o.plugins) {
     if (plugin.observer) {
       handlers.push(plugin.observer(callback, currentWindow, plugin.options));

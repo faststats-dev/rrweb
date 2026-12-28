@@ -3,7 +3,7 @@ import type {
   RecordPlugin,
   IWindow,
 } from '@faststats-internal/rrweb-types';
-import { patch } from '@faststats-internal/rrweb-utils';
+import { overrideFunction } from '@faststats-internal/rrweb-utils';
 import { ErrorStackParser, StackFrame } from './error-stack-parser';
 import { stringify } from './stringify';
 
@@ -181,66 +181,62 @@ function initLogObserver(
    * @param level - the name of log function to be replaced
    */
   function replace(_logger: Logger, level: LogLevel) {
-    if (!_logger[level]) {
-      return () => {
-        //
-      };
-    }
     // replace the logger.{level}. return a restore function
-    return patch(
-      _logger,
-      level,
-      (original: (...args: Array<unknown>) => void) => {
-        return (...args: Array<unknown>) => {
-          original.apply(_logger, args);
+    return overrideFunction(_logger, level, {
+      // lets emit and the replay plugin log without being recorded
+      get: (original, key) =>
+        key === '__rrweb_original__'
+          ? original
+          : (Reflect.get(original, key) as unknown),
+      apply(original, _this, args: unknown[]) {
+        original.apply(_logger, args);
 
-          if (level === 'assert' && !!args[0]) {
-            // assert does not log if the first argument evaluates to true
-            return;
+        if (level === 'assert' && !!args[0]) {
+          // assert does not log if the first argument evaluates to true
+          return;
+        }
+
+        if (inStack) {
+          // If we are already in a stack this means something from the following code is calling a console method
+          // likely a proxy method called from stringify. We don't want to log this as it will cause an infinite loop
+          return;
+        }
+        inStack = true;
+        try {
+          const trace = ErrorStackParser.parse(new Error())
+            .map((stackFrame: StackFrame) => stackFrame.toString())
+            .splice(1); // splice(1) to omit the hijacked log function
+
+          // assert does not log its first arg, that's only used for deciding whether to log
+          const argsForPayload = level === 'assert' ? args.slice(1) : args;
+
+          const payload = argsForPayload.map((s) =>
+            stringify(s, logOptions.stringifyOptions),
+          );
+          logCount++;
+          if (logCount < logOptions.lengthThreshold) {
+            cb({
+              level,
+              trace,
+              payload,
+            });
+          } else if (logCount === logOptions.lengthThreshold) {
+            // notify the user
+            cb({
+              level: 'warn',
+              trace: [],
+              payload: [
+                stringify('The number of log records reached the threshold.'),
+              ],
+            });
           }
-
-          if (inStack) {
-            // If we are already in a stack this means something from the following code is calling a console method
-            // likely a proxy method called from stringify. We don't want to log this as it will cause an infinite loop
-            return;
-          }
-          inStack = true;
-          try {
-            const trace = ErrorStackParser.parse(new Error())
-              .map((stackFrame: StackFrame) => stackFrame.toString())
-              .splice(1); // splice(1) to omit the hijacked log function
-
-            // assert does not log its first arg, that's only used for deciding whether to log
-            const argsForPayload = level === 'assert' ? args.slice(1) : args;
-
-            const payload = argsForPayload.map((s) =>
-              stringify(s, logOptions.stringifyOptions),
-            );
-            logCount++;
-            if (logCount < logOptions.lengthThreshold) {
-              cb({
-                level,
-                trace,
-                payload,
-              });
-            } else if (logCount === logOptions.lengthThreshold) {
-              // notify the user
-              cb({
-                level: 'warn',
-                trace: [],
-                payload: [
-                  stringify('The number of log records reached the threshold.'),
-                ],
-              });
-            }
-          } catch (error) {
-            original.apply(_logger, ['rrweb logger error:', error, ...args]);
-          } finally {
-            inStack = false;
-          }
-        };
+        } catch (error) {
+          original.apply(_logger, ['rrweb logger error:', error, ...args]);
+        } finally {
+          inStack = false;
+        }
       },
-    );
+    });
   }
 }
 

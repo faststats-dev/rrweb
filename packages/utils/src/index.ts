@@ -344,3 +344,54 @@ export function patch<F extends (...args: never[]) => unknown>(
     // Fixes https://github.com/getsentry/sentry-javascript/issues/2043
   }
 }
+
+type AnyFunction = (...args: unknown[]) => unknown;
+
+/**
+ * Defines a property on `target` and returns a function that undoes it, unless
+ * other code has replaced the property since.
+ */
+export function overrideProperty(
+  target: object,
+  key: PropertyKey,
+  descriptor: PropertyDescriptor,
+): () => void {
+  const original = Object.getOwnPropertyDescriptor(target, key);
+  // Unlike Object.defineProperty, this doesn't throw if `target` is frozen.
+  Reflect.defineProperty(target, key, { ...descriptor, configurable: true });
+  return () => {
+    const current = Object.getOwnPropertyDescriptor(target, key);
+    if (current?.value !== descriptor.value || current?.set !== descriptor.set)
+      return;
+    if (original) Reflect.defineProperty(target, key, original);
+    else Reflect.deleteProperty(target, key);
+  };
+}
+
+/**
+ * Replaces a function with a Proxy that uses `handler`. Returns a function that
+ * undoes it. If other code has patched the function since, the Proxy stays in
+ * place and only forwards calls. Does nothing if the browser lacks the function.
+ */
+export function overrideFunction(
+  target: object | undefined,
+  key: string,
+  handler: ProxyHandler<AnyFunction>,
+): () => void {
+  const original = (target as Record<string, unknown> | undefined)?.[key];
+  if (!target || typeof original !== 'function') {
+    return () => {
+      // nothing to undo
+    };
+  }
+  // A copy, as its traps are removed later.
+  const traps = { ...handler };
+  const restore = overrideProperty(target, key, {
+    value: new Proxy(original as AnyFunction, traps),
+    writable: true,
+  });
+  return () => {
+    for (const trap in traps) delete traps[trap as keyof typeof traps];
+    restore();
+  };
+}

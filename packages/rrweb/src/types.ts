@@ -15,7 +15,6 @@ import type {
   addedNodeMutation,
   blockClass,
   canvasMutationCallback,
-  customElementCallback,
   eventWithTime,
   fontCallback,
   inputCallback,
@@ -100,7 +99,6 @@ export type observerParam = {
   styleSheetRuleCb: styleSheetRuleCallback;
   styleDeclarationCb: styleDeclarationCallback;
   canvasMutationCb: canvasMutationCallback;
-  customElementCb: customElementCallback;
   fontCb: fontCallback;
   sampling: SamplingStrategy;
   recordDOM: boolean;
